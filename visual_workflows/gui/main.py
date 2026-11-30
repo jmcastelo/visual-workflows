@@ -20,12 +20,19 @@ def main() -> int:
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)
     from .main_window import MainWindow
+    # The program ends when its window closes, not when Qt quits by itself:
+    # quitting stops Qt's loop, and asyncio's inside it, at once, before what
+    # waits on that loop can run (a race: "Event loop stopped before Future
+    # completed"). So the window says when it has closed, and the connections
+    # are closed while the loop still runs.
+    app.setQuitOnLastWindowClosed(False)
     window = MainWindow()
     window.show()
-    quit_event = asyncio.Event()
-    app.aboutToQuit.connect(quit_event.set)
+    closed = asyncio.Event()
+    window.closed.connect(closed.set)
+    app.aboutToQuit.connect(closed.set)      # other ways out (the desktop session ending)
     with loop:
-        loop.run_until_complete(quit_event.wait())
+        loop.run_until_complete(closed.wait())
         loop.run_until_complete(window.close_sessions())
     return 0
 

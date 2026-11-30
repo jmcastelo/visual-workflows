@@ -1328,3 +1328,28 @@ def test_the_wavefunctions_question(window, loop, monkeypatch):
     monkeypatch.setattr(project_view, "ask", labels)
     run(loop, pv._ask_wavefunctions(None))
     assert "Get them first" not in seen and "Open without them" in seen
+
+
+def test_closing_the_program_after_the_project_tab(tmp_path):
+    """The program ends cleanly when its window closes, also after the
+    Project tab was shown (a race left asyncio's loop stopped before the wait
+    on it ended: "Event loop stopped before Future completed")."""
+    import os
+    import subprocess
+    import sys
+    script = (
+        "from PySide6.QtCore import QTimer\n"
+        "from visual_workflows.gui import main as gui_main, main_window\n"
+        "original = main_window.MainWindow.__init__\n"
+        "def init(self, *a, **k):\n"
+        "    original(self, *a, **k)\n"
+        "    QTimer.singleShot(200, lambda: self.tabs.setCurrentWidget(self.project))\n"
+        "    QTimer.singleShot(600, self.close)\n"
+        "main_window.MainWindow.__init__ = init\n"
+        "raise SystemExit(gui_main.main())\n")
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", XDG_CONFIG_HOME=str(tmp_path / "config"),
+               HOME=str(tmp_path))
+    done = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True,
+                          timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert "Traceback" not in done.stderr and "destroyed but it is pending" not in done.stderr

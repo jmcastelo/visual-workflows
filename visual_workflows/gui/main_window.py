@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QLabel, QMainWindow, QMessageBox,
                                QTabWidget, QToolBar)
@@ -24,6 +24,8 @@ from .session import Session
 
 
 class MainWindow(QMainWindow):
+    closed = Signal()        # the window closed: main() then closes the connections and ends
+
     def __init__(self, profiles_dir: Path | None = None):
         super().__init__()
         from .sizing import install
@@ -259,8 +261,8 @@ class MainWindow(QMainWindow):
         # window: firing later, they would start work with nothing to run it
         for timer in self.findChildren(QTimer):
             timer.stop()
-        for s in list(self.sessions.values()):
-            if s.transport is not None:
-                launch(None, s.close())
         super().closeEvent(event)
+        if event.isAccepted():
+            # main() closes the connections (close_sessions) while the loop runs
+            self.closed.emit()
 
