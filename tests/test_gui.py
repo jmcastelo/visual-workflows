@@ -1157,7 +1157,7 @@ def test_spectra_window(window, tmp_path):
     d2.close()
 
 
-def test_changing_and_removing_a_study_in_the_window(window, tmp_path):
+def test_changing_and_removing_a_study_in_the_window(window, tmp_path, monkeypatch):
     from test_results import chain
     from visual_workflows.core.studies import add_study
     pv = window.project
@@ -1174,7 +1174,29 @@ def test_changing_and_removing_a_study_in_the_window(window, tmp_path):
     assert group.childCount() == 3                                     # the tree follows
     d.change_values("2 x")
     assert d.verdict.text().startswith("Not changed:") and d.table.rowCount() == 3
-    d.remove(ask_first=False)
+    # from the study's group in the steps, through its right-click menu
+    from PySide6.QtWidgets import QInputDialog
+    from visual_workflows.gui import study_view
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("2 4 6 8", True))
+    def study_group():
+        group = next(i for i in pv._all_items() if i.data(0, Qt.UserRole) == "study:k6-gw-NGsBlkXp")
+        parent = group.parent()
+        while parent is not None:
+            parent.setExpanded(True)
+            parent = parent.parent()
+        return group
+    group = study_group()
+    pv._context_menu(pv.tree.visualItemRect(group).center())
+    labels = {a.text(): a for a in pv.context_menu.actions()}
+    labels["Change the study's values…"].trigger()
+    d = pv.studies_dialog
+    assert d.table.rowCount() == 4 and d.table.item(3, 0).text() == "8"
+    pv.context_menu.close()
+    monkeypatch.setattr(study_view.QMessageBox, "question", lambda *a, **k: study_view.QMessageBox.Yes)
+    group = study_group()
+    pv._context_menu(pv.tree.visualItemRect(group).center())
+    {a.text(): a for a in pv.context_menu.actions()}["Remove the study…"].trigger()
+    d = pv.studies_dialog
     assert d.study.count() == 0 and not d.remove_button.isEnabled()
     assert not any(str(i.data(0, Qt.UserRole)).startswith("study:") for i in pv._all_items())
     assert [s.id for s in pv.project.steps][-1] == "k6-05-bse"

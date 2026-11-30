@@ -1012,7 +1012,7 @@ class ProjectView(QWidget):
         from ..core.band_structure import find_bands_xml, is_bands_step
         return is_bands_step(step) and find_bands_xml(self.project, step) is not None
 
-    def study_action(self, name: str, action: str):
+    def act_on_study(self, name: str, action: str):
         """The Studies window on a study, then its values changed or the study removed."""
         self.show_studies()
         self.studies_dialog.reload(name)
@@ -1220,8 +1220,8 @@ class ProjectView(QWidget):
             menu.addSeparator()
         elif str(key).startswith("study:"):
             name = str(key).removeprefix("study:")
-            menu.addAction("Change the study's values…", lambda: self.study_action(name, "change"))
-            menu.addAction("Remove the study…", lambda: self.study_action(name, "remove"))
+            menu.addAction("Change the study's values…", lambda: self.act_on_study(name, "change"))
+            menu.addAction("Remove the study…", lambda: self.act_on_study(name, "remove"))
             menu.addSeparator()
         for b in self.step_buttons:
             if b.isVisible() or b.isVisibleTo(self):
