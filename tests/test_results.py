@@ -155,20 +155,20 @@ def outputs(p, step):
 def test_project_results(tmp_path):
     p = chain(tmp_path, gw=True, bse="gw")
     assert project_results(p) == []                                    # nothing downloaded
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    si_qp(outputs(p, "04-gw") / "gw" / "ndb.QP")
-    write_bse(outputs(p, "05-bse") / "bse" / "ndb.BS_diago_Q1", [(1.9, 0.05), (2.1, 1.0), (2.8, 0.9)])
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    si_qp(outputs(p, "k6-04-gw") / "gw" / "ndb.QP")
+    write_bse(outputs(p, "k6-05-bse") / "bse" / "ndb.BS_diago_Q1", [(1.9, 0.05), (2.1, 1.0), (2.8, 0.9)])
     results = {r.step: r for r in project_results(p)}
-    assert set(results) == {"03-p2y", "04-gw", "05-bse"}
-    bse = results["05-bse"]
+    assert set(results) == {"k6-03-p2y", "k6-04-gw", "k6-05-bse"}
+    bse = results["k6-05-bse"]
     assert bse.energies_from == "QP" and bse.transition == pytest.approx(2.25, abs=1e-4)   # 1.7 + 0.55
     assert bse.findings == []                                          # consistent
     text = "\n".join(report(project_results(p)))
     assert "DFT gap 0.70 eV (k1 → k3)" in text and "gap 0.70 → 1.25 eV" in text
     assert "on QP energies" in text and "0.35 eV below the lowest direct transition (2.25 eV)" in text
     # the GW closing the gap, and Z out of range
-    si_qp(outputs(p, "04-gw") / "gw" / "ndb.QP", shift_v=0.5, shift_c=0.1, z=0.3)
-    gw = {r.step: r for r in project_results(p)}["04-gw"]
+    si_qp(outputs(p, "k6-04-gw") / "gw" / "ndb.QP", shift_v=0.5, shift_c=0.1, z=0.3)
+    gw = {r.step: r for r in project_results(p)}["k6-04-gw"]
     texts = " ".join(f.text for f in gw.findings)
     assert "smaller than the DFT" in texts and "outside 0.5–1" in texts
 
@@ -177,7 +177,7 @@ def test_exciton_dispersion(tmp_path):
     """A BSE at every Q (decision 11): Q = 0 in full, then the lowest exciton
     at each Q-point in Q's order (Q2 before Q10), and the lowest of all."""
     p = chain(tmp_path, bse="scissor", scissor_ev=0.5, bse_all_q=True)
-    step = p.step("04-bse")
+    step = p.step("k6-04-bse")
     from visual_workflows.yambopy_ext.io.yambo_input import read_yambo_input
     assert read_yambo_input((step.folder / "bse.in").read_text()).block("BSEQptR").rows == [[1, 16]]
     for q in range(1, 12):
@@ -193,15 +193,15 @@ def test_exciton_dispersion(tmp_path):
 
 def test_project_results_scissor_and_missing_qp(tmp_path):
     p = chain(tmp_path, bse="scissor", scissor_ev=0.5)
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    step = p.step("04-bse")
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    step = p.step("k6-04-bse")
     write_bse(outputs(p, step.id) / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
     r = {r.step: r for r in project_results(p)}[step.id]
     assert r.energies_from == "DFT + scissor" and r.scissor == 0.5
     assert r.transition == pytest.approx(min(c - v for v, c in zip(VALENCE, CONDUCTION)) + 0.5, abs=1e-4)
     # a BSE on QP energies whose ndb.QP was not downloaded
     p2 = chain(tmp_path / "b", gw=True, bse="gw")
-    write_bse(outputs(p2, "05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
+    write_bse(outputs(p2, "k6-05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
     r2 = project_results(p2)[0]
     assert "was not downloaded" in r2.findings[0].text and r2.transition is None
 
@@ -210,11 +210,11 @@ def test_command_line(tmp_path, capsys):
     p = chain(tmp_path, gw=True, bse="gw")
     assert cli.main(["project", "results", "-C", str(p.path)]) == 0
     assert "No results downloaded yet" in capsys.readouterr().out
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    (outputs(p, "04-gw") / "gw").mkdir(parents=True)
-    (outputs(p, "04-gw") / "gw" / "ndb.QP").write_text("not netCDF")
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    (outputs(p, "k6-04-gw") / "gw").mkdir(parents=True)
+    (outputs(p, "k6-04-gw") / "gw" / "ndb.QP").write_text("not netCDF")
     assert cli.main(["project", "results", "-C", str(p.path)]) == 1
     out = capsys.readouterr().out
     assert "DFT gap 0.70 eV" in out and "Not read:" in out
-    assert cli.main(["project", "results", "03-p2y", "-C", str(p.path)]) == 0
-    assert "04-gw" not in capsys.readouterr().out
+    assert cli.main(["project", "results", "k6-03-p2y", "-C", str(p.path)]) == 0
+    assert "k6-04-gw" not in capsys.readouterr().out

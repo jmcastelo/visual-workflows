@@ -659,11 +659,11 @@ def test_new_qe_chain(window, loop, qtbot, tmp_path, monkeypatch):
     assert [b.value() for b in c.grid] == [4, 4, 4]   # the scf's grid
     assert c.nscf_nbnd.value() == 24 and c.bands_nbnd.value() == 12   # 4 occupied bands
     assert "Si2, Fd-3m; prefix 'si'; 4 occupied bands" in c.scf_info.text()
-    assert "01-scf → 02-nscf → 03-p2y → 04-bands" in c.summary.text()      # all, by default
+    assert "k4-01-scf → k4-02-nscf → k4-03-p2y → k4-04-bands" in c.summary.text()      # all, by default
     assert "computes 8 k-points, with force_symmorphic" in c.summary.text()
     assert "it runs after p2y" in c.summary.text()
     c.bands.setChecked(False)
-    assert "04-bands" not in c.summary.text()
+    assert "k4-04-bands" not in c.summary.text()
     c.bands.setChecked(True)
     c.time.setText("02:00:00")
     c._accept()
@@ -674,11 +674,11 @@ def test_new_qe_chain(window, loop, qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(project_view, "ask", answered)
     run(loop, pv.new_qe_chain(c))
     p = pv.project
-    assert [s.id for s in p.steps] == ["01-scf", "02-nscf", "03-p2y", "04-bands"]
+    assert [s.id for s in p.steps] == ["k4-01-scf", "k4-02-nscf", "k4-03-p2y", "k4-04-bands"]
     nscf = read_pw_input((p.steps[1].folder / "nscf.in").read_text())
     assert nscf.get("system", "nbnd") == 24 and nscf.get("system", "force_symmorphic") is True
     assert p.steps[0].job.time == "02:00:00" and (p.steps[0].folder / "job.sh").exists()
-    assert check_chain(p) == {} and "Added steps 01-scf, 02-nscf, 03-p2y, 04-bands." in pv.status.text()
+    assert check_chain(p) == {} and "Added steps k4-01-scf, k4-02-nscf, k4-03-p2y, k4-04-bands." in pv.status.text()
 
 
 def test_log_of_a_run(window, loop, local_cluster, tmp_path):
@@ -842,12 +842,12 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     assert not c.yambo.isChecked()
     c.yambo.setChecked(True)
     assert [b.value() for b in c.window] == [3, 6]                 # 4 occupied bands
-    assert "03-p2y → 04-gw → 05-bse" in c.summary.text()
+    assert "k4-03-p2y → k4-04-gw → k4-05-bse" in c.summary.text()
     c.gw.setChecked(False)
     c._accept()
     assert "needs the GW step" in c.summary.text() and c.result() != QDialog.Accepted
     c.bse.setCurrentIndex(2)                                       # scissor
-    assert c.scissor.isEnabled() and "04-bse" in c.summary.text()
+    assert c.scissor.isEnabled() and "k4-04-bse" in c.summary.text()
     assert c._yambo_choices()["scissor_ev"] == 0.5 and c._yambo_choices()["scissor_from"] is None
     c.choose_scissor_from("/x/ndb.QP")                             # fitted when the chain is made
     assert not c.scissor.isEnabled() and "fitted to /x/ndb.QP" in c.scissor_from_label.text()
@@ -875,9 +875,9 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(project_view, "ask", answered)
     run(loop, pv.new_qe_chain(c))
     p = pv.project
-    assert [s.id for s in p.steps] == ["01-scf", "02-nscf", "03-p2y", "04-gw", "05-bse"]
+    assert [s.id for s in p.steps] == ["k4-01-scf", "k4-02-nscf", "k4-03-p2y", "k4-04-gw", "k4-05-bse"]
     bse = read_yambo_input((p.steps[4].folder / "bse.in").read_text())
-    assert bse.get("KfnQPdb") == "E < ../04-gw/gw/ndb.QP" and bse.has_flag("WRbsWF")
+    assert bse.get("KfnQPdb") == "E < ../k4-04-gw/gw/ndb.QP" and bse.has_flag("WRbsWF")
     assert check_chain(p) == {}
     # The GW and BSE steps on 1 task × 16 threads, the pw.x steps as chosen
     assert (p.steps[3].job.tasks_per_node, p.steps[3].job.cpus_per_task) == (1, 16)
@@ -888,13 +888,13 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     from visual_workflows.yambopy_ext.qepy.pw_input import read_pw_input
     again = QeChainDialog(pv, p, profile)
     qtbot.addWidget(again)
-    assert not again.scf_from.isHidden() and list(again.scf_steps()) == ["01-scf"]
-    again.scf_from_step("01-scf")
+    assert not again.scf_from.isHidden() and list(again.scf_steps()) == ["k4-01-scf"]
+    again.scf_from_step("k4-01-scf")
     scf = read_pw_input(again.scf_text)
     first = read_pw_input((p.steps[0].folder / "scf.in").read_text())
     assert first.get("control", "max_seconds") is not None and scf.get("control", "max_seconds") is None
     assert scf.get("system", "ecutwfc") == first.get("system", "ecutwfc")
-    assert again.scf_info.text().startswith("From 01-scf.") and again.nscf_bands_info.text().startswith("4 occupied")
+    assert again.scf_info.text().startswith("From k4-01-scf.") and again.nscf_bands_info.text().startswith("4 occupied")
     assert QeChainDialog(pv, Project.create(tmp_path / "empty", cluster="Lynx"), profile).scf_from.isHidden()
 
 
@@ -908,10 +908,10 @@ def test_results_window(window, tmp_path):
     pv.show_results()
     assert "No results downloaded yet" in pv.results_dialog.findChild(QPlainTextEdit).toPlainText()
     pv.results_dialog.close()
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
     pv.show_results()
     text = pv.results_dialog.findChild(QPlainTextEdit).toPlainText()
-    assert "03-p2y:" in text and "DFT gap 0.70 eV" in text
+    assert "k6-03-p2y:" in text and "DFT gap 0.70 eV" in text
     pv.results_dialog.close()
 
 
@@ -954,7 +954,7 @@ def test_open_in_excitons(window, loop, tmp_path, monkeypatch):
     pv = window.project
     p = downloaded(tmp_path)
     pv.open_project(p.path)
-    pv.select_steps(["05-bse"])
+    pv.select_steps(["k6-05-bse"])
     assert pv.step_excitons_button.isVisibleTo(pv)                # a BSE with results
     run(loop, pv.open_in_excitons())
     assert started and "--bse" in started[0] and "Visual Excitons started" in pv.status.text()
@@ -972,10 +972,10 @@ def test_open_in_excitons_without_wavefunctions(window, loop, tmp_path, monkeypa
     monkeypatch.setattr(excitons, "start", lambda args, wait=3.0: started.append(args))
     pv = window.project
     p = downloaded(tmp_path)
-    save = p.step("03-p2y").folder / "outputs" / "SAVE"
+    save = p.step("k6-03-p2y").folder / "outputs" / "SAVE"
     (save / "ns.wf").unlink()
     pv.open_project(p.path)
-    pv.select_steps(["05-bse"])
+    pv.select_steps(["k6-05-bse"])
 
     async def answer(owner):
         answers.append(owner.id)
@@ -989,11 +989,11 @@ def test_open_in_excitons_without_wavefunctions(window, loop, tmp_path, monkeypa
     monkeypatch.setattr(pv, "get_results", get_results)
     answers_given = ["cancel", "open", "get"]
     run(loop, pv.open_in_excitons())
-    assert answers == ["03-p2y"] and not started and not got           # cancelled
+    assert answers == ["k6-03-p2y"] and not started and not got           # cancelled
     run(loop, pv.open_in_excitons())
     assert len(started) == 1 and not got                               # opened without
     run(loop, pv.open_in_excitons())
-    assert got == [(["03-p2y"], "excitons")] and len(started) == 2     # got, then opened
+    assert got == [(["k6-03-p2y"], "excitons")] and len(started) == 2     # got, then opened
     run(loop, pv.open_in_excitons())                                   # there now: not asked
     assert len(answers) == 3 and len(started) == 3
 
@@ -1006,11 +1006,11 @@ def test_bands_window(window, tmp_path, monkeypatch):
     monkeypatch.setattr(bands_module, "_weights", lambda path, nk: (np.array([0.25, 0.75]), 4, []))
     pv = window.project
     p = chain(tmp_path, gw=True, bse="gw")
-    write(outputs(p, "03-p2y") / "SAVE" / "ns.db1")
+    write(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1")
     pv.open_project(p.path)
     pv.show_bands()
     d = pv.bands_dialog
-    assert "8 electrons" in d.text.toPlainText() and "05-bse BSEBands" in d.text.toPlainText()
+    assert "8 electrons" in d.text.toPlainText() and "k6-05-bse BSEBands" in d.text.toPlainText()
     d.energy.setValue(3.0)
     assert "bands 2–6" in d.window_label.text() and "BSE size 3 × 2 × 4 = 24" in d.window_label.text()
     d.energy.setValue(0.5)
@@ -1028,22 +1028,22 @@ def test_studies_window(window, tmp_path):
     pv.show_studies()
     d = pv.studies_dialog
     assert "No study yet" in d.verdict.text()
-    form = NewStudyDialog(pv.project, "05-bse", d)
-    assert form.base.currentText() == "05-bse" and form.base.findText("01-scf") < 0
+    form = NewStudyDialog(pv.project, "k6-05-bse", d)
+    assert form.base.currentText() == "k6-05-bse" and form.base.findText("k6-01-scf") < 0
     assert form.variable.currentText() == "BSENGexx" and "Next here: <b>BSENGexx</b>" in form.order.text()
-    form.base.setCurrentText("04-gw")
+    form.base.setCurrentText("k6-04-gw")
     assert form.variable.currentText() == "EXXRLvcs" and "GW step" in form.order.text()
-    form.base.setCurrentText("05-bse")
+    form.base.setCurrentText("k6-05-bse")
     form.variable.setCurrentText("NGsBlkXs")
     form.values.setText("1, 2 3")
     d.new_study(dialog=form)
-    assert d.study.currentText() == "bse-NGsBlkXs" and d.table.rowCount() == 3
+    assert d.study.currentText() == "k6-bse-NGsBlkXs" and d.table.rowCount() == 3
     states = pv.step_states()
     assert len(states) == len(pv.project.steps)                  # the view shows the new steps
     group = next(i for i in pv._all_items() if str(i.data(0, Qt.UserRole)).startswith("study:"))
-    assert group.parent().data(0, Qt.UserRole) == "05-bse" and group.childCount() == 3   # under its step
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    si_qp(outputs(p, "04-gw") / "gw" / "ndb.QP")
+    assert group.parent().data(0, Qt.UserRole) == "k6-05-bse" and group.childCount() == 3   # under its step
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    si_qp(outputs(p, "k6-04-gw") / "gw" / "ndb.QP")
     steps = d.project._raw["studies"][0]["steps"]
     for step_id, bright in zip(steps, (2.0, 2.2, 2.23)):
         write_bse(outputs(d.project, step_id) / "bse" / "ndb.BS_diago_Q1", [(bright, 1.0)])
@@ -1058,17 +1058,17 @@ def test_studies_window(window, tmp_path):
     d.new_study(dialog=form)
     assert d.verdict.text().startswith("Not made:")
     # more values join the study
-    more = NewStudyDialog(pv.project, "05-bse", d)
+    more = NewStudyDialog(pv.project, "k6-05-bse", d)
     assert more.variable.currentText() == "BSENGexx" and more.existing.isHidden()
     more.variable.setCurrentText("NGsBlkXs")
-    assert not more.existing.isHidden() and "bse-NGsBlkXs has 1, 2, 3" in more.existing.text()
+    assert not more.existing.isHidden() and "k6-bse-NGsBlkXs has 1, 2, 3" in more.existing.text()
     more.values.setText("5")
     d.new_study(dialog=more)
     assert d.study.count() == 1 and d.table.rowCount() == 4 and d.table.item(3, 0).text() == "5"
-    bse = p.step("05-bse").folder / "bse.in"                       # edited: a new study then
+    bse = p.step("k6-05-bse").folder / "bse.in"                       # edited: a new study then
     bse.write_text(bse.read_text().replace("BSENGexx", "BSENGexx", 1) + "\n# edited\n")
     more.show_existing()
-    assert "a new study, bse-NGsBlkXs-2" in more.existing.text()
+    assert "a new study, k6-bse-NGsBlkXs-2" in more.existing.text()
     d.close()
 
 
@@ -1080,9 +1080,9 @@ def test_spectra_window(window, tmp_path):
     from visual_workflows.gui.theme import colour
     pv = window.project
     p = chain(tmp_path, gw=True, bse="gw")
-    s = add_study(p, "05-bse", "NGsBlkXs", [str(v) for v in range(1, 10)])     # 9 more BSE steps
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    for i, sid in enumerate(["05-bse"] + s.steps):
+    s = add_study(p, "k6-05-bse", "NGsBlkXs", [str(v) for v in range(1, 10)])     # 9 more BSE steps
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    for i, sid in enumerate(["k6-05-bse"] + s.steps):
         shifted = [(e + 0.01 * i, w) for e, w in EXCITONS]
         write_bse(outputs(p, sid) / "bse" / "ndb.BS_diago_Q1", shifted)
         if sid != s.steps[0]:
@@ -1090,15 +1090,15 @@ def test_spectra_window(window, tmp_path):
     pv.open_project(p.path)
     pv.show_spectra()
     d = pv.spectra_dialog
-    assert d.list.count() == 10 and d.ticked() == ["05-bse"]             # the study's copies not at first
+    assert d.list.count() == 10 and d.ticked() == ["k6-05-bse"]             # the study's copies not at first
     assert d.mode() == ABSOLUTE and "Im ε" in d.plot.getAxis("left").labelText
     assert d.table.rowCount() == 1 and d.table.item(0, 2).text() == "2.200 eV"
     d.set_ticked(s.steps[1])
-    assert d.colour_of("05-bse") == colour("series1", d) and d.colour_of(s.steps[1]) == colour("series2", d)
+    assert d.colour_of("k6-05-bse") == colour("series1", d) and d.colour_of(s.steps[1]) == colour("series2", d)
     d.set_ticked(s.steps[0])                                             # no ε₂: all relative
     assert d.mode() == RELATIVE and s.steps[0] in d.note.text()
     assert max(c.max() for c in d.drawn.values()) == pytest.approx(1.0)
-    d.set_ticked("05-bse", False)
+    d.set_ticked("k6-05-bse", False)
     d.set_ticked(s.steps[2])                                             # the free colour; the others keep theirs
     assert d.colour_of(s.steps[2]) == colour("series1", d) and d.colour_of(s.steps[1]) == colour("series2", d)
     for sid in s.steps[3:]:
@@ -1113,9 +1113,64 @@ def test_spectra_window(window, tmp_path):
     assert len((tmp_path / "s.csv").read_text().splitlines()[0].split(",")) == 9
     d.close()
     # chosen steps ticked (the selected ones, from the Project tab), those with no BSE left out
-    d2 = SpectraDialog(p, [s.steps[4], "01-scf"])
+    d2 = SpectraDialog(p, [s.steps[4], "k6-01-scf"])
     assert d2.ticked() == [s.steps[4]]
     d2.close()
+
+
+def test_chains_in_the_tree(window, tmp_path):
+    from test_chains import chain, project
+    from visual_workflows.core.qe_chain import add_qe_chain
+    from visual_workflows.core.studies import add_study
+    from visual_workflows.gui.qe_chain_dialog import QeChainDialog
+    pv = window.project
+    p = project(tmp_path)
+    add_qe_chain(p, chain(gw=True, bse="gw"), yambo_version=(5, 3))
+    add_qe_chain(p, chain((8, 8, 8), bse="scissor", scissor_ev=0.5), yambo_version=(5, 3))
+    add_study(p, "k6-04-gw", "NGsBlkXp", ["2", "4"])
+    script = tmp_path / "run.sh"
+    script.write_text("#!/bin/bash\n")
+    p.add_step("relax", script)
+    pv.open_project(p.path)
+    top = [pv.tree.topLevelItem(i) for i in range(pv.tree.topLevelItemCount())]
+    assert [i.text(0) for i in top] == ["k6 · 6×6×6 · GW + BSE", "k8 · 8×8×8 · BSE with a scissor", "01-relax"]
+    assert top[0].text(1) == "7 steps · none run yet" and top[0].isExpanded()
+    k6 = [top[0].child(i).text(0) for i in range(top[0].childCount())]
+    assert k6 == ["k6-01-scf", "k6-02-nscf", "k6-03-p2y", "k6-04-gw", "k6-05-bse"]   # the study under k6-04-gw
+    # the chain stands for its steps, its study's copies too
+    top[1].setSelected(True)
+    assert pv.selected_steps() == ["k8-01-scf", "k8-02-nscf", "k8-03-p2y", "k8-04-bse"]
+    pv.tree.clearSelection()
+    top[0].setSelected(True)
+    assert len(pv.selected_steps()) == 7 and "k6-06-gw-NGsBlkXp-2" in pv.selected_steps()
+    assert "k6-01-scf" in pv.step_states() and not any(k.startswith("chain:") for k in pv.step_states())
+    # closed groups stay closed; renamed, its label only
+    top[1].setExpanded(False)
+    pv.rename_chain("k8", "dense, scissor")
+    top = [pv.tree.topLevelItem(i) for i in range(pv.tree.topLevelItemCount())]
+    assert top[1].text(0) == "k8 · dense, scissor" and not top[1].isExpanded()
+    assert pv.project.chain("k8").steps[0] == "k8-01-scf"
+    # the chain window: its tag and name, by default from what it computes
+    d = QeChainDialog(pv, pv.project, add_lynx(window))
+    d.set_scf(pw_input_text())
+    d.grid[0].setValue(8), d.grid[1].setValue(8), d.grid[2].setValue(8)
+    assert d.tag.placeholderText() == "k8b" and d.title.placeholderText().startswith("8×8×8")
+    assert "Steps: k8b-01-scf → k8b-02-nscf" in d.summary.text()
+    d.tag.setText("dense")
+    assert "Steps: dense-01-scf" in d.summary.text() and d.chain().tag == "dense"
+    assert d.chain().title == d.title.placeholderText()
+    d.tag.setText("k6")
+    d._accept()
+    assert "tagged k6 already" in d.summary.text()
+    d.tag.setText("6x")
+    d._accept()
+    assert "not a tag" in d.summary.text()
+    d.close()
+
+
+def pw_input_text():
+    from fakes import pw_input
+    return pw_input(control="")
 
 
 def test_bands_window_fits_the_windows(window, tmp_path, monkeypatch):
@@ -1127,14 +1182,14 @@ def test_bands_window_fits_the_windows(window, tmp_path, monkeypatch):
     monkeypatch.setattr(bands_module, "_weights", lambda path, nk: (np.array([0.25, 0.75]), 4, []))
     pv = window.project
     p = chain(tmp_path, gw=True, bse="gw")
-    write(outputs(p, "03-p2y") / "SAVE" / "ns.db1")
+    write(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1")
     pv.open_project(p.path)
     pv.show_bands()
     d = pv.bands_dialog
     assert d.fit_button.isEnabled() and "bands 2–6 hold them whole" in d.text.toPlainText()
     d.fit_button.click()
     assert "Fitted 2 windows." in d.text.toPlainText()
-    assert read_yambo_input((p.step("05-bse").folder / "bse.in").read_text()).block("BSEBands").rows == [[2, 6]]
+    assert read_yambo_input((p.step("k6-05-bse").folder / "bse.in").read_text()).block("BSEBands").rows == [[2, 6]]
     d.close()
 
 
@@ -1214,17 +1269,17 @@ def test_project_tab_around_the_selected_step(window, tmp_path):
     pv = window.project
     assert pv.pages.currentIndex() == 0 and pv.new_button.isVisibleTo(pv)       # no project open
     p = chain(tmp_path, gw=True, bse="gw")
-    add_study(p, "05-bse", "NGsBlkXs", ["1", "2"])
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    write_bse(outputs(p, "05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.0, 1.0)])
+    add_study(p, "k6-05-bse", "NGsBlkXs", ["1", "2"])
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    write_bse(outputs(p, "k6-05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.0, 1.0)])
     pv.open_project(p.path)
     assert pv.pages.currentIndex() == 1 and "Select a step" in pv.step_label.text()
     visible = lambda: {b.text() for b in pv.step_buttons if b.isVisibleTo(pv)}
-    pv.select_steps(["03-p2y"])
+    pv.select_steps(["k6-03-p2y"])
     assert "Bands" in visible() and "Study…" not in visible() and "Cancel job" not in visible()
-    pv.select_steps(["05-bse"])
+    pv.select_steps(["k6-05-bse"])
     assert {"Edit…", "Submit", "Study…", "Visual Excitons", "Results"} <= visible()
-    assert "Bands" not in visible() and "Diagnose" not in visible() and "<b>05-bse</b> (BSE)" in pv.step_label.text()
+    assert "Bands" not in visible() and "Diagnose" not in visible() and "<b>k6-05-bse</b> (BSE)" in pv.step_label.text()
     pv.step_tabs.setCurrentIndex(1)                                   # Input
     assert pv.input_choice.currentText() == "bse.in" and "BSEBands" in pv.input_view.toPlainText()
     pv.step_tabs.setCurrentIndex(2)                                   # Script
@@ -1236,8 +1291,8 @@ def test_project_tab_around_the_selected_step(window, tmp_path):
     group.setSelected(True)
     assert pv.selected_steps() == [s.id for s in pv.project.steps if "NGsBlkXs" in s.id]
     assert "<b>2 steps</b>" in pv.step_label.text() and "Edit…" not in visible()
-    pv.select_steps(["05-bse"])
-    rect = pv.tree.visualItemRect(next(i for i in pv._all_items() if i.data(0, Qt.UserRole) == "05-bse"))
+    pv.select_steps(["k6-05-bse"])
+    rect = pv.tree.visualItemRect(next(i for i in pv._all_items() if i.data(0, Qt.UserRole) == "k6-05-bse"))
     pv._context_menu(rect.center())
     assert {"Edit…", "Visual Excitons"} <= {a.text() for a in pv.context_menu.actions()}
     pv.context_menu.close()
@@ -1265,7 +1320,7 @@ def test_dialogs_in_sections(window, tmp_path):
     d.yambo.setChecked(True)
     assert not d.sections.item(3).font().italic()
     assert d._yambo_choices()["yambo_bands"] is None               # from the occupied bands
-    e = StepEditor(pv, pv.project, profile, pv.project.step("05-bse"))
+    e = StepEditor(pv, pv.project, profile, pv.project.step("k6-05-bse"))
     assert e.right_tabs.tabText(1) == "Job script" and e.right_tabs.currentIndex() == 0
     assert e.right_tabs.tabText(0).startswith("Checks")
     d.close()
@@ -1294,28 +1349,28 @@ def test_bands_window_draws_gw_and_the_band_structure(window, tmp_path, monkeypa
     add_qe_chain(p, QeChain(scf, JobSpec("cpu", 1, 4, 1, "8G", "01:00:00"), nscf_grid=Grid((6, 6, 6)),
                             nscf_nbnd=24, gw=True, bse="gw", bands_path=bp, bands_nbnd=8),
                  yambo_version=(5, 3))
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
-    si_qp(outputs(p, "04-gw") / "gw" / "ndb.QP")
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    si_qp(outputs(p, "k6-04-gw") / "gw" / "ndb.QP")
     kpts = path_kpoints(bp)
-    qe_xml(outputs(p, "06-bands") / "bands.xml", kpts, [[-5, -2, -1, 0.5, 1.6, 3, 4, 5]] * len(kpts))
+    qe_xml(outputs(p, "k6-06-bands") / "bands.xml", kpts, [[-5, -2, -1, 0.5, 1.6, 3, 4, 5]] * len(kpts))
     pv = window.project
     pv.open_project(p.path)
-    pv.select_steps(["06-bands"])
+    pv.select_steps(["k6-06-bands"])
     assert pv.bands_button.isVisibleTo(pv)                     # a band structure downloaded
     pv.show_bands()
     d = pv.bands_dialog
     assert d.tabs.tabText(d.tabs.currentIndex()) == "Band structure"
-    assert d.windowTitle() == "Bands · Si" and d.summary.text().startswith("SAVE of 03-p2y · ")
+    assert d.windowTitle() == "Bands · Si" and d.summary.text().startswith("SAVE of k6-03-p2y · ")
     assert [label for _, label in d.structures[0][1].ticks] == ["Γ", "X"]
-    assert "06-bands: " in d.path_note.text()
-    # the GW of 04-gw, drawn and in the summary
-    assert d.gw.count() == 2 and d.gw.currentData() == "04-gw"
-    assert "GW of 04-gw: gap 1.25 eV" in d.summary.text() and d.gw_items
+    assert "k6-06-bands: " in d.path_note.text()
+    # the GW of k6-04-gw, drawn and in the summary
+    assert d.gw.count() == 2 and d.gw.currentData() == "k6-04-gw"
+    assert "GW of k6-04-gw: gap 1.25 eV" in d.summary.text() and d.gw_items
     levels = d._gw_levels(d._qp())
     assert max(v for (b, _), v in levels.items() if b == 4) == pytest.approx(0.0, abs=1e-6)
     d.gw.setCurrentIndex(0)
     assert not d.gw_items
-    assert "GW of 04-gw: gap 1.25 eV" in d.summary.text()            # still told, not drawn
+    assert "GW of k6-04-gw: gap 1.25 eV" in d.summary.text()            # still told, not drawn
     # hovering a level names it
     d.tabs.setCurrentIndex(0)
     d.resize(1000, 780)

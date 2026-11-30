@@ -520,7 +520,7 @@ class StepEditor(QDialog):
         """The step's folder (for a new step, where it will be: it is not there yet)."""
         if self.step is not None:
             return self.step.folder
-        return self.project.path / f"{len(self.project.steps) + 1:02d}-new"
+        return self.project.path / self.project.next_folder_name("new", self.after_steps())
 
     def schedule(self, *_):
         self._timer.start()
@@ -530,8 +530,8 @@ class StepEditor(QDialog):
         partition = self.profile.partitions.get(spec.partition)
         self.limits.setText(partition_limits(partition, spec) if partition is not None else
                             "Not a partition of the profile: Discover lists them.")
-        name = self.step.id if self.step else f"{len(self.project.steps) + 1:02d}-" \
-            + (self.name.text().strip() or "step")
+        name = self.step.id if self.step else self.project.next_folder_name(
+            self.name.text().strip() or "step", self.after_steps())
         folder = self.folder()
         self.preview.setPlainText(jobspec.render(spec, self.profile, name,
                                                  espresso_pseudo(folder, self.profile.pseudos)))

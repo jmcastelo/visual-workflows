@@ -6,10 +6,10 @@ import asyncio
 from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QFontDatabase
+from PySide6.QtGui import QBrush, QFontDatabase
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCommandLinkButton, QDialog,
-                               QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
+                               QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
                                QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter,
                                QStackedWidget,
@@ -69,6 +69,11 @@ def project_card(path) -> tuple[str, str, bool]:
     return str(data.get("name") or folder.name), " · ".join(parts), True
 
 COLUMNS = ["Step", "State", "Job", "Result", "Ended"]
+
+
+def _is_group(key) -> bool:
+    """A tree row standing for several steps: a chain's, a study's."""
+    return str(key).startswith(("chain:", "study:"))
 # A state's colour (gui/theme.py: a shade for light and one for dark desktops)
 STATE_COLORS = {"completed": "completed", "failed": "failed", "cancelled": "failed", "timeout": "failed",
                 "running": "running", "pending": "waiting", "queued": "waiting"}
@@ -234,6 +239,7 @@ class ProjectView(QWidget):
         self.current_cluster = current_cluster            # () -> name or None
         self.profiles = profiles                          # () -> the cluster profiles
         self.project: Project | None = None
+        self._groups_seen: set[str] = set()          # groups shown once: a new one opens
         self.follower: LogFollower | None = None
         self._build()
         self._update()
@@ -556,17 +562,40 @@ class ProjectView(QWidget):
                     if i.isExpanded() and i.data(0, Qt.UserRole)}
         self.tree.blockSignals(True)
         self.tree.clear()
+        from ..core.project import states_summary
         from ..core.studies import studies
         in_study = {}
         for st in studies(p):
             for sid in st.steps:
                 in_study[sid] = st
+        # Chains first, as groups (a new one open); the steps in none after them
+        groups, in_chain = {}, {}
+        known = {s.id: s for s in p.steps}
+        for c in p.chains():
+            group = QTreeWidgetItem([f"{c.tag} · {c.name}" if c.name else c.tag,
+                                     states_summary([known[i] for i in c.steps if i in known])])
+            group.setData(0, Qt.UserRole, f"chain:{c.tag}")
+            font = group.font(0)
+            font.setBold(True)
+            group.setFont(0, font)
+            group.setToolTip(0, f"Chain {c.tag}: its steps' folders start with {c.tag}-. "
+                                "Selecting it selects its steps; right-click to rename it.")
+            self.tree.addTopLevelItem(group)
+            groups[c.tag] = group
+            for sid in c.steps:
+                in_chain[sid] = group
+            if f"chain:{c.tag}" not in self._groups_seen:
+                expanded.add(f"chain:{c.tag}")
+                self._groups_seen.add(f"chain:{c.tag}")
         items = {}
         for step in p.steps:
             if step.id in in_study:
                 continue
             items[step.id] = self._step_item(step)
-            self.tree.addTopLevelItem(items[step.id])
+            if step.id in in_chain:
+                in_chain[step.id].addChild(items[step.id])
+            else:
+                self.tree.addTopLevelItem(items[step.id])
         for st in studies(p):
             parent = items.get(st.base)
             group = QTreeWidgetItem([f"study {st.name}: {st.variable} × {len(st.steps)}"])
@@ -628,7 +657,7 @@ class ProjectView(QWidget):
     def step_states(self) -> dict:
         """Each step's state as the tree shows it."""
         return {i.data(0, Qt.UserRole): i.text(1) for i in self._all_items()
-                if i.data(0, Qt.UserRole) and not str(i.data(0, Qt.UserRole)).startswith("study:")}
+                if i.data(0, Qt.UserRole) and not _is_group(i.data(0, Qt.UserRole))}
 
     def reload_if_stale(self) -> bool:
         """Read the project again if its files changed since (written by the
@@ -652,6 +681,7 @@ class ProjectView(QWidget):
 
     def open_project(self, path):
         self.project = Project.load(path)
+        self._groups_seen = set()
         self._watch_files()
         self.follower = None
         self.log.clear()
@@ -973,15 +1003,20 @@ class ProjectView(QWidget):
         self.results_dialog = self._last_window
 
     def selected_steps(self) -> list[str]:
-        """The selected steps, in the project's order; a study's group stands
-        for its steps."""
+        """The selected steps, in the project's order; a group (a chain, a
+        study) stands for every step in it."""
         if self.project is None:
             return []
         chosen = set()
         for item in self.tree.selectedItems():
             key = item.data(0, Qt.UserRole)
-            if str(key).startswith("study:"):
-                chosen |= {item.child(i).data(0, Qt.UserRole) for i in range(item.childCount())}
+            if _is_group(key):
+                stack = [item.child(i) for i in range(item.childCount())]
+                while stack:
+                    child = stack.pop()
+                    stack += [child.child(i) for i in range(child.childCount())]
+                    if child.data(0, Qt.UserRole) and not _is_group(child.data(0, Qt.UserRole)):
+                        chosen.add(child.data(0, Qt.UserRole))
             elif key:
                 chosen.add(key)
         return [s.id for s in self.project.steps if s.id in chosen]
@@ -1106,14 +1141,30 @@ class ProjectView(QWidget):
 
     def _double_clicked(self, item, _column):
         key = item.data(0, Qt.UserRole)
-        if key and not str(key).startswith("study:") and self.project.step(key).described:
+        if key and not _is_group(key) and self.project.step(key).described:
             launch(self, self.edit_step(), "Edit step")
+
+    def rename_chain(self, tag: str, name: str | None = None):
+        """A chain's name (asked for when not given): its label only."""
+        if name is None:
+            name, ok = QInputDialog.getText(self, "Rename chain", f"Name of chain {tag}",
+                                            text=self.project.chain(tag).name)
+            if not ok:
+                return
+        self.reload_if_stale()
+        self.project.rename_chain(tag, name)
+        self._update()
 
     def _context_menu(self, pos):
         """The selected step's actions, as the panel shows them."""
         if self.tree.itemAt(pos) is None:
             return
         menu = QMenu(self.tree)
+        key = self.tree.itemAt(pos).data(0, Qt.UserRole)
+        if str(key).startswith("chain:"):
+            tag = str(key).removeprefix("chain:")
+            menu.addAction("Rename chain…", lambda: self.rename_chain(tag))
+            menu.addSeparator()
         for b in self.step_buttons:
             if b.isVisible() or b.isVisibleTo(self):
                 if isinstance(b, QToolButton):

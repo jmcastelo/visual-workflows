@@ -107,12 +107,17 @@ A project shows as three parts:
   needs), **Diagnose all** (every step whose latest job ended badly, as
   `vwf project diagnose`; shown only when one did), **Refresh** and **every 60 s** (each step's state; watching stops
   by itself when every step has ended), then **Get results** (every step's;
-  the arrow chooses which files), **Results**, **Studies** and **Visual
-  Excitons** for the whole project.
+  the arrow chooses which files), **Results**, **Studies**, **Spectra** and
+  **Visual Excitons** for the whole project.
 - **On the left, the steps:** state (coloured: completed, failed, running,
   waiting), job, result and end; a waiting job's reason as the state's
-  tooltip. A study's copies sit under the step they were copied from, in a
-  group named after the study (selecting the group selects them all).
+  tooltip. Each chain (a QE chain to excitons and the steps added after
+  it) is a group, `k6 · 6×6×6 · GW + BSE`, with its steps' states summed
+  up; a new one shows open. Steps in no chain follow the chains. A study's
+  copies sit under the step they were copied from, in a group named after
+  the study. Selecting a group selects every step in it; right-click a
+  chain for **Rename chain…** (its label: the folders keep their tag;
+  [Projects](projects.md#chains)).
   Several steps can be selected; right-click for the same actions as the
   panel.
 - **On the right, the selected step:** its kind (GW, BSE, pw…), state, job,
@@ -141,7 +146,7 @@ The windows the actions open:
   among the partition's with **Choose…**; empty, Slurm chooses), with the partition's limits
   shown below it (cores, threads per core, node memory, the job memory
   limit, the time limit) and what the job takes of each node; links made
-  before the runs (`SAVE` → `../03-p2y/SAVE`) and extra shell lines. On the
+  before the runs (`SAVE` → `../k6-03-p2y/SAVE`) and extra shell lines. On the
   right, the checks' results (errors in red, warnings in amber, updated as
   you type, their count in the tab's title) and, in a tab of its own, the
   job script as it will be written. The pseudopotentials
@@ -150,7 +155,7 @@ The windows the actions open:
 - **Add ▸ QE chain to excitons…:** the usual Quantum ESPRESSO steps for Yambo made in one
   go from an scf input, in five sections, one page each (chosen on the left,
   or with Back and Next; a section whose steps are off is greyed; the
-  summary of the steps to be made and **Add steps** always in view): the
+  summary of the steps to be made, the chain's **tag** and **name** (empty: from its grid and from what it computes), and **Add steps** always in view): the
   scf, nscf and p2y, the band structure, GW and BSE, the resources. From
   an scf input, made or edited in the pw.x input editor, or taken from one
   of the project's scf steps with **From a step…** (another chain's, for a

@@ -271,7 +271,7 @@ def test_steps_sharing_an_indexed_save(tmp_path):
     from test_results import chain
     from visual_workflows.core.studies import add_study
     p = chain(tmp_path, gw=True, bse="gw")
-    add_study(p, "05-bse", "NGsBlkXs", ["2", "4"])
+    add_study(p, "k6-05-bse", "NGsBlkXs", ["2", "4"])
     found = check_chain(Project.load(p.path))
     assert not any("rebuild SAVE/ndb.kindx" in str(x) for v in found.values() for x in v)
 
@@ -288,10 +288,10 @@ def test_the_qe_chains_yambo_steps_are_checked_against_the_nscf(tmp_path):
     (p.path / "pseudos" / "Si.upf").write_text(upf())
     add_qe_chain(p, QeChain(pw_input(control=""), JobSpec("cpu", 1, 4, 1, "8G", "01:00:00"),
                             nscf_grid=Grid((8, 8, 8)), nscf_nbnd=24, gw=True, bse="gw"), yambo_version=(5, 3))
-    bse = p.step("05-bse").folder / "bse.in"
+    bse = p.step("k8-05-bse").folder / "bse.in"
     bse.write_text(bse.read_text().replace(" 3 | 6 |", " 1 | 30 |"))
-    found = messages(check_chain(Project.load(p.path)), "05-bse", errors=True)
+    found = messages(check_chain(Project.load(p.path)), "k8-05-bse", errors=True)
     assert "BSEBands reaches band 30, but" in found and "nbnd = 24" in found
     bse.write_text(bse.read_text().replace(" 1 | 30 |", " 1 | 24 |"))
-    found = messages(check_chain(Project.load(p.path)), "05-bse", errors=False)
+    found = messages(check_chain(Project.load(p.path)), "k8-05-bse", errors=False)
     assert "a BSE of 40960 transitions (4 × 20 × 512)" in found

@@ -771,6 +771,39 @@ async def cmd_project_status(args):
               + " ".join(s.id for s in failed))
 
 
+def cmd_project_chains(args):
+    """The project's chains: each with its name, its steps and their
+    latest known states (no cluster: vwf project status refreshes them)."""
+    from .core.project import states_summary
+    project = Project.load(args.project)
+    chains = project.chains()
+    in_chains = {i for c in chains for i in c.steps}
+    alone = [s for s in project.steps if s.id not in in_chains]
+    if not chains:
+        print("No chains: vwf project add-qe-chain makes one.")
+    for i, c in enumerate(chains):
+        steps = [project.step(sid) for sid in c.steps if sid in {s.id for s in project.steps}]
+        print(("\n" if i else "") + f"{c.tag} · {c.name or '(no name)'} · {states_summary(steps)}")
+        for row in _status_rows(steps):
+            print(f"  {row[0]:<32} {row[2]}")
+    if alone:
+        print(("\n" if chains else "") + f"In no chain · {states_summary(alone)}")
+        for row in _status_rows(alone):
+            print(f"  {row[0]:<32} {row[2]}")
+    return 0
+
+
+def cmd_project_rename_chain(args):
+    """A chain's name (its label only: the folders keep their tag)."""
+    project = Project.load(args.project)
+    try:
+        project.rename_chain(args.tag, args.name)
+    except ProjectError as e:
+        raise UserError(str(e)) from None
+    print(f"Chain {args.tag}: {args.name.strip()}")
+    return 0
+
+
 def _ended_badly(steps) -> list:
     return [s for s in steps if s.latest is not None and s.latest.state.ended
             and s.latest.state is not JobState.COMPLETED]
@@ -1149,7 +1182,7 @@ def cmd_project_add_qe_chain(args):
         raise UserError(f"{args.scf}: {e.strerror or e}") from None
     except (PwInputError, StructureError) as e:
         raise UserError(f"{args.scf}: {e}") from None
-    occupied = occupied_bands_of(pw, p.path / f"{len(p.steps) + 1:02d}-scf")
+    occupied = occupied_bands_of(pw, p.path / "new-scf")          # a step's folder: pseudos at ../pseudos
     nscf_nbnd, bands_nbnd = suggested_bands(occupied)
     grid = None
     if not args.no_nscf:
@@ -1184,12 +1217,14 @@ def cmd_project_add_qe_chain(args):
                     scissor_from=str(args.scissor_from) if args.scissor_from else None,
                     yambo_bands=tuple(args.yambo_bands) if args.yambo_bands else None,
                     bse_rim_w=args.bse_rim_w, gw_terminator=args.gw_terminator,
-                    bse_all_q=args.bse_all_q,
+                    bse_all_q=args.bse_all_q, tag=args.tag, title=args.name,
                     yambo_job=(replace(job, tasks_per_node=args.yambo_tasks_per_node or job.tasks_per_node,
                                        cpus_per_task=args.yambo_cpus_per_task or 1)
                                if args.yambo_tasks_per_node or args.yambo_cpus_per_task else None))
     try:
         steps = add_qe_chain(p, chain, after=args.after or [], profile=profile)
+    except ProjectError as e:
+        raise UserError(str(e)) from None
     except (ValueError, ResultsError) as e:
         raise UserError(f"{e}" + (" (or --yambo-bands FIRST LAST)" if "bands yourself" in str(e)
                                   else "")) from None
@@ -1282,7 +1317,8 @@ def cmd_project_add_study(args):
     print(f"Study {s.name}: {s.variable} = {', '.join(s.values)}{f' {s.unit}' if s.unit else ''}, "
           f"copied from {s.base}:")
     for value, step_id in zip(s.values, s.steps):
-        print(f"  {step_id}  ({s.variable} = {value}){'  new' if len(s.added) < len(s.steps) and step_id in s.added else ''}")
+        new = "  new" if len(s.added) < len(s.steps) and step_id in s.added else ""
+        print(f"  {step_id}  ({s.variable} = {value}){new}")
     print(f"Submit them: vwf project submit {' '.join(s.added)}; then get --for-excitons and "
           f"vwf project studies {s.name}.")
     from .core.studies import ORDER, kind_of, next_in_order
@@ -1680,6 +1716,12 @@ def parser() -> argparse.ArgumentParser:
     res.add_argument("steps", nargs="*", metavar="STEP", help="these steps only (default: all)")
     res.add_argument("--broadening", type=float, default=0.1, metavar="EV",
                      help="of the absorption rebuilt from the excitons (default 0.1 eV)")
+    project_command("chains", cmd_project_chains,
+                    "the project's chains: their names, steps and latest known states")
+    rc = project_command("rename-chain", cmd_project_rename_chain,
+                         "rename a chain (its label: the folders keep their tag)")
+    rc.add_argument("tag", help="the chain's tag (k6)")
+    rc.add_argument("name", help="its new name")
     sp = project_command("spectra", cmd_project_spectra,
                          "the absorption of BSE steps side by side (k-grids, scissors, cutoffs)")
     sp.add_argument("steps", nargs="*", metavar="STEP", help="these BSE steps (default: all downloaded)")
@@ -1691,6 +1733,9 @@ def parser() -> argparse.ArgumentParser:
     qc.add_argument("scf", type=Path, help="the scf's pw.x input (its structure, settings, "
                                            "k-points, pseudopotentials)")
     qc.add_argument("--after", nargs="+", metavar="STEP", help="steps the scf needs first")
+    qc.add_argument("--tag", help="the start of the steps' folders (default: from the nscf's grid, "
+                    "k6, k8x8x1; a letter b, c… added if taken)")
+    qc.add_argument("--name", help="the chain's name (default: what it computes, '6×6×6 · GW + BSE')")
     qc.add_argument("--nscf-grid", nargs=3, type=int, metavar="N",
                     help="the nscf's grid (default: the scf's), unshifted")
     qc.add_argument("--nscf-nbnd", type=int, metavar="N",

@@ -14,8 +14,9 @@ from ..core.chain import occupied_bands_of
 from ..core.jobspec import JobSpec
 from ..core.kpoints import Grid, KPointsError, band_path, grid_from_spacing, pw_kpoint_count
 from ..core.profile import ClusterProfile
-from ..core.project import Project, _slug
-from ..core.qe_chain import QeChain, chain_inputs, suggested_bands
+from ..core.project import TAG_PATTERN, Project
+from ..core.qe_chain import (QeChain, chain_folders, chain_inputs, default_tag, default_title,
+                              suggested_bands)
 from ..core.structure import Structure, StructureError
 from ..yambopy_ext.qepy.pw_input import PwInputError, read_pw_input, write_pw_input
 from .asyncqt import ask, launch
@@ -200,6 +201,19 @@ class QeChainDialog(QDialog):
                           "For the pw.x steps, and the GW and BSE steps' tasks and threads; each "
                           "step can be changed afterwards with Edit….")
 
+        names = QHBoxLayout()
+        names.addWidget(QLabel("Chain: tag"))
+        self.tag = QLineEdit()
+        self.tag.setMaximumWidth(110)
+        self.tag.setToolTip("The start of the steps' folders (k6-01-scf…), here and on the cluster: "
+                            "a letter, then letters, digits, '.', '+' or '_'. Empty: from the nscf's grid")
+        self.tag.textChanged.connect(self.update_summary)
+        names.addWidget(self.tag)
+        names.addWidget(QLabel("name"))
+        self.title = QLineEdit()
+        self.title.setToolTip("The chain's name in the project's steps. Empty: what it computes")
+        names.addWidget(self.title, 1)
+        layout.addLayout(names)
         self.summary = QLabel(wordWrap=True)
         layout.addWidget(self.summary)
         bottom = QHBoxLayout()
@@ -256,8 +270,23 @@ class QeChainDialog(QDialog):
 
     # -- the scf --------------------------------------------------------------------------
 
+    def _outline(self) -> QeChain:
+        """The chain's shape (which steps), for its defaults and its folders."""
+        choices = self._yambo_choices()
+        return QeChain(self.scf_text or "", JobSpec(),
+                       nscf_grid=Grid(tuple(b.value() for b in self.grid)) if self.nscf.isChecked() else None,
+                       p2y=self.p2y.isChecked(), bands_path=True if self.bands.isChecked() else None,
+                       gw=bool(choices.get("gw")), bse=choices.get("bse"))
+
+    def chain_tag(self) -> str:
+        """The tag typed, else the grid's, free in the project."""
+        return self.tag.text().strip() or self.project.free_tag(default_tag(self._outline()))
+
+    def chain_title(self) -> str:
+        return self.title.text().strip() or default_title(self._outline())
+
     def scf_folder(self):
-        return self.project.path / f"{len(self.project.steps) + 1:02d}-scf"
+        return self.project.path / chain_folders(self._outline(), self.chain_tag())["scf"]
 
     async def edit_scf_input(self, editor=None):
         from .pw_editor import PwEditor
@@ -394,7 +423,7 @@ class QeChainDialog(QDialog):
                        nscf_grid=Grid(tuple(b.value() for b in self.grid)) if self.nscf.isChecked() else None,
                        nscf_nbnd=self.nscf_nbnd.value() or None, p2y=self.p2y.isChecked(),
                        bands_path=path, bands_nbnd=self.bands_nbnd.value() or None,
-                       **self._yambo_choices())
+                       tag=self.chain_tag(), title=self.chain_title(), **self._yambo_choices())
 
     def choose_scissor_from(self, path: str | None = None):
         """An ndb.QP to fit the scissor to (asked for when not given); none clears it."""
@@ -425,12 +454,10 @@ class QeChainDialog(QDialog):
 
     def update_summary(self, *_):
         self._mark_sections()
-        n = len(self.project.steps)
-        kinds = ["scf"] + (["nscf"] if self.nscf.isChecked() else []) \
-            + (["p2y"] if self.nscf.isChecked() and self.p2y.isChecked() else []) \
-            + (["gw"] if self._yambo_choices().get("gw") else []) \
-            + (["bse"] if self._yambo_choices().get("bse") else []) \
-            + (["bands"] if self.bands.isChecked() else [])
+        tag = self.chain_tag()
+        folders = chain_folders(self._outline(), tag)
+        self.tag.setPlaceholderText(self.project.free_tag(default_tag(self._outline())))
+        self.title.setPlaceholderText(default_title(self._outline()))
         self.yambo.setEnabled(self.nscf.isChecked() and self.p2y.isChecked())
         scissor = self.bse.currentData() == "scissor"
         self.scissor.setEnabled(scissor and self.scissor_from is None)
@@ -440,12 +467,12 @@ class QeChainDialog(QDialog):
                                              or self._yambo_choices().get("bse")))
         self.bse_all_q.setEnabled(self.bse.currentData() is not None)
         self.gw_terminator.setEnabled(self.gw.isChecked())
-        text = "Steps: " + " → ".join(f"{n + i:02d}-{_slug(k)}" for i, k in enumerate(kinds, 1))
+        text = "Steps: " + " → ".join(folders.values())
         if self.scf_text and self.nscf.isChecked():
             try:
                 inputs = chain_inputs(QeChain(self.scf_text, JobSpec(),
                                               nscf_grid=Grid(tuple(b.value() for b in self.grid))),
-                                      f"{n + 1:02d}-scf")
+                                      folders["scf"])
                 nscf = read_pw_input(inputs["nscf"])
                 count = pw_kpoint_count(nscf)
                 if count is not None:
@@ -469,6 +496,13 @@ class QeChainDialog(QDialog):
             return
         if not self.scf_text:
             self.summary.setText("Make the scf input first.")
+            return
+        tag = self.tag.text().strip()
+        if tag and not TAG_PATTERN.fullmatch(tag):
+            self.summary.setText(f"{tag!r} is not a tag: a letter, then letters, digits, '.', '+' or '_'.")
+            return
+        if tag and any(c.tag == tag for c in self.project.chains()):
+            self.summary.setText(f"A chain is tagged {tag} already: choose another tag.")
             return
         try:
             Structure.from_pw_input(self.scf_text)

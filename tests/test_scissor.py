@@ -52,7 +52,7 @@ def test_fit_on_some_bands_and_its_limits(tmp_path):
 
 
 INPUT = """optics
-KfnQPdb= "E < ../04-gw/gw/ndb.QP"   # [EXTQP BSK BSS] Database action
+KfnQPdb= "E < ../k6-04-gw/gw/ndb.QP"   # [EXTQP BSK BSS] Database action
 % BSEBands
  3 | 6 |                             # [BSK] Bands range
 %
@@ -70,16 +70,16 @@ def test_set_in_the_input():
 
 def test_in_a_project(tmp_path, capsys):
     p = chain(tmp_path, gw=True, bse="gw")
-    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
     with pytest.raises(ScissorError, match="no ndb.QP downloaded"):
-        set_step_scissor(p, p.step("05-bse"), "04-gw")
-    write_exact(outputs(p, "04-gw") / "gw" / "ndb.QP")
-    assert cli.main(["project", "scissor", "05-bse", "04-gw", "-C", str(p.path)]) == 0
+        set_step_scissor(p, p.step("k6-05-bse"), "k6-04-gw")
+    write_exact(outputs(p, "k6-04-gw") / "gw" / "ndb.QP")
+    assert cli.main(["project", "scissor", "k6-05-bse", "k6-04-gw", "-C", str(p.path)]) == 0
     out = capsys.readouterr().out
-    assert "05-bse/bse.in: the scissor fitted to 04-gw" in out and "fitted to bands 3–6" in out
-    inp = read_yambo_input((Project.load(p.path).step("05-bse").folder / "bse.in").read_text())
+    assert "k6-05-bse/bse.in: the scissor fitted to k6-04-gw" in out and "fitted to bands 3–6" in out
+    inp = read_yambo_input((Project.load(p.path).step("k6-05-bse").folder / "bse.in").read_text())
     assert inp.block("KfnQP_E").rows == [[0.6, 1.05, 1.02]] and inp.get("KfnQPdb") is None
-    assert cli.main(["project", "scissor", "05-bse", "nowhere", "-C", str(p.path)]) == 1
+    assert cli.main(["project", "scissor", "k6-05-bse", "nowhere", "-C", str(p.path)]) == 1
     assert "neither a step" in capsys.readouterr().err
 
 
@@ -106,5 +106,5 @@ def test_made_inputs(tmp_path, capsys):
 def test_chain_with_a_fitted_scissor(tmp_path, capsys):
     write_exact(tmp_path / "ndb.QP")
     p = chain(tmp_path / "a", bse="scissor", scissor_from=str(tmp_path / "ndb.QP"))
-    inp = read_yambo_input((p.step("04-bse").folder / "bse.in").read_text())
+    inp = read_yambo_input((p.step("k6-04-bse").folder / "bse.in").read_text())
     assert inp.block("KfnQP_E").rows[0][0] == pytest.approx(0.6, abs=1e-3)

@@ -37,14 +37,14 @@ def fake_excitons(tmp_path, monkeypatch):
 
 def downloaded(tmp_path, wavefunctions=True, qp=True):
     p = chain(tmp_path, gw=True, bse="gw")
-    save = outputs(p, "03-p2y") / "SAVE"
+    save = outputs(p, "k6-03-p2y") / "SAVE"
     write_save(save / "ns.db1", VALENCE, CONDUCTION)
     if wavefunctions:
         (save / "ns.wf").write_text("wf")
     if qp:
-        (outputs(p, "04-gw") / "gw").mkdir(parents=True)
-        (outputs(p, "04-gw") / "gw" / "ndb.QP").write_text("qp")
-    write_bse(outputs(p, "05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
+        (outputs(p, "k6-04-gw") / "gw").mkdir(parents=True)
+        (outputs(p, "k6-04-gw") / "gw" / "ndb.QP").write_text("qp")
+    write_bse(outputs(p, "k6-05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
     return p
 
 
@@ -55,31 +55,31 @@ def test_what_each_step_gives(tmp_path):
     p = downloaded(tmp_path)
     root = p.path.resolve()
     assert opening(p).arguments() == [str(root)]                   # Visual Excitons asks
-    o = opening(p, p.step("05-bse"))
-    assert o.arguments() == [str(root), "--save", str(root / "03-p2y/outputs/SAVE"),
-                             "--bse", str(root / "05-bse/outputs/bse"),
-                             "--qp", str(root / "04-gw/outputs/gw/ndb.QP"),
+    o = opening(p, p.step("k6-05-bse"))
+    assert o.arguments() == [str(root), "--save", str(root / "k6-03-p2y/outputs/SAVE"),
+                             "--bse", str(root / "k6-05-bse/outputs/bse"),
+                             "--qp", str(root / "k6-04-gw/outputs/gw/ndb.QP"),
                              "--compute"] and o.notes == []               # a BSE: computed on opening
-    assert not o.lacks_wavefunctions and o.save_step(p).id == "03-p2y"
-    (root / "03-p2y/outputs/SAVE/ns.wf").unlink()
-    assert opening(p, p.step("05-bse")).lacks_wavefunctions
-    o = opening(p, p.step("04-gw"))
+    assert not o.lacks_wavefunctions and o.save_step(p).id == "k6-03-p2y"
+    (root / "k6-03-p2y/outputs/SAVE/ns.wf").unlink()
+    assert opening(p, p.step("k6-05-bse")).lacks_wavefunctions
+    o = opening(p, p.step("k6-04-gw"))
     assert not o.lacks_wavefunctions                                  # no BSE: not needed
     assert o.bse is None and o.qp.name == "ndb.QP" and o.save.name == "SAVE"
-    assert opening(p, p.step("03-p2y")).arguments()[1:] == ["--save", str(root / "03-p2y/outputs/SAVE")]
-    with pytest.raises(ExcitonsError, match="01-scf has nothing downloaded"):
-        opening(p, p.step("01-scf"))
+    assert opening(p, p.step("k6-03-p2y")).arguments()[1:] == ["--save", str(root / "k6-03-p2y/outputs/SAVE")]
+    with pytest.raises(ExcitonsError, match="k6-01-scf has nothing downloaded"):
+        opening(p, p.step("k6-01-scf"))
 
 
 def test_what_is_missing(tmp_path):
     p = downloaded(tmp_path, wavefunctions=False, qp=False)
-    o = opening(p, p.step("05-bse"))
+    o = opening(p, p.step("k6-05-bse"))
     assert o.qp is None and any("not downloaded" in n for n in o.notes)
     assert any("real-space views do not" in n for n in o.notes)
     p2 = chain(tmp_path / "b", gw=True, bse="gw")
-    write_bse(outputs(p2, "05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
-    with pytest.raises(ExcitonsError, match="SAVE of 05-bse's results was not downloaded"):
-        opening(p2, p2.step("05-bse"))
+    write_bse(outputs(p2, "k6-05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.9, 1.0)])
+    with pytest.raises(ExcitonsError, match="SAVE of k6-05-bse's results was not downloaded"):
+        opening(p2, p2.step("k6-05-bse"))
 
 
 def test_start(fake_excitons, monkeypatch):
@@ -104,10 +104,10 @@ def test_command_line(tmp_path, fake_excitons, monkeypatch, capsys):
     p = downloaded(tmp_path)
     started = []
     monkeypatch.setattr(excitons, "start", lambda args, wait=3.0: started.append(args))
-    assert cli.main(["project", "excitons", "05-bse", "--dry-run", "-C", str(p.path)]) == 0
+    assert cli.main(["project", "excitons", "k6-05-bse", "--dry-run", "-C", str(p.path)]) == 0
     out = capsys.readouterr().out
     assert out.startswith("visual-excitons ") and "--bse" in out and not started
-    assert cli.main(["project", "excitons", "05-bse", "-C", str(p.path)]) == 0
+    assert cli.main(["project", "excitons", "k6-05-bse", "-C", str(p.path)]) == 0
     assert "Visual Excitons started" in capsys.readouterr().out and started[0][2].endswith("SAVE")
-    assert cli.main(["project", "excitons", "01-scf", "-C", str(p.path)]) == 1
+    assert cli.main(["project", "excitons", "k6-01-scf", "-C", str(p.path)]) == 1
     assert "nothing downloaded" in capsys.readouterr().err

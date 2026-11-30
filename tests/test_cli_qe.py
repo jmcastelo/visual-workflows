@@ -126,8 +126,8 @@ def test_add_qe_chain(vwf, tmp_path):
                          "--tasks-per-node", "48", "--mem", "100G", "--time", "2:00:00",
                          "--bands-path", "GXL", "-C", "Si")
     assert code == 0, err
-    assert "Added step 03-p2y: p2y -I ../01-scf/out/si.save -O .; after 02-nscf" in out
-    assert "Added step 04-bands: pw bands.in; after 03-p2y" in out
+    assert "Added step k4-03-p2y: p2y -I ../k4-01-scf/out/si.save -O .; after k4-02-nscf" in out
+    assert "Added step k4-04-bands: pw bands.in; after k4-03-p2y" in out
     assert "Error" not in err and "max_seconds" not in err     # set from the job's time
     p = Project.load(tmp_path / "Si")
     nscf = read_pw_input((p.steps[1].folder / "nscf.in").read_text())
@@ -140,7 +140,7 @@ def test_add_qe_chain(vwf, tmp_path):
     code, _, err = vwf("project", "add-qe-chain", "scf.in", "-C", "Bare")
     assert code == 1 and "--nscf-nbnd" in err
     code, out, _ = vwf("project", "add-qe-chain", "scf.in", "--no-nscf", "--no-bands", "-C", "Bare")
-    assert code == 0 and [s.id for s in Project.load(tmp_path / "Bare").steps] == ["01-scf"]
+    assert code == 0 and [s.id for s in Project.load(tmp_path / "Bare").steps] == ["dft-01-scf"]
 
 
 def test_add_qe_chain_to_the_bse(vwf, tmp_path):
@@ -152,11 +152,11 @@ def test_add_qe_chain_to_the_bse(vwf, tmp_path):
     code, out, err = vwf("project", "add-qe-chain", "scf.in", *resources, "--no-bands",
                          "--gw", "--bse", "gw", "-C", "Si")
     assert code == 0, err
-    assert "Added step 03-p2y: p2y -I ../01-scf/out/si.save -O .; then yambo setup.in" in out
-    assert "Added step 04-gw: yambo gw.in; after 03-p2y" in out
-    assert "Added step 05-bse: yambo bse.in; after 04-gw" in out
-    bse = read_yambo_input((tmp_path / "Si" / "05-bse" / "bse.in").read_text())
-    assert bse.get("KfnQPdb") == "E < ../04-gw/gw/ndb.QP"
+    assert "Added step k4-03-p2y: p2y -I ../k4-01-scf/out/si.save -O .; then yambo setup.in" in out
+    assert "Added step k4-04-gw: yambo gw.in; after k4-03-p2y" in out
+    assert "Added step k4-05-bse: yambo bse.in; after k4-04-gw" in out
+    bse = read_yambo_input((tmp_path / "Si" / "k4-05-bse" / "bse.in").read_text())
+    assert bse.get("KfnQPdb") == "E < ../k4-04-gw/gw/ndb.QP"
     assert check_chain(Project.load(tmp_path / "Si")) == {}
 
 
@@ -177,7 +177,7 @@ def test_add_qe_chain_yambo_bands(vwf, tmp_path):
     assert code == 1 and "--yambo-bands FIRST LAST" in err
     code, out, err = vwf("project", "add-qe-chain", "scf.in", "--no-bands", "--nscf-nbnd", "24",
                          "--bse", "scissor", "--scissor", "0.5", "--yambo-bands", "3", "6", "-C", "Si")
-    assert code == 0 and "Added step 04-bse" in out
+    assert code == 0 and "Added step k4-04-bse" in out
 
 
 def test_yambo_input(vwf, tmp_path):
@@ -214,7 +214,7 @@ def test_add_qe_chain_yambo_resources(vwf, tmp_path):
                          "--yambo-cpus-per-task", "16", "-C", "Si")
     assert code == 0, err
     steps = {s.id: s.job for s in Project.load(tmp_path / "Si").steps}
-    assert (steps["01-scf"].tasks_per_node, steps["01-scf"].cpus_per_task) == (8, 1)
-    assert (steps["04-gw"].tasks_per_node, steps["04-gw"].cpus_per_task) == (1, 16)
-    assert (steps["05-bse"].tasks_per_node, steps["05-bse"].cpus_per_task) == (1, 16)
+    assert (steps["k4-01-scf"].tasks_per_node, steps["k4-01-scf"].cpus_per_task) == (8, 1)
+    assert (steps["k4-04-gw"].tasks_per_node, steps["k4-04-gw"].cpus_per_task) == (1, 16)
+    assert (steps["k4-05-bse"].tasks_per_node, steps["k4-05-bse"].cpus_per_task) == (1, 16)
     assert "Error" not in err

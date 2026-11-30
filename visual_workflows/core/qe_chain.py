@@ -59,6 +59,45 @@ class QeChain:
     yambo_job: JobSpec | None = None  # resources of the yambo steps (default: `job`'s)
     names: dict = field(default_factory=lambda: {"scf": "scf", "nscf": "nscf", "p2y": "p2y",
                                                   "gw": "gw", "bse": "bse", "bands": "bands"})
+    tag: str | None = None           # its steps' folders start with it (default: from the grid)
+    title: str | None = None         # its name in the project (default: what it computes)
+
+
+def default_tag(chain: QeChain) -> str:
+    """k6 for a 6×6×6 nscf grid, k8x8x1 for a layer's; dft without an nscf."""
+    if chain.nscf_grid is None:
+        return "dft"
+    n = tuple(chain.nscf_grid.n)
+    return f"k{n[0]}" if len(set(n)) == 1 else "k" + "x".join(str(x) for x in n)
+
+
+def default_title(chain: QeChain) -> str:
+    """What the chain computes: "6×6×6 · GW + BSE", "8×8×8 · BSE with a scissor"."""
+    parts = []
+    if chain.nscf_grid is not None:
+        n = tuple(chain.nscf_grid.n)
+        parts.append("×".join(str(x) for x in n))
+    work = []
+    if chain.gw:
+        work.append("GW")
+    if chain.bse == "gw":
+        work.append("BSE")
+    elif chain.bse == "scissor":
+        work.append("BSE with a scissor")
+    if chain.bands_path is not None:
+        work.append("bands")
+    parts.append(" + ".join(work) if work else ("DFT" if chain.nscf_grid is None else "SAVE"))
+    return " · ".join(parts)
+
+
+def chain_folders(chain: QeChain, tag: str) -> dict[str, str]:
+    """The steps' folders, by kind, in order: TAG-01-scf, TAG-02-nscf…"""
+    from .project import _slug
+    order = ["scf"] + (["nscf"] if chain.nscf_grid is not None else []) \
+        + (["p2y"] if chain.nscf_grid is not None and chain.p2y else []) \
+        + (["gw"] if chain.gw else []) + (["bse"] if chain.bse else []) \
+        + (["bands"] if chain.bands_path is not None else [])
+    return {kind: f"{tag}-{i:02d}-{_slug(chain.names[kind])}" for i, kind in enumerate(order, start=1)}
 
 
 def _true(value) -> bool:
@@ -128,13 +167,13 @@ def chain_inputs(chain: QeChain, scf_folder: str) -> dict[str, str]:
 def add_qe_chain(project, chain: QeChain, after: list[str] = (), profile=None,
                  yambo_version=None) -> list:
     """The chain's steps added to the project (folders, inputs, job
-    descriptions, scripts if `profile`); returns them, in order.
+    descriptions, scripts if `profile`), as a chain of its own (its tag, else
+    one from its grid, free in the project); returns them, in order.
     `yambo_version`: (major, minor) of the yambo the steps will run, for the
     names of its inputs (default: from the profile's yambo modules)."""
     import tempfile
     from pathlib import Path
 
-    from .project import _slug
 
     yambo = chain.gw or chain.bse is not None
     if yambo and (chain.nscf_grid is None or not chain.p2y):
@@ -144,17 +183,14 @@ def add_qe_chain(project, chain: QeChain, after: list[str] = (), profile=None,
     if chain.bse == "scissor" and (chain.scissor_ev is None) == (chain.scissor_from is None):
         raise ValueError("a BSE with a scissor needs the shift (scissor_ev) or an ndb.QP to fit it to "
                          "(scissor_from), one of them")
-    n = len(project.steps)
-    folder = lambda i, kind: f"{n + i:02d}-{_slug(chain.names[kind])}"      # noqa: E731
-    order = ["scf"] + (["nscf"] if chain.nscf_grid is not None else []) \
-        + (["p2y"] if chain.nscf_grid is not None and chain.p2y else []) \
-        + (["gw"] if chain.gw else []) + (["bse"] if chain.bse else []) \
-        + (["bands"] if chain.bands_path is not None else [])
-    folders = {kind: folder(i, kind) for i, kind in enumerate(order, start=1)}
+    tag = chain.tag or project.free_tag(default_tag(chain))
+    folders = chain_folders(chain, tag)
+    order = list(folders)
     inputs = chain_inputs(chain, folders["scf"])
     prefix = read_pw_input(inputs["scf"]).get("control", "prefix", "pw")
     if yambo:
         inputs.update(_yambo_inputs(project, chain, folders, inputs, profile, yambo_version))
+    project.add_chain(tag, chain.title or default_title(chain))
     steps = []
     with tempfile.TemporaryDirectory(prefix="vwf-chain-") as staging:
         def staged(name):
@@ -188,7 +224,7 @@ def add_qe_chain(project, chain: QeChain, after: list[str] = (), profile=None,
                         "gw": [folders.get("p2y")],
                         "bse": [folders.get("gw") if chain.bse == "gw" else folders.get("p2y")],
                         "bands": [folders.get("p2y") or folders.get("nscf") or folders["scf"]]}[kind]
-            step = project.add_job_step(chain.names[kind], job, files, previous, profile)
+            step = project.add_job_step(chain.names[kind], job, files, previous, profile, chain=tag)
             steps.append(step)
     return steps
 

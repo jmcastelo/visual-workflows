@@ -247,11 +247,14 @@ def add_study(project, base: str, variable: str, values: list[str], name: str | 
                              f"copies would differ from its steps in more than {spelled}. Make a new "
                              "study with all the values (another name)")
         unit = existing.unit
+    in_chain = project.chain_of(step.id)
+    chain = in_chain.tag if in_chain else None
     made = []
     try:
         for v in values:
-            copy = project.add_job_step(f"{name}-{_label(v)}", step.job, [step.folder / f for f in step.inputs()],
-                                        after=list(step.after))
+            copy = project.add_job_step(f"{_unprefixed(name, chain)}-{_label(v)}", step.job,
+                                        [step.folder / f for f in step.inputs()], after=list(step.after),
+                                        chain=chain)
             path = copy.folder / run.input
             path.write_text(set_in_text(text, spelled, v, unit or ""), encoding="utf-8")
             if profile is not None:
@@ -282,7 +285,8 @@ def study_for(project, base: str, variable: str, name: str | None = None) -> tup
     if name is not None:
         return name, by_name.get(name)
     step = project.step(base)
-    first = f"{step.name}-{variable}"
+    in_chain = project.chain_of(step.id)
+    first = (f"{in_chain.tag}-" if in_chain else "") + f"{step.name}-{variable}"
     for n in itertools.count(1):
         candidate = first if n == 1 else f"{first}-{n}"
         s = by_name.get(candidate)
@@ -311,13 +315,16 @@ def edited_since(project, s: Study) -> bool:
     return False
 
 
+def _unprefixed(name: str, tag: str | None) -> str:
+    """A study's name without its chain's tag (the copies' folders have it already)."""
+    return name[len(tag) + 1:] if tag and name.startswith(f"{tag}-") else name
+
+
 def _remove_steps(project, ids):
     import shutil
     for sid in ids:
-        st = project.step(sid)
-        shutil.rmtree(st.folder, ignore_errors=True)
-        project.steps.remove(st)
-    project.save()
+        shutil.rmtree(project.step(sid).folder, ignore_errors=True)
+    project.forget_steps(ids)
 
 
 # -- reading it back ---------------------------------------------------------------------

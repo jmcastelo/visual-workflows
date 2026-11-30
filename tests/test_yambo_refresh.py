@@ -68,7 +68,7 @@ def test_compare_with_what_yambo_5_3_wrote():
 
 
 def test_job_mode_command():
-    command = job_command("echo hi", "/w/P/04-gw", "interactive", "interactive", "lv00")
+    command = job_command("echo hi", "/w/P/k6-04-gw", "interactive", "interactive", "lv00")
     assert "sbatch --wait" in command and "--partition=interactive" in command
     assert "--qos=interactive" in command and "--account=lv00" in command
     assert "--wrap='echo hi'" in command and command.endswith("exit $rc")
@@ -118,10 +118,10 @@ def test_refresh_on_the_cluster(cluster):
     async def go(prof=profile()):
         async with LocalTransport(home) as t:
             runner = Runner(p, prof, t, None)
-            save = Path(await runner.remote_dir(p.step("03-p2y"))) / "SAVE"
+            save = Path(await runner.remote_dir(p.step("k6-03-p2y"))) / "SAVE"
             save.mkdir(parents=True, exist_ok=True)
             (save / "ns.db1").write_text("db")
-            return await refresh_step(runner, p.step("04-gw"))
+            return await refresh_step(runner, p.step("k6-04-gw"))
     r_run, ours, refresh = run(go())
     assert r_run.input == "gw.in" and refresh.unknown == [] and "EXXRLvcs" in refresh.added
     calls = log.read_text().splitlines()
@@ -133,7 +133,7 @@ def test_refresh_on_the_cluster(cluster):
 def test_refresh_refused(cluster):
     p, home, _ = cluster
 
-    async def go(prof, step="04-gw"):
+    async def go(prof, step="k6-04-gw"):
         async with LocalTransport(home) as t:
             return await refresh_step(Runner(p, prof, t, None), p.step(step))
     with pytest.raises(RefreshError, match="switched off"):
@@ -141,7 +141,7 @@ def test_refresh_refused(cluster):
     with pytest.raises(RefreshError, match="has p2y run"):              # no SAVE there yet
         run(go(profile()))
     with pytest.raises(RefreshError, match="no yambo run"):
-        run(go(profile(), "01-scf"))
+        run(go(profile(), "k6-01-scf"))
 
 
 def test_command_line(cluster, tmp_path, monkeypatch, capsys):
@@ -150,13 +150,13 @@ def test_command_line(cluster, tmp_path, monkeypatch, capsys):
     profiles.mkdir()
     profile().save(profiles / "local.cluster.toml")
     monkeypatch.setattr(cli, "make_transport", lambda prof: LocalTransport(home))
-    save = home / "visual-workflows" / "Si" / "03-p2y" / "SAVE"
+    save = home / "visual-workflows" / "Si" / "k6-03-p2y" / "SAVE"
     save.mkdir(parents=True)
     (save / "ns.db1").write_text("db")
     code = cli.main(["--profiles", str(profiles), "project", "refresh-input", "gw", "--complete",
                      "-C", str(p.path)])
     out = capsys.readouterr().out
-    assert code == 0 and "04-gw/gw.in against Local's yambo:" in out
+    assert code == 0 and "k6-04-gw/gw.in against Local's yambo:" in out
     assert "EXXRLvcs = 7799 RL" in out and "Completed" in out
-    done = read_yambo_input((p.step("04-gw").folder / "gw.in").read_text())
+    done = read_yambo_input((p.step("k6-04-gw").folder / "gw.in").read_text())
     assert done.variable("EXXRLvcs").value == 7799 and done.get("NGsBlkXp") == 3.0

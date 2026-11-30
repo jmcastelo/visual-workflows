@@ -57,6 +57,39 @@ def _slug(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._+-]+", "-", name.strip()).strip("-") or "step"
 
 
+# A chain's tag: the start of its steps' folder names ("k6" in k6-04-gw);
+# a letter first, no "-" (it separates the tag from the number)
+TAG_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9.+_]*")
+
+
+@dataclass
+class Chain:
+    """Steps made together (a QE chain to excitons, and the steps added after
+    them): their folders start with the tag and are numbered within it."""
+    tag: str
+    name: str = ""
+    steps: list = field(default_factory=list)
+
+    def to_table(self) -> dict:
+        return {"tag": self.tag, "name": self.name, "steps": list(self.steps)}
+
+
+def states_summary(steps) -> str:
+    """"6 steps · 4 completed, 1 running, 1 not run": their latest jobs' states."""
+    counts: dict[str, int] = {}
+    for step in steps:
+        state = step.latest.state.value if step.latest is not None else "not run"
+        counts[state] = counts.get(state, 0) + 1
+    n = len(steps)
+    head = f"{n} step{'s' if n != 1 else ''}"
+    if len(counts) == 1 and n:
+        state = next(iter(counts))
+        if n > 1:
+            return f"{head} · " + ("none run yet" if state == "not run" else f"all {state}")
+        return f"{head} · {state}"
+    return head + (" · " + ", ".join(f"{c} {s}" for s, c in counts.items()) if counts else "")
+
+
 def folder_name(name: str) -> str:
     """A project's folder name, here and on the cluster: "WSe2 bulk" -> "WSe2-bulk"."""
     return _slug(name)
@@ -285,30 +318,125 @@ class Project:
         _write_toml(self.path / PROJECT_FILE, {"format": data.pop("format"), **data})
 
     def step(self, key: str) -> Step:
-        """A step by id ("01-scf") or name ("scf")."""
+        """A step by id ("k6-01-scf") or name ("scf", if only one step has it)."""
         for s in self.steps:
-            if key in (s.id, s.name):
+            if key == s.id:
                 return s
+        named = [s for s in self.steps if s.name == key]
+        if len(named) == 1:
+            return named[0]
+        if named:
+            raise ProjectError(f"Several steps are named {key!r} in {self.name}: "
+                               f"{', '.join(s.id for s in named)} (give the one meant)")
         raise ProjectError(f"No step {key!r} in {self.name} "
                            f"(steps: {', '.join(s.id for s in self.steps) or 'none'})")
 
+    # -- chains ----------------------------------------------------------------------------
+
+    def chains(self) -> list[Chain]:
+        return [Chain(d.get("tag", ""), d.get("name", ""), list(d.get("steps", [])))
+                for d in self._raw.get("chains", [])]
+
+    def chain(self, tag: str) -> Chain:
+        for c in self.chains():
+            if c.tag == tag:
+                return c
+        raise ProjectError(f"No chain {tag!r} in {self.name} "
+                           f"(chains: {', '.join(c.tag for c in self.chains()) or 'none'})")
+
+    def chain_of(self, step_id: str) -> Chain | None:
+        return next((c for c in self.chains() if step_id in c.steps), None)
+
+    def free_tag(self, wanted: str) -> str:
+        """`wanted`, or with a letter added (k8b, k8c…) if a chain has it."""
+        taken = {c.tag for c in self.chains()}
+        if wanted not in taken:
+            return wanted
+        for letter in "bcdefghijklmnopqrstuvwxyz":
+            if wanted + letter not in taken:
+                return wanted + letter
+        raise ProjectError(f"too many chains tagged {wanted}")
+
+    def add_chain(self, tag: str, name: str = "") -> Chain:
+        """A new chain, with no steps yet."""
+        if not TAG_PATTERN.fullmatch(tag or ""):
+            raise ProjectError(f"{tag!r} is not a chain's tag: a letter, then letters, digits, "
+                               "'.', '+' or '_' (no '-')")
+        if any(c.tag == tag for c in self.chains()):
+            raise ProjectError(f"a chain is tagged {tag!r} already")
+        chain = Chain(tag, name.strip())
+        self._raw.setdefault("chains", []).append(chain.to_table())
+        self.save()
+        return chain
+
+    def rename_chain(self, tag: str, name: str):
+        """A chain's name (only its label: the folders keep their tag)."""
+        self.chain(tag)
+        for d in self._raw.get("chains", []):
+            if d.get("tag") == tag:
+                d["name"] = name.strip()
+        self.save()
+
+    def forget_steps(self, ids):
+        """Steps removed: out of the project's list and their chains (their
+        folders are the caller's)."""
+        ids = set(ids)
+        self.steps = [s for s in self.steps if s.id not in ids]
+        for d in self._raw.get("chains", []):
+            d["steps"] = [i for i in d.get("steps", []) if i not in ids]
+        self.save()
+
+    def _chain_for(self, after, chain: str | None) -> str | None:
+        """The chain a new step joins: the one given, else the one all the
+        steps it runs after belong to (none for a step on its own)."""
+        if chain is not None:
+            self.chain(chain)
+            return chain
+        tags = {c.tag if (c := self.chain_of(self.step(a).id)) else None for a in after}
+        return tags.pop() if len(tags) == 1 and None not in tags else None
+
+    def next_folder_name(self, name: str, after=(), chain: str | None = None) -> str:
+        """The folder a new step would get: TAG-NN-name in a chain (numbered
+        within it), else NN-name (numbered among the steps in no chain)."""
+        tag = self._chain_for(after, chain)
+        if tag is not None:
+            pattern, ids = re.compile(rf"{re.escape(tag)}-(\d+)-"), self.chain(tag).steps
+            prefix = f"{tag}-"
+        else:
+            in_chains = {i for c in self.chains() for i in c.steps}
+            pattern, ids = re.compile(r"(\d+)-"), [s.id for s in self.steps if s.id not in in_chains]
+            prefix = ""
+        numbers = [int(m.group(1)) for i in ids if (m := pattern.match(i))]
+        return f"{prefix}{max(numbers, default=0) + 1:02d}-{_slug(name)}"
+
+    def _joined(self, step: Step, tag: str | None):
+        if tag is None:
+            return
+        for d in self._raw.get("chains", []):
+            if d.get("tag") == tag:
+                d.setdefault("steps", []).append(step.id)
+
     def add_step(self, name: str, script: str | os.PathLike,
-                 inputs: list[str | os.PathLike] = (), after: list[str] = ()) -> Step:
-        """A new step: its folder, with copies of the script and the inputs."""
+                 inputs: list[str | os.PathLike] = (), after: list[str] = (),
+                 chain: str | None = None) -> Step:
+        """A new step: its folder, with copies of the script and the inputs;
+        in `chain`, or in the chain of the steps it runs after."""
         script = Path(script)
         if not script.is_file():
             raise ProjectError(f"No such job script: {script}")
         deps = [self.step(a).id for a in after]
-        folder = self._new_folder(name, inputs, extra=[script])
+        tag = self._chain_for(deps, chain)
+        folder = self._new_folder(self.next_folder_name(name, deps, tag), inputs, extra=[script])
         step = Step(folder, name, script.name, deps)
         step.save()
         self.steps.append(step)
+        self._joined(step, tag)
         self.save()
         return step
 
-    def _new_folder(self, name: str, inputs, extra=()) -> Path:
+    def _new_folder(self, folder_name: str, inputs, extra=()) -> Path:
         """The next step's folder, with copies of the files given."""
-        folder = self.path / f"{len(self.steps) + 1:02d}-{_slug(name)}"
+        folder = self.path / folder_name
         if folder.exists():
             raise ProjectError(f"{folder} exists already")
         folder.mkdir()
@@ -337,17 +465,21 @@ class Project:
         return step
 
     def add_job_step(self, name: str, job: JobSpec, inputs: list[str | os.PathLike] = (),
-                     after: list[str] = (), profile: ClusterProfile | None = None) -> Step:
+                     after: list[str] = (), profile: ClusterProfile | None = None,
+                     chain: str | None = None) -> Step:
         """A new step with a job description: its folder, with copies of the
         inputs; its script is written now if the profile is given, else at
-        the first submission."""
+        the first submission. In `chain`, or in the chain of the steps it
+        runs after."""
         deps = [self.step(a).id for a in after]
-        folder = self._new_folder(name, inputs)
+        tag = self._chain_for(deps, chain)
+        folder = self._new_folder(self.next_folder_name(name, deps, tag), inputs)
         step = Step(folder, name, JOB_SCRIPT, deps, job=job)
         step.save()
         if profile is not None:
             step.write_script(profile)
         self.steps.append(step)
+        self._joined(step, tag)
         self.save()
         return step
 

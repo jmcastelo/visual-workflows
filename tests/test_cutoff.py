@@ -76,7 +76,7 @@ def project(tmp_path):
 
 def test_the_chain_of_a_layer(tmp_path):
     p = project(tmp_path)
-    for step, name in (("04-gw", "gw.in"), ("05-bse", "bse.in")):
+    for step, name in (("k6x6x1-04-gw", "gw.in"), ("k6x6x1-05-bse", "bse.in")):
         inp = read_yambo_input((p.step(step).folder / name).read_text())
         assert inp.get("CUTGeo") == "slab z" and inp.has_flag("rim_cut")
     assert not any("Coulomb cutoff" in str(x) or "CUTGeo" in str(x) for v in check_chain(p).values() for x in v)
@@ -84,14 +84,14 @@ def test_the_chain_of_a_layer(tmp_path):
 
 def test_checked(tmp_path):
     p = project(tmp_path)
-    gw = p.step("04-gw").folder / "gw.in"
+    gw = p.step("k6x6x1-04-gw").folder / "gw.in"
     text = gw.read_text()
     gw.write_text("\n".join(line for line in text.splitlines()
                             if not line.startswith(("rim_cut", "CUTGeo", "RandQpts", "RandGvec"))) + "\n")
-    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("04-gw", []))
+    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("k6x6x1-04-gw", []))
     assert "a layer, vacuum along c (z), but this run has no Coulomb cutoff" in found
     gw.write_text(text.replace('"slab z"', '"slab x"'))
-    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("04-gw", []))
+    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("k6x6x1-04-gw", []))
     assert 'vacuum is along z: "slab z"' in found
 
 
@@ -118,17 +118,17 @@ def test_rim_w():
 
 def test_rim_w_checked(tmp_path):
     p = project(tmp_path)
-    gw = p.step("04-gw").folder / "gw.in"
+    gw = p.step("k6x6x1-04-gw").folder / "gw.in"
     assert read_yambo_input(gw.read_text()).has_flag("rim_w")
-    bse = p.step("05-bse").folder / "bse.in"
+    bse = p.step("k6x6x1-05-bse").folder / "bse.in"
     assert read_yambo_input(bse.read_text()).has_flag("rim_w")
     bse.write_text("\n".join(line for line in bse.read_text().splitlines()
                              if not line.strip().lower().startswith("rim_w")) + "\n")
-    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("05-bse", []))
+    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("k6x6x1-05-bse", []))
     assert "A layer's BSE without RIM-W: on a coarse k-grid its excitons come out too strongly bound" in found
     gw.write_text("\n".join(line for line in gw.read_text().splitlines()
                             if not line.strip().lower().startswith("rim_w")) + "\n")
-    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("04-gw", []))
+    found = " ".join(str(x) for x in check_chain(Project.load(p.path)).get("k6x6x1-04-gw", []))
     assert "without RIM-W" in found
 
 
@@ -148,12 +148,12 @@ def test_rim_w_screening():
 
 def test_rim_w_screening_raised_and_checked(tmp_path):
     p = project(tmp_path)
-    gw = p.step("04-gw").folder / "gw.in"
+    gw = p.step("k6x6x1-04-gw").folder / "gw.in"
     inp = read_yambo_input(gw.read_text())
     assert inp.get("NGsBlkXp") > 3.0                 # raised for RIM-W
     assert not any("RIM-W reaches" in str(x) for v in check_chain(p).values() for x in v)
     gw.write_text(gw.read_text().replace(f"NGsBlkXp= {inp.get('NGsBlkXp')}", "NGsBlkXp= 3"))
-    found = [x for x in check_chain(Project.load(p.path)).get("04-gw", []) if "RIM-W reaches" in str(x)]
+    found = [x for x in check_chain(Project.load(p.path)).get("k6x6x1-04-gw", []) if "RIM-W reaches" in str(x)]
     assert found and found[0].error
     # the BSE's static screening, when its RIM-W is asked for
     save = SaveInfo(nbnd=40, occupied=4, nk_ibz=7, nk_bz=36, slab="z", rim_w_ry=3.705)

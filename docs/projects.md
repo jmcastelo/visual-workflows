@@ -12,32 +12,66 @@ the cluster.
 On your PC:
 
 ```
-WSe2/                      the project
-  project.toml             name, cluster, folder on the cluster, steps in order
+Si/                        the project
+  project.toml             name, cluster, folder on the cluster, steps in order, chains, studies
   pseudos/                 pseudopotentials for every step (optional)
-  01-scf/                  one folder per step: <number>-<name>
+  k6-01-scf/               one folder per step: <chain's tag>-<number>-<name>
     step.toml              the step: job script, steps it runs after, its jobs
-    scf.sh                 the job script, as you wrote it
-    pw.scf.in  pseudo/     inputs: any files and folders
+    job.sh                 the job script
+    scf.in                 inputs: any files and folders
     outputs/               results downloaded from the cluster
-  02-nscf/
-    ...
+  k6-02-nscf/
+  ...
+  k8-01-scf/               another chain: the 8×8×8 grid
+  ...
+  01-relax/                a step in no chain: <number>-<name>
 ```
 
 On the cluster, under the profile's projects folder (`$HOME/visual-workflows`
 by default):
 
 ```
-~/visual-workflows/WSe2/
-  01-scf/                  the inputs, the job script, and what the job writes
+~/visual-workflows/Si/
+  k6-01-scf/               the inputs, the job script, and what the job writes
     .vwf/job-393491.status the job's own record of how it ran
     slurm-393491.out       Slurm's output file
-  02-nscf/
+  k6-02-nscf/
 ```
 
 Because the step folders sit side by side, a step reaches an earlier one's
-files with relative paths: `outdir = '../01-scf/out'` in an nscf input, for
-example.
+files with relative paths: `outdir = '../k6-01-scf/out'` in an nscf input,
+for example.
+
+### Chains
+
+A **chain** is steps made together: **Add ▸ QE chain to excitons…**
+(`vwf project add-qe-chain`) makes one, from the scf to the BSE. Its tag
+starts its steps' folders, which are numbered within it: `k6-01-scf`,
+`k6-02-nscf`… So a plain listing, here or on the cluster, keeps each chain's
+folders together and in order, and a folder says which chain it belongs to.
+
+- **The tag** comes from the nscf's grid: `k6` for 6 × 6 × 6, `k8x8x1` for a
+  layer's grid, `dft` for a chain without an nscf. A tag taken already gets
+  a letter (`k6b`): two chains on the same grid, a GW one and a scissor one.
+  Choose another in the chain window (**tag**) or with `--tag`: a letter,
+  then letters, digits, `.`, `+` or `_`.
+- **The name** says what the chain computes (`6×6×6 · GW + BSE`, `8×8×8 ·
+  BSE with a scissor`), or what you type (**name**, `--name`). It is a label:
+  **Rename chain…** (right-click the chain) or `vwf project rename-chain
+  TAG NAME` changes it, not the folders.
+- **Steps added later join the chain of the steps they run after**: a
+  study's copies (`k6-07-gw-NGsBlkXp-2`), a step you add after a chain's
+  step. A step on its own, or after steps of several chains, is in no chain:
+  `01-relax`, numbered among such steps.
+
+In the Project tab each chain is a group, named, with its steps' states
+summed up (`6 steps · all completed`); selecting it selects every step in
+it, its studies' copies too, so **Submit**, **Get results** and **Diagnose**
+act on the whole chain. `vwf project chains` lists the chains, their steps
+and their latest known states.
+
+A step can be named by its folder (`k6-04-gw`) or by its name (`gw`) when
+only one step has that name; with two chains, the folder.
 
 ### Pseudopotentials
 
@@ -96,7 +130,7 @@ vwf project add-step nscf --script ../nscf.sh --input ../pw.nscf.in --after scf
 ```
 
 The script and inputs are **copied** into the step's folder: later edits go
-there (`01-scf/pw.scf.in`), and are uploaded at the next submission.
+there (`01-scf/pw.scf.in`, the step in no chain), and are uploaded at the next submission.
 
 ## Job scripts
 
@@ -298,7 +332,7 @@ reports:
 Each with where it was read and what to do:
 
 ```
-01-scf: job 393617 failed, exit code 1
+k6-01-scf: job 393617 failed, exit code 1
   srun asked for more CPUs than the job was given: ... [job log]
     read: srun: error: Unable to create step for job 393617: More processors requested than permitted
     what to do: Write the job script again ...
@@ -388,7 +422,7 @@ gap, 4 with spin–orbit, whose bands hold one electron each); once p2y has
 run, download its SAVE and fit them, before submitting GW and BSE:
 
 ```bash
-vwf project get 03-p2y          # the SAVE's ns.db1 (and the rest but wave functions)
+vwf project get k6-03-p2y       # the SAVE's ns.db1 (and the rest but wave functions)
 vwf project bands --fit
 ```
 
@@ -408,15 +442,15 @@ kept), the same links, the same steps before it. Then a result is read back
 from each and set against the values.
 
 ```bash
-vwf project add-study 05-bse NGsBlkXs 2 3 4 5      # cutoffs: numbers, the input's unit
-vwf project add-study 04-gw BndsRnXp 20 40 60 --name gw-bands   # band ranges: the last band, or 1:40
-vwf project submit 06-bse-NGsBlkXs-2 …             # as printed
+vwf project add-study k6-05-bse NGsBlkXs 2 3 4 5   # cutoffs: numbers, the input's unit
+vwf project add-study k6-04-gw BndsRnXp 20 40 60 --name gw-bands   # band ranges: the last band, or 1:40
+vwf project submit k6-06-bse-NGsBlkXs-2 …          # as printed
 vwf project get --for-excitons
-vwf project studies bse-NGsBlkXs                  # the results against the values
+vwf project studies k6-bse-NGsBlkXs               # the results against the values (named with the chain's tag)
 ```
 
 **More values.** When the results are still moving at the largest value,
-the same command with larger values (`vwf project add-study 05-bse NGsBlkXs
+the same command with larger values (`vwf project add-study k6-05-bse NGsBlkXs
 6 8`; **New study…** with the same step and variable) adds them to the
 study: one table and one plot, in the values' order. If the step has been
 edited since the study's copies were made (a converged value set in it),
@@ -561,8 +595,8 @@ spectra on one plot (`vwf project spectra [STEP…] [--broadening EV]
 
 ```text
 spectrum                                     excitons lowest bright below direct  strongest peaks
-05-bse · 6×6×6 · GW                              1944       2.95 eV      0.11 eV  3.15 eV, 3.93 eV
-30-bse · 8×8×8 · scissor +0.53 eV                4608       3.01 eV      0.07 eV  3.15 eV, 3.90 eV
+k6-05-bse · 6×6×6 · GW                           1944       2.95 eV      0.11 eV  3.15 eV, 3.93 eV
+k8-04-bse · 8×8×8 · scissor +0.53 eV             4608       3.01 eV      0.07 eV  3.15 eV, 3.90 eV
 ```
 
 Each step is named with its nscf's grid (through its SAVE) and where its
@@ -594,8 +628,8 @@ shift, and both sides stretched. The scissor is cheaper (no GW for each
 calculation) but an average. Fitted to a GW, it is the closest average:
 
 ```bash
-vwf project scissor 06-bse 04-gw            # a BSE step's scissor, from a GW step's ndb.QP
-vwf project add-qe-chain scf.in --bse scissor --scissor-from ../Si/04-gw/outputs/gw/ndb.QP …
+vwf project scissor k8-04-bse k6-04-gw       # a BSE step's scissor, from a GW step's ndb.QP
+vwf project add-qe-chain scf.in --bse scissor --scissor-from k6-04-gw/outputs/gw/ndb.QP …
 vwf yambo-input bse nscf.in --scissor-from ndb.QP
 ```
 
@@ -634,12 +668,12 @@ nothing run on the cluster, and says what each step's databases hold:
 For bulk silicon on a 6×6×6 grid it reads:
 
 ```
-04-gw:
+k6-04-gw:
   GW (PPA, Newton solver): bands 3–6 at 16 k-points; Z 0.75–0.80
     band 4: +0.08 eV (-0.07 to +0.22)
     band 5: +0.62 eV (+0.48 to +0.76)
     gap 0.70 → 0.97 eV; lowest direct transition 2.55 → 3.03 eV
-05-bse:
+k6-05-bse:
   BSE (Q = 0, bands 3–6 on QP energies): 864 excitons, 853 weak or dark (under 5% of the strongest)
     lowest 2.92 eV, lowest bright 2.93 eV
     0.11 eV below the lowest direct transition (3.03 eV)

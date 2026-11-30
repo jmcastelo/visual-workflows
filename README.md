@@ -97,15 +97,15 @@ Or the whole chain to excitons from a structure file:
 vwf pseudos get --from WSe2.cif
 vwf structure WSe2.cif --input > scf.in        # prefix, pseudopotentials, cutoffs, k-points
 vwf project add-qe-chain scf.in --gw --bse gw --partition magma \
-    --tasks-per-node 48 --mem 60G --time 12:00:00
-vwf project check && vwf project submit 01-scf 02-nscf 03-p2y && vwf project watch
-vwf project get 03-p2y && vwf project bands --fit   # GW and BSE bands: whole degenerate sets
+    --tasks-per-node 48 --mem 60G --time 12:00:00 --tag wse2   # steps wse2-01-scf, wse2-02-nscf…
+vwf project check && vwf project submit wse2-01-scf wse2-02-nscf wse2-03-p2y && vwf project watch
+vwf project get wse2-03-p2y && vwf project bands --fit   # GW and BSE bands: whole degenerate sets
 vwf project refresh-input gw --complete        # the cluster's yambo reads the inputs
 vwf project refresh-input bse --complete
 vwf project submit && vwf project watch
 vwf project get --for-excitons
 vwf project results                            # gaps, GW corrections, excitons, warnings
-vwf project excitons 05-bse                    # opened in Visual Excitons
+vwf project excitons wse2-05-bse              # opened in Visual Excitons
 ```
 
 The GW and BSE inputs are starting points for a quick test, not converged

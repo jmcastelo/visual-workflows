@@ -29,7 +29,7 @@ def bands_input(path="GX,LG"):
     """A bands input with a crystal_b path, as the QE chain writes it."""
     scf = pw_input(control="")
     bp = band_path(Structure.from_pw_input(scf), path, npoints=12)
-    return chain_inputs(QeChain(scf, JobSpec(), bands_path=bp, bands_nbnd=8), "01-scf")["bands"], bp
+    return chain_inputs(QeChain(scf, JobSpec(), bands_path=bp, bands_nbnd=8), "k4-01-scf")["bands"], bp
 
 
 def qe_xml(path, kpoints, energies_ev, calculation="bands", homo_ev=0.5, electrons=8, lsda=False):
@@ -110,15 +110,15 @@ def test_the_chain_keeps_the_energies_and_older_steps_are_read(tmp_path):
     steps = {s.id: s for s in add_qe_chain(p, QeChain(scf, JobSpec("cpu", 1, 4, 1, "8G", "01:00:00"),
                                                       nscf_grid=Grid((4, 4, 4)), nscf_nbnd=16,
                                                       bands_path=bp, bands_nbnd=8))}
-    bands = steps["04-bands"]
-    assert is_bands_step(bands) and not is_bands_step(steps["01-scf"])
+    bands = steps["k4-04-bands"]
+    assert is_bands_step(bands) and not is_bands_step(steps["k4-01-scf"])
     assert find_bands_xml(p, bands) is None
     with pytest.raises(BandStructureError, match="no band structure downloaded"):
         step_band_structure(p, bands)
     kpts = path_kpoints(bp)
     energies = [[-5, -2, -1, 0.5, 1.6, 3, 4, 5]] * len(kpts)
     # a step made before the copy: the scf step's XML, the bands run's
-    shared = steps["01-scf"].folder / "outputs" / "out" / "si.save" / "data-file-schema.xml"
+    shared = steps["k4-01-scf"].folder / "outputs" / "out" / "si.save" / "data-file-schema.xml"
     qe_xml(shared, kpts, energies)
     assert find_bands_xml(p, bands) == shared
     # its own copy first
