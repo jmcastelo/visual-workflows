@@ -1181,6 +1181,36 @@ def test_changing_and_removing_a_study_in_the_window(window, tmp_path):
     d.close()
 
 
+def test_submit_says_again_only_for_steps_that_ran(window, tmp_path):
+    """Selecting a completed step, then a study's group (copies not run):
+    the label was left at "Submit again"."""
+    from datetime import datetime, timezone
+
+    from test_results import chain
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.studies import add_study
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    for sid in ("k6-04-gw", "k6-05-bse"):
+        step = p.step(sid)
+        step.jobs.append(JobRecord("1001", datetime.now(timezone.utc), JobState.COMPLETED, final=True))
+        step.save()
+    add_study(p, "k6-04-gw", "NGsBlkXp", ["2", "4"])
+    pv.open_project(p.path)
+    pv.select_steps(["k6-04-gw"])
+    assert pv.submit_button.text() == "Submit again"
+    pv.tree.clearSelection()
+    group = next(i for i in pv._all_items() if i.data(0, Qt.UserRole) == "study:k6-gw-NGsBlkXp")
+    group.setSelected(True)
+    assert pv.selected_steps() == ["k6-06-gw-NGsBlkXp-2", "k6-07-gw-NGsBlkXp-4"]
+    assert pv.submit_button.text() == "Submit 2"
+    pv.select_steps(["k6-04-gw", "k6-05-bse"])
+    assert pv.submit_button.text() == "Submit 2 again"
+    pv.select_steps(["k6-06-gw-NGsBlkXp-2"])
+    assert pv.submit_button.text() == "Submit"
+
+
 def test_chains_in_the_tree(window, tmp_path):
     from test_chains import chain, project
     from visual_workflows.core.qe_chain import add_qe_chain

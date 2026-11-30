@@ -1092,6 +1092,9 @@ class ProjectView(QWidget):
             for b in (self.submit_button, self.step_check_button, self.get_button,
                       self.step_results_button, self.diagnose_button):
                 b.setVisible(True)
+            # again only when every one of them has run (the label is not left from the last step)
+            again = all(s.latest is not None and s.latest.state.ended for s in steps)
+            self.submit_button.setText(f"Submit {len(steps)} again" if again else f"Submit {len(steps)}")
             self.cancel_button.setVisible(any(s.active for s in steps))
             self._fill_step_tabs()
             return
