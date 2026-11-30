@@ -168,8 +168,9 @@ bands reads "4 occupied + 96 empty".
 
 **3. Band structure.** Tick it and leave **Path** empty: the line below it
 shows the lattice's standard path, `G X W K G L U W L K U X` for silicon's
-fcc lattice (G stands for Γ), with 149 k-points at the default density.
-Keep **Bands (nbnd)** at 12: "4 occupied + 8 empty".
+fcc lattice (G stands for Γ). Beside **Density**, the k-points it makes:
+149 at the default 20 per Å⁻¹. Keep **Bands (nbnd)** at 12: "4 occupied + 8
+empty".
 
 This step computes the DFT bands along straight lines between the
 Brillouin zone's special points, for a plot of the band structure; nothing
@@ -188,18 +189,29 @@ files.
 > tutorial looks at. Raise it only to see higher bands; it costs little.
 
 **4. GW and BSE.** Tick **Yambo, after p2y**, then **GW (plasmon pole): QP
-energies**, and a **BSE** on the GW's energies. Set the bands to 2 to 7:
-the three highest valence bands and the three lowest conduction bands.
+energies**, and a **BSE** on the GW's energies. Set the bands to 2 to 7;
+the line below them says which are which: valence 2–4 (the 3 highest) and
+conduction 5–7 (the 3 lowest).
 
-> **Why 2 to 7, and not the default 3 to 6.** At Γ, silicon's three highest
-> valence bands have the same energy (they are degenerate, by the
-> crystal's symmetry), and so do its three lowest conduction bands. A
-> window that takes only some states of a degenerate set breaks that
-> symmetry, and the excitons built from it are wrong. The program cannot
-> know the degeneracies before the nscf has run, so it suggests 2 below and
-> 2 above the gap; once the SAVE is downloaded, **Bands** (`vwf project
-> bands --fit`) names the windows that keep the sets whole, and warns
-> about steps that split them.
+> **Which bands are valence, which conduction.** Bands are numbered from
+> the lowest energy up. Silicon's cell has 2 atoms with 4 valence
+> electrons each: 8 electrons, 2 to a band, so bands 1–4 are occupied (the
+> **valence** bands) and 5 and up are empty (the **conduction** bands). The
+> gap lies between bands 4 and 5. The GW corrects the bands in this window,
+> and the BSE builds its transitions from them: from a valence band to a
+> conduction band. The default, 3 to 6, takes 2 on each side of the gap.
+>
+> **Why 2 to 7.** At Γ, silicon's three highest valence bands (2, 3, 4)
+> have the same energy: they are degenerate, by the crystal's symmetry. So
+> are its three lowest conduction bands (5, 6, 7). A window that takes
+> only some bands of such a set breaks that symmetry, and the excitons
+> built from it are wrong. This is not something to know beforehand: the
+> program cannot see the degeneracies before the nscf has run, so it
+> suggests 2 and 2. Once the SAVE is downloaded, the **Bands** window shows
+> the sets (the levels drawn at Γ), and **Fit the project's windows**
+> (`vwf project bands --fit`) names the windows that keep them whole and
+> warns about steps that split them. In this tutorial, the window is set
+> from the start.
 
 > **The physics: GW.** DFT's band gaps are too small: for silicon about
 > 0.6 eV instead of 1.17 eV. The Kohn–Sham energies are not meant to be the
@@ -340,23 +352,25 @@ Select `k6-04-gw` and **Results** (on the command line, `vwf project results
 k6-04-gw`):
 
 ```text
-GW (PPA, Newton solver): bands 2–7 at 16 k-points; Z 0.70–0.79
-  band 2: -0.32 eV (-0.40 to -0.25)
-  band 3: -0.38 eV (-0.46 to -0.28)
-  band 4: -0.36 eV (-0.45 to -0.28)
-  band 5: +0.18 eV (+0.10 to +0.28)
-  band 6: +0.21 eV (+0.10 to +0.26)
-  band 7: +0.24 eV (+0.12 to +0.28)
-  gap 0.71 → 1.09 eV; lowest direct transition 2.56 → 3.06 eV
+GW (plasmon pole, Newton solver): bands 2–7 at 16 k-points
+  The correction E_QP − E_KS of each band: its mean over the k-points (from the lowest to the highest)
+    band 2, valence:    -0.32 eV (-0.40 to -0.25)
+    band 3, valence:    -0.38 eV (-0.46 to -0.28)
+    band 4, valence:    -0.36 eV (-0.45 to -0.28)
+    band 5, conduction: +0.18 eV (+0.10 to +0.28)
+    band 6, conduction: +0.21 eV (+0.10 to +0.26)
+    band 7, conduction: +0.24 eV (+0.12 to +0.28)
+  Quasiparticle weight Z: 0.70–0.79 (1: a particle that keeps its whole weight; 0.7–0.8 is usual)
+  Gap on the grid: 0.71 eV (DFT) → 1.09 eV (GW), Γ → X
+  Lowest direct transition: 2.56 → 3.06 eV, at Γ
 ```
 
-**How to read it.** The first line says what was computed: the
-plasmon-pole GW, for bands 2 to 7, at the 16 k-points of the grid, and the
-range of the quasiparticle weights Z (0.70–0.79, as expected for silicon).
-Each band's line is its GW correction, E_QP − E_KS: the average over the
-k-points, then the smallest and the largest in brackets. The last line
-compares DFT with GW: the gap on the grid (Γ to X) and the lowest direct
-transition (at Γ).
+**How to read it.** Each band's line is its GW correction: how far GW
+moves its energy from DFT's (E_QP, the quasiparticle's, minus E_KS, the
+Kohn–Sham one), averaged over the 16 k-points, with the smallest and the
+largest in brackets. The last two lines compare DFT with GW where it
+matters: the gap on the grid, from Γ to X, and the lowest direct
+transition, at Γ.
 
 The valence bands (2–4) go down by about 0.36 eV and the conduction bands
 (5–7) go up by about 0.2 eV. Each shift alone means little (it depends on
@@ -376,26 +390,26 @@ how far the numbers move.
 For `k6-05-bse`:
 
 ```text
-BSE (Q = 0, bands 2–7 on QP energies): 1944 excitons, 1924 weak or dark (under 5% of the strongest)
-  lowest 2.95 eV, lowest bright 2.95 eV
-  0.11 eV below the lowest direct transition (3.06 eV)
-  absorption peaks: 3.15 eV (1.00), 3.54 eV (0.27), 3.93 eV (1.00), 4.98 eV (0.13), 6.54 eV (0.08), 6.84 eV (0.10) (rebuilt from the excitons, 0.1 eV broadening)
+BSE at Q = 0, bands 2–7, on the GW's energies
+  1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points): 20 bright, 1924 weak or dark (under 5% of the strongest)
+  Lowest exciton: 2.95 eV, bright
+  Binding energy: 0.11 eV, the lowest exciton below the lowest direct transition (3.06 eV)
+  Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
+    3.15 eV (1.00), 3.54 eV (0.27), 3.93 eV (1.00), 4.98 eV (0.13), 6.54 eV (0.08), 6.84 eV (0.10)
 ```
 
 <!-- TO FILL: a plot of the absorption against experiment's. -->
 
 **How to read it.**
 
-- **1944 excitons**: one for each transition from the 3 valence to the 3
-  conduction bands at each of the 216 k-points (3 × 3 × 216). Of these,
-  1924 absorb less than 5 % of the strongest: light hardly makes them.
-- **The lowest exciton**, at 2.95 eV, is also bright. It lies **0.11 eV
-  below the lowest direct transition** (3.06 eV, the GW's): that is its
-  binding energy, the electron–hole attraction.
-- **The absorption peaks**, with their heights relative to the highest in
-  brackets: the spectrum is rebuilt from the excitons, each broadened by
-  0.1 eV. The two strong ones, at 3.15 and 3.93 eV, are silicon's E₁ and
-  E₂ (3.4 and 4.25 eV in experiment).
+- **Excitons and transitions**: the BSE has one exciton per transition it
+  is built from, so 1944 of them; only 20 absorb light noticeably.
+- **The binding energy** is the electron–hole attraction: how far the
+  lowest exciton lies below the lowest transition without it, here the
+  GW's direct gap at Γ.
+- **The absorption peaks** come from the spectrum rebuilt from the
+  excitons, each broadened by 0.1 eV. The two strong ones, at 3.15 and
+  3.93 eV, are silicon's E₁ and E₂ (3.4 and 4.25 eV in experiment).
 
 Both peaks lie about 0.3 eV below experiment's, and the binding is too
 large: silicon's excitons are bound by about 15 meV, not 110. Both are
@@ -407,9 +421,12 @@ an exciton, and few to make a smooth spectrum out of separate transitions.
 **Visual Excitons** (with `k6-05-bse` selected) opens the step's SAVE, BSE and
 GW databases in Visual Excitons, which draws the absorption spectrum and
 shows each exciton: its energy and brightness, and the electron and hole it
-is made of in the bands and the Brillouin zone. **Get results ▾ › For Visual
-Excitons** first, which also downloads the files it reads. On the command
-line: `vwf project excitons k6-05-bse`.
+is made of in the bands and the Brillouin zone. First, with `k6-05-bse`
+selected, **Get results ▾ › For Visual Excitons**: it downloads what Visual
+Excitons reads, from this step and from the two it reads from, the SAVE
+with its wave functions (`k6-03-p2y`) and the GW's energies (`k6-04-gw`).
+On the command line: `vwf project get k6-05-bse --for-excitons`, then
+`vwf project excitons k6-05-bse`.
 
 ## 6. Convergence
 
@@ -424,31 +441,136 @@ for the position of an absorption peak, which the broadening blurs anyway.
 Without this, a comparison with experiment says nothing: a gap 0.1 eV off
 might be the method's error, or a setting cut too low.
 
-### What a study is
+This part has four sections: how to run a study; the studies to run; how
+to read a study once it has run; and what ours found, with the physics
+behind each setting.
+
+### Running a study
 
 A **study** varies one setting over a few values, everything else fixed:
 it makes one copy of a step per value, with only that setting changed in
 its input. When the copies have run, it reads the same result back from
-each, and sets the results against the values.
+each and sets the results against the values.
 
-Settings are studied one at a time, in an order where each depends only on
-the ones before it: those are converged first, and set in the step before
-the next study is made. **Studies** shows that order, with why for each;
-**Study…** on a GW or BSE step proposes the next one.
+**In the window.**
+
+1. Select the step to copy (`k6-04-gw` for the GW's settings) and
+   **Study…**, then **New study…**.
+2. **Step copied** is the step; **Variable** proposes the next one in the
+   recommended order. Type the **Values**: for a cutoff, numbers (`5 10 20
+   40 80`; the unit, Ry, is taken); for bands, the last band (`20 40 60 80
+   100`).
+3. **OK**: one copy of the step per value, grouped under it in the steps
+   (`k6-07-gw-EXXRLvcs-5`…).
+4. **Submit all**; when they have run, **Get results**, then **Studies**:
+   the study's table and plot.
+
+**On the command line**, the same:
+
+```bash
+vwf project add-study k6-04-gw EXXRLvcs 5 10 20 40 80
+vwf project submit
+vwf project watch
+vwf project get
+vwf project studies k6-gw-EXXRLvcs
+```
+
+**One after another.** Settings are studied in an order where each depends
+only on the ones before it. Make a study, run it, read it, and set the
+value it found in the step it copied: select the step, **Edit…**, then
+**Edit input…** on its run, change the value, **Save**. Only then make the
+next study, which copies the step as it is now. Studies made all at once
+all start from the first settings, and the later ones answer a question
+for settings you will not keep.
+
+### The studies to run
+
+Three groups. The GW's settings and the BSE's k-grid do not depend on each
+other and can run at the same time; the BSE's other settings come last.
+
+#### The GW: four settings, on `k6-04-gw`
+
+| Order | Variable | Values to try | What it sets |
+|---|---|---|---|
+| 1 | `EXXRLvcs` | 5, 10, 20, 40, 80 Ry | the exchange's plane waves |
+| 2 | `NGsBlkXp` | 2, 4, 6, 8, 10, 12 Ry | the screening matrix's size |
+| 3 | `BndsRnXp` | 20, 40, 60, 80, 100 | the bands in the screening (the last band) |
+| 4 | `GbndRnge` | 20, 40, 60, 80, 100 | the bands in the self-energy (the last band) |
+
+`k6-04-gw` starts generous where that is cheap: all the exchange's plane
+waves (yambo's default), 100 bands for both sums (all the nscf computed),
+and a 3 Ry screening. Each copy takes about a minute and a half on 1 task
+× 16 threads. What these settings are: [what the GW sums
+over](#what-the-gw-sums-over), below.
+
+#### The BSE's k-grid: one chain per grid
+
+The k-grid usually matters most for the BSE. It is the nscf's grid, so it
+is not a study: each grid is a new chain, from its own scf to its BSE. To
+keep these chains cheap, their BSEs take the DFT energies with a
+**scissor** fitted to `k6-04-gw` instead of a GW of their own. Make four:
+6 × 6 × 6, 8 × 8 × 8, 10 × 10 × 10 and 12 × 12 × 12. The 6 × 6 × 6 one
+repeats the first chain's grid with the scissor, so that every grid is
+compared like with like. Why each of these: [the BSE's
+k-grid](#the-bses-k-grid-what-changes-with-it), below.
+
+**In the window**, for each grid:
+
+1. **Add ▾ › QE chain to excitons…**; in **1. scf**, **From a step…** and
+   `k6-01-scf`: the same scf input, structure, cutoffs and all.
+2. **2. nscf and p2y**: the **Grid** (6 6 6, then 8, 10, 12) and **Bands
+   (nbnd)** 24: the BSE's screening needs far fewer bands than the GW.
+3. Untick **3. Band structure**.
+4. **4. GW and BSE**: untick the GW; **BSE** on DFT energies with a
+   scissor; **Scissor › From a GW…**: choose `k6-04-gw/outputs/gw/ndb.QP`;
+   bands 2 to 7.
+5. **5. Resources** as before; for 12 × 12 × 12, give the GW and BSE steps
+   32G and 2:00:00: its BSE has 15552 transitions, its matrix and
+   eigenvectors alone some 8 GB.
+6. The chain's **tag** and **name** show their defaults: `k6b` for the
+   6 × 6 × 6 one (`k6` is the first chain's, so a letter is added), then
+   `k8`, `k10`, `k12`. **Add steps**: four steps, `k6b-01-scf` …
+   `k6b-04-bse`, in a group of their own.
+
+Then **Submit all**. Selecting a chain's group selects its steps, to
+submit, follow or get the results of one chain; on the command line, `vwf
+project chains` lists them.
+
+**On the command line**, for each grid:
+
+```bash
+vwf project add-qe-chain scf.in --nscf-grid 6 6 6 --nscf-nbnd 24 --no-bands \
+    --bse scissor --scissor-from k6-04-gw/outputs/gw/ndb.QP --yambo-bands 2 7 --partition magma \
+    --tasks-per-node 8 --mem 16G --time 1:00:00 \
+    --yambo-tasks-per-node 1 --yambo-cpus-per-task 16
+```
+
+#### The BSE's other settings, on `k6-05-bse`
+
+| Order | Variable | Values to try | What it sets |
+|---|---|---|---|
+| 1 | `BSENGexx` | 2, 4, 6, 8, 10 Ry | the exchange term's plane waves |
+| 2 | `NGsBlkXs` | 1, 2, 3, 4, 5 Ry | the size of the screening in the attraction |
+| 3 | `BSEBands` | 2:7, 1:8 | which bands make the transitions |
+
+They converge mostly independently of the k-grid, so the cheap 6 × 6 × 6
+grid does. Set **Read back** to the lowest bright exciton (the default) or
+to the strongest absorption peak.
 
 ### Reading a study
 
-The first GW study of our run, `EXXRLvcs` (below), in the **Studies**
-window (on the command line, `vwf project studies k6-gw-EXXRLvcs`):
+When a study's copies have run and their results are downloaded,
+**Studies** shows it (on the command line, `vwf project studies NAME`).
+Our first GW study:
 
 ```text
 k6-gw-EXXRLvcs: EXXRLvcs (Ry) over 5, 10, 20, 40, 80, from k6-04-gw; the GW gap on the grid (eV)
      value  step                         state           result   change
-         5  k6-07-gw-EXXRLvcs-5             completed        1.085
-        10  k6-08-gw-EXXRLvcs-10            completed        1.091   +0.006
-        20  k6-09-gw-EXXRLvcs-20            completed        1.092   +0.000
-        40  k6-10-gw-EXXRLvcs-40            completed        1.092   -0.000
-        80  k6-11-gw-EXXRLvcs-80            completed        1.092   +0.000
+         5  k6-07-gw-EXXRLvcs-5          completed        1.085
+        10  k6-08-gw-EXXRLvcs-10         completed        1.091   +0.006
+        20  k6-09-gw-EXXRLvcs-20         completed        1.092   +0.000
+        40  k6-10-gw-EXXRLvcs-40         completed        1.092   -0.000
+        80  k6-11-gw-EXXRLvcs-80         completed        1.092   +0.000
   Within 0.05 eV of the last result from EXXRLvcs = 5 on: converged there.
 ```
 
@@ -464,8 +586,7 @@ k6-gw-EXXRLvcs: EXXRLvcs (Ry) over 5, 10, 20, 40, 80, from k6-04-gw; the GW gap 
   shaded around the last result, taken as the best one.
 - The **verdict**: the first value from which every result stays within the
   tolerance of the last one. That value is the one to keep: larger values
-  cost time and change nothing. Here the gap moves by 7 meV in all: the
-  exchange is converged from the smallest value tried.
+  cost time and change nothing.
 
 Three things to look for:
 
@@ -486,10 +607,12 @@ since (a converged value set in it), the new copies would differ in more
 than one setting, so they make a new study instead, `-2` added to its name;
 **New study…** says which before **OK**.
 
-### GW
+### What the studies found
 
-> **The physics: what the GW sums over.** The GW self-energy has two parts,
-> each a sum that a calculation must stop somewhere:
+#### What the GW sums over
+
+> The GW self-energy has two parts, each a sum that a calculation must
+> stop somewhere:
 >
 > - the **exchange** part Σx: the electron's exchange with the occupied
 >   states through the bare Coulomb interaction (as in Hartree–Fock). It is
@@ -511,63 +634,24 @@ than one setting, so they make a new study instead, `-2` added to its name;
 > Read more: Yambo's [GW tutorials](https://wiki.yambo-code.eu/wiki/index.php?title=Tutorials),
 > its convergence ones in particular.
 
-**The starting point.** Every GW study copies `k6-04-gw`, whose settings are
-generous where that is cheap: all the exchange's G-vectors (7823, yambo's
-default, up to the density's 144 Ry), 100 bands for both sums (all the
-nscf computed), and a 3 Ry screening. Each copy takes about a minute and a
-half on 1 task × 16 threads.
-
-**The order, one after another.** Make a study, run it, read it; set the
-value it found in `k6-04-gw` (select it, **Edit…**, then **Edit input…** on
-its run, change the value, **Save**); only then make the next study, which
-copies `k6-04-gw` as it is now. Studies made all at once all start from the
-first settings, and the later ones answer a question for settings you will
-not keep.
-
-| Order | Variable | Values to try | What it sets |
-|---|---|---|---|
-| 1 | `EXXRLvcs` | 5, 10, 20, 40, 80 Ry | the exchange's G-vectors |
-| 2 | `NGsBlkXp` | 2, 4, 6, 8, 10, 12 Ry | the screening matrix's size |
-| 3 | `BndsRnXp` | 20, 40, 60, 80, 100 | the screening's bands (the last band) |
-| 4 | `GbndRnge` | 20, 40, 60, 80, 100 | the self-energy's bands (the last band) |
-
-**In the window.** Select `k6-04-gw` and **Study…**, then **New study…**:
-**Step copied** is `k6-04-gw`, and **Variable** proposes the next one in the
-order. Type the **Values** (`5 10 20 40 80`; for bands, the last band: `20
-40 60 80 100`; the unit, Ry, is taken for cutoffs) and **OK**: one copy of
-`k6-04-gw` per value, grouped under it in the steps. **Submit all**; when they
-have run, **Get results**, then **Studies**: the table and the plot.
-Set **Read back** to the GW lowest direct transition to see it too.
-
-**On the command line**, each study the same way:
-
-```bash
-vwf project add-study k6-04-gw EXXRLvcs 5 10 20 40 80
-vwf project submit
-vwf project watch
-vwf project get
-vwf project studies k6-gw-EXXRLvcs                       # the gap
-vwf project studies k6-gw-EXXRLvcs --quantity gw-direct  # the direct transition
-```
-
 #### 1. The exchange: EXXRLvcs
 
 Shown above: the gap moves by 7 meV from 5 to 80 Ry, the direct
 transition by 10 meV. The exchange is a sum with the occupied states only,
-which are smooth, so few G-vectors do. Leaving yambo's default in `k6-04-gw`
-costs a few seconds; setting `EXXRLvcs = 10 Ry` is as good.
+which are smooth, so few G-vectors do. Leaving yambo's default in
+`k6-04-gw` costs a few seconds; setting `EXXRLvcs = 10 Ry` is as good.
 
 #### 2. The screening's size: NGsBlkXp
 
-Our run, values 1 to 6 Ry:
+An earlier run, values 1 to 6 Ry:
 
 ```text
      value  step                         state           result   change
-         1  k6-12-gw-NGsBlkXp-1             completed        1.016
-         2  k6-13-gw-NGsBlkXp-2             completed        0.966   -0.050
-         3  k6-14-gw-NGsBlkXp-3             completed        1.092   +0.126
-         4  k6-15-gw-NGsBlkXp-4             completed        1.092   +0.000
-         6  k6-16-gw-NGsBlkXp-6             completed        1.200   +0.108
+         1  k6-12-gw-NGsBlkXp-1          completed        1.016
+         2  k6-13-gw-NGsBlkXp-2          completed        0.966   -0.050
+         3  k6-14-gw-NGsBlkXp-3          completed        1.092   +0.126
+         4  k6-15-gw-NGsBlkXp-4          completed        1.092   +0.000
+         6  k6-16-gw-NGsBlkXp-6          completed        1.200   +0.108
   Only the last result is within 0.05 eV of itself: not converged over these values (try larger ones).
 ```
 
@@ -579,35 +663,29 @@ G-vectors for 1, 2, 3, 4 and 6 Ry. 3 and 4 Ry fall in the same shell, hence
 the same gap; each new shell adds a sizeable piece of the screening, and
 with so few G-vectors the result swings before it settles. A screening
 matrix of a hundred or two G-vectors is typical for silicon; hence the
-values in the table above, up to 12 Ry.
+values in the table, up to 12 Ry. The cost grows with the matrix's size
+squared, still a few minutes a copy.
 
-**What to do:** add 8, 10 and 12 Ry to the study (**New study…**, `k6-04-gw`,
-`NGsBlkXp`, values `8 10 12`; the window says they join `k6-gw-NGsBlkXp`).
-The cost grows with the matrix's size squared, still a few minutes each.
-Then set the converged value in `k6-04-gw`.
-
-<!-- TO FILL: the study with 8, 10 and 12 Ry. -->
+<!-- TO FILL: the study from 2 to 12 Ry. -->
 
 #### 3. The screening's bands: BndsRnXp
 
-With the converged `NGsBlkXp` in `k6-04-gw`. In our run, made at 3 Ry before
-the screening's size was converged (the mistake the order guards
-against):
+In the earlier run, made at 3 Ry before the screening's size was converged
+(the mistake the order guards against):
 
 ```text
      value  step                         state           result   change
-        20  k6-17-gw-BndsRnXp-20            completed        1.109
-        40  k6-18-gw-BndsRnXp-40            completed        1.097   -0.012
-        60  k6-19-gw-BndsRnXp-60            completed        1.093   -0.005
-        80  k6-20-gw-BndsRnXp-80            completed        1.092   -0.001
-       100  k6-21-gw-BndsRnXp-100           completed        1.092   -0.000
+        20  k6-17-gw-BndsRnXp-20         completed        1.109
+        40  k6-18-gw-BndsRnXp-40         completed        1.097   -0.012
+        60  k6-19-gw-BndsRnXp-60         completed        1.093   -0.005
+        80  k6-20-gw-BndsRnXp-80         completed        1.092   -0.001
+       100  k6-21-gw-BndsRnXp-100        completed        1.092   -0.000
   Within 0.05 eV of the last result from BndsRnXp = 20 on: converged there.
 ```
 
 Converged from 20 bands, for a matrix of 51 G-vectors. A larger matrix
 describes finer details of the screening, which need higher empty bands:
-study it again once `NGsBlkXp` is set (the window names it
-`k6-gw-BndsRnXp-2`).
+at the converged `NGsBlkXp` it may need more.
 
 <!-- TO FILL: the study at the converged NGsBlkXp. -->
 
@@ -615,25 +693,26 @@ study it again once `NGsBlkXp` is set (the window names it
 
 ```text
      value  step                         state           result   change
-        20  k6-22-gw-GbndRnge-20            completed        1.040
-        40  k6-23-gw-GbndRnge-40            completed        1.068   +0.028
-        60  k6-24-gw-GbndRnge-60            completed        1.083   +0.015
-        80  k6-25-gw-GbndRnge-80            completed        1.089   +0.006
-       100  k6-26-gw-GbndRnge-100           completed        1.092   +0.002
+        20  k6-22-gw-GbndRnge-20         completed        1.040
+        40  k6-23-gw-GbndRnge-40         completed        1.068   +0.028
+        60  k6-24-gw-GbndRnge-60         completed        1.083   +0.015
+        80  k6-25-gw-GbndRnge-80         completed        1.089   +0.006
+       100  k6-26-gw-GbndRnge-100        completed        1.092   +0.002
   Within 0.05 eV of the last result from GbndRnge = 40 on: converged there.
 ```
 
 The typical shape of a band sum: the result climbs, by less at each step,
 towards its limit. At 100 bands it still moves by 2 meV per 20 bands, so
 the limit lies a little higher, perhaps 0.01 eV: within the tolerance. The
-direct transition (`gw-direct`) is converged from 20 bands. Study it again
-with the converged screening, as above.
+direct transition (`gw-direct`) is converged from 20 bands.
 
 If `GbndRnge` were still moving at 100 bands, there are two ways on: an
 nscf with more bands (a new chain with **Bands (nbnd)** 200), or the
 Bruneval–Gonze **terminator**, which adds an estimate of the bands left
 out (**GW (plasmon pole)** › **Bruneval–Gonze terminator** in the chain's
 window, or `GTermKind = "BG"` in the GW's input).
+
+<!-- TO FILL: the study at the converged settings. -->
 
 #### The converged GW
 
@@ -645,11 +724,11 @@ and **Results** give the converged GW gap.
 
 <!-- TO FILL: the converged GW. -->
 
-### The BSE's k-grid
+#### The BSE's k-grid: what changes with it
 
-**Why it matters.** The BSE builds each exciton out of transitions, from a
-valence band at a k-point to a conduction band at the same k-point, one
-per k-point of the grid. A finer grid changes two things:
+The BSE builds each exciton out of transitions, from a valence band at a
+k-point to a conduction band at the same k-point, one per k-point of the
+grid. A finer grid changes two things:
 
 - **The excitons' binding.** An exciton is an electron and a hole moving
   around each other. In real space silicon's lowest excitons are large,
@@ -664,73 +743,29 @@ per k-point of the grid. A finer grid changes two things:
   absorption. As the grid is refined, peaks appear, merge and move, until
   every energy range has enough transitions.
 
-The k-grid is usually the BSE's most demanding setting, and silicon is a
-known slow case: the literature uses one or two thousand k-points, or
-shifted grids, for a converged spectrum. This tutorial follows the trend
-up to 12 × 12 × 12 (1728 k-points).
+Silicon is a known slow case: the literature uses one or two thousand
+k-points, or shifted grids, for a converged spectrum. This tutorial follows
+the trend up to 12 × 12 × 12 (1728 k-points).
 
-**Why a new chain for each grid.** The grid is the nscf's: Yambo's SAVE
-holds the bands at those k-points only, and everything after it (the
-screening, the kernel, the excitons) is computed on them. So a new grid
-means a new nscf, p2y and BSE: not a study, a new chain. Each chain has its
-own scf too, a few seconds for silicon: the nscf writes its bands into the
-scf's folder, and would overwrite the first chain's, which `k6-06-bands` read.
+**Why the chains are made as they are.**
 
-**Why a scissor, not a GW.** A GW on each grid would cost much more (its
-screening is computed for every q-point of the grid), and the GW
-corrections themselves change little with the grid: they are smooth in k.
-So the new chains' BSEs take the DFT energies with a **scissor** fitted to
-`k6-04-gw`: the conduction bands raised by a shift (here 0.53 eV), and the
-valence and conduction bands each stretched a little (by 1.0006 and
-1.0118), the closest such correction to the GW's on bands 2–7. It is an
-average: on the 6 × 6 × 6 grid it puts the lowest direct transition at
-3.08 eV, against the GW's 3.06 eV.
-
-**Why 6 × 6 × 6 again.** `k6-05-bse` uses the GW's own energies, the new
-chains the scissor: comparing them would mix two changes. A 6 × 6 × 6 chain
-with the scissor is the study's first point, and comparing it with
-`k6-05-bse` also shows what the scissor costs in accuracy.
-
-**What to make.** Four chains, each with the scissor: 6 × 6 × 6, 8 × 8 × 8,
-10 × 10 × 10 and 12 × 12 × 12. They do not depend on the GW studies, and
-can run at the same time.
-
-**In the window.** **Add ▾ › QE chain to excitons…**; in **1. scf**,
-**From a step…** and `k6-01-scf`: the same scf input, structure, cutoffs and
-all.
-In **2. nscf and p2y**, **Grid** 6 × 6 × 6 and **Bands (nbnd)** 24 (the
-BSE's screening needs far fewer bands than the GW). Untick **3. Band
-structure**. In **4. GW and BSE**, untick the GW; **BSE** on DFT energies
-with a scissor; **Scissor › From a GW…**: choose
-`k6-04-gw/outputs/gw/ndb.QP`; bands 2 to 7. **5. Resources** as before; for
-the 12 × 12 × 12 chain, give the GW and BSE steps 32G and 2:00:00 (below).
-Below the sections, the chain's **tag** and **name** show their defaults:
-the tag `k6b` (from the grid, `k6` being taken by the first chain, with a
-letter added) and the name `6×6×6 · BSE with a scissor`. Keep them, or
-type your own. **Add steps**: four steps, `k6b-01-scf`, `k6b-02-nscf`,
-`k6b-03-p2y` and `k6b-04-bse`, in a group of their own in the steps. Then
-the same with 8, 10 and 12: chains `k8`, `k10` and `k12`. **Submit all**.
-
-Each chain is a group in the steps, named after its grid and what it
-computes; selecting the group selects its steps, to submit, follow or get
-the results of one chain. On the command line, `vwf project chains` lists
-them.
-
-**On the command line**, for each grid:
-
-```bash
-vwf project add-qe-chain scf.in --nscf-grid 6 6 6 --nscf-nbnd 24 --no-bands \
-    --bse scissor --scissor-from k6-04-gw/outputs/gw/ndb.QP --yambo-bands 2 7 --partition magma \
-    --tasks-per-node 8 --mem 16G --time 1:00:00 \
-    --yambo-tasks-per-node 1 --yambo-cpus-per-task 16
-```
-
-**What it costs.** The BSE's matrix has one row per transition, 9 per
-k-point: 1944 on 6 × 6 × 6, 15552 on 12 × 12 × 12. Its memory grows with
-the square of that and its full diagonalisation with the cube: our
-8 × 8 × 8 BSE took under a minute; 12 × 12 × 12 is about 40 times the
-diagonalisation's work, and its matrix and eigenvectors alone take some
-8 GB, hence 32G.
+- **A new chain per grid**: Yambo's SAVE holds the bands at the nscf's
+  k-points only, and everything after it (the screening, the kernel, the
+  excitons) is computed on them. Each chain has its own scf too, a few
+  seconds for silicon: the nscf writes its bands into the scf's folder,
+  and would overwrite the first chain's, which `k6-06-bands` read.
+- **A scissor, not a GW**: a GW on each grid would cost much more (its
+  screening is computed for every q-point of the grid), and the GW
+  corrections themselves change little with the grid: they are smooth in
+  k. The scissor raises the conduction bands by a shift (here 0.53 eV) and
+  stretches the valence and conduction bands a little (by 1.0006 and
+  1.0118): the closest such correction to the GW's on bands 2–7. It is an
+  average: it puts the lowest direct transition at 3.08 eV, against the
+  GW's 3.06 eV.
+- **6 × 6 × 6 again**: `k6-05-bse` uses the GW's own energies, the new
+  chains the scissor; comparing them would mix two changes. The
+  6 × 6 × 6 chain with the scissor is the first point of the comparison,
+  and set against `k6-05-bse` it shows what the scissor costs in accuracy.
 
 **Reading the results.** **Spectra**, in the Project tab, draws the BSE
 steps' absorption on one plot, each named with its grid and its energies
@@ -741,20 +776,22 @@ prints the table; `--csv FILE` writes the curves):
 
 The spectra are in yambo's units, Im ε, so heights compare between grids
 too, not only positions. Hover over the plot to read every curve at an
-energy. **Results** says more about each step (`vwf project results` with
-the BSE steps' names); our 8 × 8 × 8:
+energy. **Results** says more about each step; an earlier run's
+8 × 8 × 8:
 
 ```text
-BSE (Q = 0, bands 2–7 on DFT + scissor energies (+0.5277 eV)): 4608 excitons, 4558 weak or dark (under 5% of the strongest)
-  lowest 3.01 eV, lowest bright 3.01 eV
-  0.07 eV below the lowest direct transition (3.08 eV)
-  absorption peaks: 3.15 eV (0.80), 3.90 eV (1.00), 4.73 eV (0.10), 4.99 eV (0.14), 5.27 eV (0.13), 5.75 eV (0.22) (rebuilt from the excitons, 0.1 eV broadening)
+BSE at Q = 0, bands 2–7, on DFT energies with a scissor (+0.5277 eV)
+  4608 excitons (one per transition: 3 valence × 3 conduction bands × 512 k-points): 50 bright, 4558 weak or dark (under 5% of the strongest)
+  Lowest exciton: 3.01 eV, bright
+  Binding energy: 0.07 eV, the lowest exciton below the lowest direct transition (3.08 eV)
+  Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
+    3.15 eV (0.80), 3.90 eV (1.00), 4.73 eV (0.10), 4.99 eV (0.14), 5.27 eV (0.13), 5.75 eV (0.22)
 ```
 
 The numbers to compare, for each grid (the table in **Spectra** gives
 them):
 
-| Grid | k-points | Lowest bright exciton | Below the lowest direct transition | E₁ peak | E₂ peak |
+| Grid | k-points | Lowest bright exciton | Binding energy | E₁ peak | E₂ peak |
 |---|---|---|---|---|---|
 | 6 × 6 × 6, GW (`k6-05-bse`) | 216 | 2.95 eV | 0.11 eV | 3.15 eV | 3.93 eV |
 | 6 × 6 × 6, scissor | 216 | | | | |
@@ -796,24 +833,15 @@ scissor to it: select that chain's BSE step, **Edit…**, **Edit input…**,
 and **Scissor from a GW…** with `k6-04-gw/outputs/gw/ndb.QP` (`vwf project
 scissor STEP k6-04-gw` on the command line); then submit it again.
 
-### The BSE's other settings
+#### The BSE's other settings
 
-Like the GW, the BSE has its own cutoffs, studied on `k6-05-bse` (its
-**Study…** proposes them in order). They converge mostly independently of
-the k-grid, so the cheap 6 × 6 × 6 grid does.
+In an earlier run, `NGsBlkXs` from 1 to 5 Ry moved the lowest bright
+exciton by 5 meV: converged from 1 Ry. More bands (`BSEBands`) matter for
+the higher peaks, E₂ and above, more than for the lowest exciton; keep
+whole degenerate sets (**Bands** in the Project tab names the windows that
+do).
 
-| Order | Variable | Values to try | What it sets |
-|---|---|---|---|
-| 1 | `BSENGexx` | 2, 4, 6, 8, 10 Ry | the exchange term's G-vectors (its local fields) |
-| 2 | `NGsBlkXs` | 1, 2, 3, 4, 5 Ry | the static screening's size, in the attraction |
-| 3 | `BSEBands` | 2:7, 1:8 | which bands make the transitions |
-
-Read them back with `bse-bright` (the lowest bright exciton) and
-`bse-peak` (the strongest peak). In an earlier run, `NGsBlkXs` from 1 to
-5 Ry moved the lowest bright exciton by 5 meV: converged from 1 Ry. More
-bands (`BSEBands`) matter for the higher peaks, E₂ and above, more than
-for the lowest exciton; keep whole degenerate sets (**Bands** in the
-Project tab names the windows that do).
+<!-- TO FILL: the BSE's studies. -->
 
 ## 7. The excitons' dispersion
 

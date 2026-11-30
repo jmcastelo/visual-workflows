@@ -910,6 +910,12 @@ async def cmd_project_get(args):
                  else [s for s in project.steps if s.jobs])
         if not steps:
             print("No step has run yet.")
+        if mode == "excitons" and args.steps:        # a BSE's SAVE and QP database too
+            from .core.excitons import with_what_they_read
+            more = [s for s in with_what_they_read(project, steps) if s not in steps]
+            if more:
+                print(f"Also from {', '.join(s.id for s in more)}: what Visual Excitons reads there")
+            steps = with_what_they_read(project, steps)
         any_skipped = False
         for step in steps:
             remote = await runner.remote_dir(step)

@@ -1380,6 +1380,9 @@ class ProjectView(QWidget):
                 [s for s in self.project.steps if s.jobs]
         if not steps:
             raise ValueError("No step has run yet.")
+        if mode == "excitons":                       # a BSE's SAVE and QP database too
+            from ..core.excitons import with_what_they_read
+            steps = with_what_they_read(self.project, steps)
         plans, lines, total, count, have = [], [], 0, 0, 0
         for step in steps:
             self.status.setText(f"Listing {step.id} on the cluster…")

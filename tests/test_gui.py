@@ -832,9 +832,14 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     c = QeChainDialog(pv, pv.project, profile)
     qtbot.addWidget(c)
     c.set_scf(pw_input())
-    assert c.path_info.text().startswith("G X W K G L U W L K U X: ")         # the fcc lattice's
+    assert c.path_info.text().startswith("G X W K G L U W L K U X (the lattice's standard")   # fcc's
+    first = c.density_info.text()
+    assert first.startswith("<b>") and "k-points</b> along the path" in first
+    c.density.setValue(40.0)
+    assert int(c.density_info.text()[3:].split()[0]) > int(first[3:].split()[0])           # beside it
+    c.density.setValue(20.0)
     c.path.setText("GXL")
-    assert c.path_info.text().startswith("G X L: ") and "standard" not in c.path_info.text()
+    assert c.path_info.text() == "G X L"
     c.path.setText("")
     assert c.nscf_bands_info.text().startswith("4 occupied + 20 empty")
     assert c.bands_bands_info.text().startswith("4 occupied + 8 empty")
@@ -842,6 +847,14 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     assert not c.yambo.isChecked()
     c.yambo.setChecked(True)
     assert [b.value() for b in c.window] == [3, 6]                 # 4 occupied bands
+    note = c.window_note.text()
+    assert "1–4 are occupied (<b>valence</b>)" in note and "valence 3–4 (the 2 highest)" in note
+    assert "conduction 5–6 (the 2 lowest)" in note
+    c.window[0].setValue(2), c.window[1].setValue(7)
+    assert "valence 2–4 (the 3 highest), conduction 5–7 (the 3 lowest)" in c.window_note.text()
+    c.window[0].setValue(5)
+    assert "do not straddle the gap" in c.window_note.text()
+    c.window[0].setValue(3), c.window[1].setValue(6)
     assert "k4-03-p2y → k4-04-gw → k4-05-bse" in c.summary.text()
     c.gw.setChecked(False)
     c._accept()
@@ -961,6 +974,32 @@ def test_open_in_excitons(window, loop, tmp_path, monkeypatch):
     pv.tree.clearSelection()
     run(loop, pv.open_in_excitons())
     assert started[1] == [str(p.path.resolve())]
+
+
+def test_get_for_excitons_brings_what_a_bse_reads(window, loop, tmp_path, monkeypatch):
+    from test_results import chain
+    from visual_workflows.gui import project_view
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    pv.open_project(p.path)
+
+    class Runner:
+        transport = None
+
+        async def remote_dir(self, step):
+            return f"/remote/{step.id}"
+
+    async def runner():
+        return Runner()
+
+    async def nothing(transport, folder):
+        return []
+    monkeypatch.setattr(pv, "runner", runner)
+    monkeypatch.setattr(project_view, "scan", nothing)
+    run(loop, pv.get_results(steps=[p.step("k6-05-bse")], mode="excitons"))
+    assert "k6-03-p2y:" in pv.status.text() and "k6-04-gw:" in pv.status.text()
+    run(loop, pv.get_results(steps=[p.step("k6-05-bse")], mode="default"))
+    assert "k6-03-p2y:" not in pv.status.text() and "k6-05-bse:" in pv.status.text()
 
 
 def test_open_in_excitons_without_wavefunctions(window, loop, tmp_path, monkeypatch):
@@ -1285,7 +1324,7 @@ def test_project_tab_around_the_selected_step(window, tmp_path):
     pv.step_tabs.setCurrentIndex(2)                                   # Script
     assert pv.script_view.toPlainText().startswith(("#!/bin/bash", "(No job script yet"))
     pv.step_tabs.setCurrentIndex(3)                                   # Results
-    assert "BSE (Q = 0" in pv.results_view.toPlainText()
+    assert "BSE at Q = 0" in pv.results_view.toPlainText()
     group = next(i for i in pv._all_items() if str(i.data(0, Qt.UserRole)).startswith("study:"))
     pv.tree.clearSelection()
     group.setSelected(True)

@@ -165,8 +165,9 @@ The windows the actions open:
   an nscf for Yambo (an unshifted grid, the scf's by default, and `nbnd`,
   4 × the occupied bands by default, at least 20 more, when the
   pseudopotentials in the project tell them); p2y; a band structure (a path
-  through the lattice's special points, shown with its k-points; under each
-  `nbnd`, how many of the bands are occupied and how many empty). All share the scf's `prefix` and
+  through the lattice's special points, the k-points it makes beside its
+  density; under each `nbnd`, how many of the bands are occupied and how
+  many empty). All share the scf's `prefix` and
   `outdir`; the nscf gets `force_symmorphic` only if the crystal needs it
   for p2y. The bands run replaces the nscf's wave functions in
   `prefix.save`, so it runs after p2y. One set of resources for the pw.x
@@ -176,7 +177,9 @@ The windows the actions open:
   of their own (one task with threads, on Lynx); each step can be changed afterwards with **Edit…**. With
   **Yambo, after p2y**: a GW step (plasmon pole) and a BSE on its QP
   energies, or a BSE on DFT energies with a scissor shift, for the bands
-  around the gap (2 below and 2 above by default); p2y's step then also runs
+  around the gap (2 below and 2 above by default; the line under them says
+  which are valence and which conduction, and why degenerate sets are kept
+  whole); p2y's step then also runs
   yambo's setup, and the yambo steps link its SAVE. A layer's GW and BSE
   get the Coulomb cutoff and RIM-W (yambo 5.2 and later; **RIM-W in a
   layer's BSE kernel**, on by default, keeps it in the BSE), **BSE at every Q** the

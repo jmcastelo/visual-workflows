@@ -164,8 +164,13 @@ def test_project_results(tmp_path):
     assert bse.energies_from == "QP" and bse.transition == pytest.approx(2.25, abs=1e-4)   # 1.7 + 0.55
     assert bse.findings == []                                          # consistent
     text = "\n".join(report(project_results(p)))
-    assert "DFT gap 0.70 eV (k1 → k3)" in text and "gap 0.70 → 1.25 eV" in text
-    assert "on QP energies" in text and "0.35 eV below the lowest direct transition (2.25 eV)" in text
+    assert "DFT gap 0.70 eV (k1 → k3)" in text and "Gap on the grid: 0.70 eV (DFT) → 1.25 eV (GW), k1 → k3" in text
+    assert "on the GW's energies" in text
+    assert "Binding energy: 0.35 eV, the lowest exciton below the lowest direct transition (2.25 eV)" in text
+    assert "The correction E_QP − E_KS of each band" in text and "band 4, valence:" in text
+    assert "band 5, conduction:" in text and "Quasiparticle weight Z:" in text
+    assert "3 excitons (one per transition" not in text            # not a whole number of k-points
+    assert "Absorption peaks, with their heights relative to the highest" in text
     # the GW closing the gap, and Z out of range
     si_qp(outputs(p, "k6-04-gw") / "gw" / "ndb.QP", shift_v=0.5, shift_c=0.1, z=0.3)
     gw = {r.step: r for r in project_results(p)}["k6-04-gw"]
@@ -186,7 +191,7 @@ def test_exciton_dispersion(tmp_path):
     r = {r.step: r for r in project_results(p)}[step.id]
     assert [b.q_index for b in r.bse] == list(range(1, 12))
     text = "\n".join(report([r]))
-    assert text.count("  BSE (") == 1 and "BSE (Q = 0" in text
+    assert text.count("  BSE at ") == 1 and "BSE at Q = 0" in text
     assert "Exciton dispersion (11 Q-points" in text and "Q1 1.61, Q2 1.62" in text
     assert "lowest of all: 1.40 eV at Q10, 0.21 eV below Q = 0's: an indirect exciton" in text
 
@@ -218,3 +223,19 @@ def test_command_line(tmp_path, capsys):
     assert "DFT gap 0.70 eV" in out and "Not read:" in out
     assert cli.main(["project", "results", "k6-03-p2y", "-C", str(p.path)]) == 0
     assert "k6-04-gw" not in capsys.readouterr().out
+
+
+def test_report_says_what_each_number_is():
+    from pathlib import Path
+
+    from visual_workflows.core.results import BseSummary, StepResults, report
+    e = np.array([1.0, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8])
+    strengths = np.array([0.0, 1.0, 0.5, 0.0, 0.0, 0.2, 0.0, 0.01])
+    bse = BseSummary(Path("x"), 1, (3, 6), e, strengths)
+    r = StepResults("k6-05-bse", bse=[bse], energies_from="DFT + scissor", scissor=0.5, transition=1.25,
+                    occupied=4, k_names=["Γ", "X"])
+    text = "\n".join(report([r]))
+    assert "BSE at Q = 0, bands 3–6, on DFT energies with a scissor (+0.5 eV)" in text
+    assert "8 excitons (one per transition: 2 valence × 2 conduction bands × 2 k-points): 3 bright" in text
+    assert "Lowest exciton: 1.00 eV, dark; the lowest bright one 1.20 eV, 0.20 eV above it" in text
+    assert "Binding energy: 0.25 eV" in text

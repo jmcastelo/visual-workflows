@@ -354,6 +354,11 @@ the cluster's folder structure and file times.
 | For Visual Excitons | `--for-excitons` | `SAVE/ns.db1`, `SAVE/ns.wf*` (for its real-space views), `ndb.BS_diago_Q*`, every `ndb.QP*` |
 | Everything | `--all` | every file |
 
+For Visual Excitons, a chosen step also brings what it reads from other
+steps: a BSE step's SAVE (from the p2y step it links) and its QP database
+(from the GW step), so `vwf project get k6-05-bse --for-excitons` is all
+Visual Excitons needs for that step.
+
 On top of any choice, `--include PATTERN` adds files (also bigger than the
 limit) and `--exclude PATTERN` removes them. A pattern without `/` matches
 file names (`'ndb.em1*'`); with `/`, paths inside the step folder
@@ -665,19 +670,34 @@ nothing run on the cluster, and says what each step's databases hold:
   of the absorption rebuilt from the excitons (`--broadening`, 0.1 eV by
   default; yambo's own spectrum is its `o-*` file).
 
-For bulk silicon on a 6×6×6 grid it reads:
+Each number says what it is. For bulk silicon on a 6×6×6 grid (bands 2–7):
 
 ```
+k6-03-p2y:
+  SAVE: 8 electrons, 100 bands (4 occupied: 1–4 valence, 5 and up conduction), 16 irreducible k-points
+    DFT gap 0.71 eV (Γ → X); lowest direct transition 2.56 eV (at Γ)
 k6-04-gw:
-  GW (PPA, Newton solver): bands 3–6 at 16 k-points; Z 0.75–0.80
-    band 4: +0.08 eV (-0.07 to +0.22)
-    band 5: +0.62 eV (+0.48 to +0.76)
-    gap 0.70 → 0.97 eV; lowest direct transition 2.55 → 3.03 eV
+  GW (plasmon pole, Newton solver): bands 2–7 at 16 k-points
+    The correction E_QP − E_KS of each band: its mean over the k-points (from the lowest to the highest)
+      band 2, valence:    -0.32 eV (-0.40 to -0.25)
+      …
+      band 7, conduction: +0.24 eV (+0.12 to +0.28)
+    Quasiparticle weight Z: 0.70–0.79 (1: a particle that keeps its whole weight; 0.7–0.8 is usual)
+    Gap on the grid: 0.71 eV (DFT) → 1.09 eV (GW), Γ → X
+    Lowest direct transition: 2.56 → 3.06 eV, at Γ
 k6-05-bse:
-  BSE (Q = 0, bands 3–6 on QP energies): 864 excitons, 853 weak or dark (under 5% of the strongest)
-    lowest 2.92 eV, lowest bright 2.93 eV
-    0.11 eV below the lowest direct transition (3.03 eV)
+  BSE at Q = 0, bands 2–7, on the GW's energies
+    1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points): 20 bright, 1924 weak or dark (under 5% of the strongest)
+    Lowest exciton: 2.95 eV, bright
+    Binding energy: 0.11 eV, the lowest exciton below the lowest direct transition (3.06 eV)
+    Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
+      3.15 eV (1.00), 3.54 eV (0.27), 3.93 eV (1.00), 4.98 eV (0.13), 6.54 eV (0.08), 6.84 eV (0.10)
 ```
+
+The k-points are named (Γ, X, L) where they are the lattice's special
+points, else numbered (`k7`). A lowest exciton within 5 meV of a bright one
+counts as bright: the lowest excitons often come as a set of equal energy,
+some bright and some dark.
 
 Then warnings, where something looks inconsistent: no gap (a metal, or a
 wrong occupation); Z outside 0.5–1 (a state near a pole of the self-energy);

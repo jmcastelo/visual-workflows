@@ -400,6 +400,8 @@ class StepResults:
     transition: float | None = None                  # its lowest direct transition, eV
     findings: list = field(default_factory=list)
     errors: list = field(default_factory=list)       # databases that could not be read
+    occupied: int | None = None                      # of the SAVE behind it (a GW or BSE step's)
+    k_names: list | None = None                      # its irreducible k-points' names (Γ, X, k3…)
 
 
 def local_path(project, step, remote_relative: str) -> Path | None:
@@ -457,6 +459,7 @@ def project_results(project, steps=None, broadening: float = BROADENING_EV) -> l
     from .project import OUTPUTS_DIR
     out = []
     saves: dict[str, SaveSummary] = {}
+    names_of: dict = {}
     for step in steps or project.steps:
         outputs = step.folder / OUTPUTS_DIR
         r = StepResults(step.id)
@@ -468,6 +471,15 @@ def project_results(project, steps=None, broadening: float = BROADENING_EV) -> l
                 r.errors.append(str(e))
         save = r.save or _save_of(project, step, saves)
         occupied = save.occupied if save else None
+        r.occupied = occupied
+        if save is not None:
+            if save.path not in names_of:
+                try:
+                    from .bands import k_point_names
+                    names_of[save.path] = k_point_names(save.path.parent)
+                except Exception:                    # noqa: BLE001 - numbers then
+                    names_of[save.path] = None
+            r.k_names = names_of[save.path]
         for db in _found(outputs, "ndb.QP")[:1]:
             try:
                 r.qp = read_qp(db, occupied)
@@ -542,8 +554,14 @@ def _save_of(project, step, saves) -> SaveSummary | None:
 
 # -- the report ------------------------------------------------------------------------
 
-def _gap_text(gap: Gap) -> str:
-    where = f"at k{gap.k_valence}" if gap.direct else f"k{gap.k_valence} → k{gap.k_conduction}"
+def _k(k: int, names: list | None) -> str:
+    """A k-point (from 1) by its name where it has one (Γ, X), else k<n>."""
+    return names[k - 1] if names and 0 < k <= len(names) else f"k{k}"
+
+
+def _gap_text(gap: Gap, names: list | None = None) -> str:
+    where = (f"at {_k(gap.k_valence, names)}" if gap.direct
+             else f"{_k(gap.k_valence, names)} → {_k(gap.k_conduction, names)}")
     return f"{gap.value:.2f} eV ({where})"
 
 
@@ -571,43 +589,77 @@ def dispersion_lines(bses: list) -> list[str]:
 
 
 def report(results: list[StepResults], peaks: int = 6) -> list[str]:
-    """The results as text lines, for the command line and the GUI."""
+    """The results as text lines, for the command line and the GUI: each
+    number with what it is."""
     lines = []
     for r in results:
         lines.append(f"{r.step}:")
+        names = r.k_names
+        occupied = r.save.occupied if r.save else r.occupied
         if r.save:
             s = r.save
-            lines.append(f"  SAVE: {s.electrons:g} electrons, {s.nbnd} bands, {s.nk_ibz} k-points"
-                         + (f", {s.occupied} occupied" if s.occupied else "")
-                         + (", spinors" if s.spinors == 2 else "") + (", 2 spin channels" if s.spin_channels == 2 else ""))
+            lines.append(f"  SAVE: {s.electrons:g} electrons, {s.nbnd} bands"
+                         + (f" ({s.occupied} occupied: 1–{s.occupied} valence, {s.occupied + 1} and up "
+                            "conduction)" if s.occupied else "")
+                         + f", {s.nk_ibz} irreducible k-points"
+                         + (", spinors" if s.spinors == 2 else "")
+                         + (", 2 spin channels" if s.spin_channels == 2 else ""))
             if s.indirect and not s.metal:
-                lines.append(f"    DFT gap {_gap_text(s.indirect)}"
-                             + ("" if s.indirect.direct else f"; direct {_gap_text(s.direct)}"))
+                lines.append(f"    DFT gap {_gap_text(s.indirect, names)}"
+                             + ("" if s.indirect.direct else
+                                f"; lowest direct transition {_gap_text(s.direct, names)}"))
         if r.qp:
             q = r.qp
-            lines.append(f"  GW ({q.approximation or '?'}, {q.solver or '?'} solver): bands {q.bands[0]}–{q.bands[1]} "
-                         f"at {q.nk} k-points; Z {q.z_range[0]:.2f}–{q.z_range[1]:.2f}")
+            approximation = {"PPA": "plasmon pole"}.get(q.approximation, q.approximation or "?")
+            lines.append(f"  GW ({approximation}, {q.solver or '?'} solver): bands {q.bands[0]}–{q.bands[1]} "
+                         f"at {q.nk} k-points")
+            lines.append("    The correction E_QP − E_KS of each band: its mean over the k-points "
+                         "(from the lowest to the highest)")
             for b in q.shifts:
-                lines.append(f"    band {b.band}: {b.mean:+.2f} eV ({b.low:+.2f} to {b.high:+.2f})")
+                side = "" if not occupied else ", valence" if b.band <= occupied else ", conduction"
+                lines.append(f"      band {b.band}{side}:".ljust(26)
+                             + f"{b.mean:+.2f} eV ({b.low:+.2f} to {b.high:+.2f})")
+            lines.append(f"    Quasiparticle weight Z: {q.z_range[0]:.2f}–{q.z_range[1]:.2f} "
+                         "(1: a particle that keeps its whole weight; 0.7–0.8 is usual)")
             if q.indirect:
                 (dft, gw), (dft_d, gw_d) = q.indirect, q.direct
-                lines.append(f"    gap {dft.value:.2f} → {gw.value:.2f} eV; lowest direct transition "
-                             f"{dft_d.value:.2f} → {gw_d.value:.2f} eV")
+                where = (f"at {_k(gw.k_valence, names)}" if gw.direct else
+                         f"{_k(gw.k_valence, names)} → {_k(gw.k_conduction, names)}")
+                lines.append(f"    Gap on the grid: {dft.value:.2f} eV (DFT) → {gw.value:.2f} eV (GW), {where}")
+                lines.append(f"    Lowest direct transition: {dft_d.value:.2f} → {gw_d.value:.2f} eV, "
+                             f"at {_k(gw_d.k_valence, names)}")
         for bse in [b for b in r.bse if b.q_index == 1] or r.bse[:1]:
             q = "Q = 0" if bse.q_index == 1 else f"Q-point {bse.q_index}"
             bands = f", bands {bse.bands[0]}–{bse.bands[1]}" if bse.bands else ""
-            energies = f" on {r.energies_from} energies" + (f" ({r.scissor:+g} eV)" if r.scissor else "")
-            lines.append(f"  BSE ({q}{bands}{energies}): {len(bse.energies)} excitons, {bse.dark} weak or dark "
+            scissor = f" ({r.scissor:+g} eV)" if r.scissor else ""
+            energies = {"QP": "on the GW's energies",
+                        "DFT + scissor": f"on DFT energies with a scissor{scissor}",
+                        "DFT": "on DFT energies"}.get(r.energies_from, "")
+            lines.append(f"  BSE at {q}{bands}{', ' + energies if energies else ''}")
+            n = len(bse.energies)
+            made = ""
+            if bse.bands and occupied and bse.bands[0] <= occupied < bse.bands[1]:
+                nv, nc = occupied - bse.bands[0] + 1, bse.bands[1] - occupied
+                if n % (nv * nc) == 0:
+                    made = (f" (one per transition: {nv} valence × {nc} conduction bands × "
+                            f"{n // (nv * nc)} k-points)")
+            lines.append(f"    {n} excitons{made}: {n - bse.dark} bright, {bse.dark} weak or dark "
                          f"(under {BRIGHT_SHARE:.0%} of the strongest)")
-            lines.append(f"    lowest {bse.lowest:.2f} eV"
-                         + (f", lowest bright {bse.lowest_bright:.2f} eV" if bse.lowest_bright is not None else ""))
+            # bright when a bright one shares its energy (a degenerate set: some bright, some dark)
+            bright = bse.lowest_bright is not None and bse.lowest_bright - bse.lowest < 0.005
+            lines.append(f"    Lowest exciton: {bse.lowest:.2f} eV, " + ("bright" if bright else "dark")
+                         + ("" if bright or bse.lowest_bright is None else
+                            f"; the lowest bright one {bse.lowest_bright:.2f} eV, "
+                            f"{bse.lowest_bright - bse.lowest:.2f} eV above it"))
             b = binding(bse, r.transition) if bse.q_index == 1 else None
             if b is not None:
-                lines.append(f"    {b:.2f} eV below the lowest direct transition ({r.transition:.2f} eV)")
+                lines.append(f"    Binding energy: {b:.2f} eV, the lowest exciton below the lowest direct "
+                             f"transition ({r.transition:.2f} eV)")
             if bse.peaks:
                 shown = sorted(sorted(bse.peaks, key=lambda p: -p.height)[:peaks], key=lambda p: p.energy)
-                lines.append("    absorption peaks: " + ", ".join(f"{p.energy:.2f} eV ({p.height:.2f})" for p in shown)
-                             + f" (rebuilt from the excitons, {bse.broadening:g} eV broadening)")
+                lines.append("    Absorption peaks, with their heights relative to the highest (the spectrum "
+                             f"rebuilt from the excitons, {bse.broadening:g} eV broadening):")
+                lines.append("      " + ", ".join(f"{p.energy:.2f} eV ({p.height:.2f})" for p in shown))
         if len(r.bse) > 1:
             lines += dispersion_lines(r.bse)
         for f in r.findings:

@@ -111,3 +111,17 @@ def test_command_line(tmp_path, fake_excitons, monkeypatch, capsys):
     assert "Visual Excitons started" in capsys.readouterr().out and started[0][2].endswith("SAVE")
     assert cli.main(["project", "excitons", "k6-01-scf", "-C", str(p.path)]) == 1
     assert "nothing downloaded" in capsys.readouterr().err
+
+
+def test_what_a_step_reads_is_got_with_it(tmp_path):
+    """Get results for Visual Excitons on a BSE step: its SAVE (p2y's) and
+    QP database (the GW's) live in other steps, and come too."""
+    from visual_workflows.core.excitons import steps_read, with_what_they_read
+    p = chain(tmp_path, gw=True, bse="gw")
+    ids = lambda steps: [s.id for s in steps]                         # noqa: E731
+    assert ids(steps_read(p, p.step("k6-05-bse"))) == ["k6-03-p2y", "k6-04-gw"]
+    assert ids(steps_read(p, p.step("k6-04-gw"))) == ["k6-03-p2y"]
+    assert steps_read(p, p.step("k6-01-scf")) == [] and steps_read(p, p.step("k6-03-p2y")) == []
+    assert ids(with_what_they_read(p, [p.step("k6-05-bse")])) == ["k6-03-p2y", "k6-04-gw", "k6-05-bse"]
+    s = chain(tmp_path / "s", bse="scissor", scissor_ev=0.5)
+    assert ids(steps_read(s, s.step("k6-04-bse"))) == ["k6-03-p2y"]

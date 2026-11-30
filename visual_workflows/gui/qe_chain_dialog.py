@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
                                QListWidget, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
@@ -99,7 +100,12 @@ class QeChainDialog(QDialog):
         self.bands_bands_info = QLabel(wordWrap=True)
         b.addRow("Path", self.path)
         b.addRow("", self.path_info)
-        b.addRow("Density", self.density)
+        self.density_info = QLabel()
+        drow = QHBoxLayout()
+        drow.addWidget(self.density)
+        drow.addWidget(QLabel("k-points per Å⁻¹:"))
+        drow.addWidget(self.density_info, 1)
+        b.addRow("Density", drow)
         b.addRow("Bands (nbnd)", self.bands_nbnd)
         b.addRow("", self.bands_bands_info)
         self.structure, self.occupied = None, None
@@ -149,6 +155,7 @@ class QeChainDialog(QDialog):
             b.valueChanged.connect(self.update_summary)
         self.window_note = QLabel("Bands for QPkrange and BSEBands (default: 2 below and 2 above the gap)",
                                   wordWrap=True)
+        self.window_note.setTextFormat(Qt.RichText)
         y.addRow(self.gw)
         y.addRow(self.gw_terminator)
         y.addRow("BSE", self.bse)
@@ -375,15 +382,17 @@ class QeChainDialog(QDialog):
         """The band path that will be used, and its k-points."""
         if self.structure is None:
             self.path_info.setText("Make the scf input first: the path is the lattice's.")
+            self.density_info.setText("")
             return
         try:
             path = band_path(self.structure, self.path.text().strip() or None, self.density.value())
         except KPointsError as e:
             self.path_info.setText(str(e))
+            self.density_info.setText("")
             return
-        self.path_info.setText(f"{' '.join(path.labels)}: {path.size} k-points"
-                               + ("" if self.path.text().strip() else
-                                  " (the lattice's standard path, Setyawan–Curtarolo)"))
+        self.path_info.setText(" ".join(path.labels) + ("" if self.path.text().strip() else
+                                                        " (the lattice's standard path, Setyawan–Curtarolo)"))
+        self.density_info.setText(f"<b>{path.size} k-points</b> along the path")
 
     def _show_bands(self):
         """nbnd split into occupied and empty bands, where the occupied are known."""
@@ -452,8 +461,32 @@ class QeChainDialog(QDialog):
                 "gw_terminator": gw and self.gw_terminator.isChecked(),
                 "bse_all_q": bool(bse) and self.bse_all_q.isChecked()}
 
+    def _show_window(self):
+        """Which of the GW and BSE bands are valence and which conduction."""
+        occ = self.occupied
+        first, last = (b.value() for b in self.window)
+        text = "Bands for the GW's corrections (QPkrange) and the BSE's transitions (BSEBands). "
+        if not occ:
+            self.window_note.setText(text + "Default: 2 below and 2 above the gap, once the scf tells "
+                                     "the occupied bands.")
+            return
+        text += (f"Bands are numbered from the lowest energy: 1–{occ} are occupied (<b>valence</b>), "
+                 f"{occ + 1} and up empty (<b>conduction</b>). ")
+        if first and last and first <= occ < last:
+            def span(a, b):
+                return str(a) if a == b else f"{a}–{b}"
+            nv, nc = occ - first + 1, last - occ
+            text += (f"Bands {first}–{last}: valence {span(first, occ)} (the {nv} highest), conduction "
+                     f"{span(occ + 1, last)} (the {nc} lowest). ")
+        elif first and last:
+            text += f"Bands {first}–{last} do not straddle the gap: the BSE needs both sides. "
+        text += ("Bands of equal energy (degenerate) are kept whole: <b>Bands</b>, once the SAVE is "
+                 "downloaded, names the windows that do.")
+        self.window_note.setText(text)
+
     def update_summary(self, *_):
         self._mark_sections()
+        self._show_window()
         tag = self.chain_tag()
         folders = chain_folders(self._outline(), tag)
         self.tag.setPlaceholderText(self.project.free_tag(default_tag(self._outline())))

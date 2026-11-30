@@ -103,6 +103,51 @@ def _save_of(project, step) -> Path | None:
     return None
 
 
+def _step_at(project, step, relative: str):
+    """The project's step a path relative to `step`'s folder (../k6-03-p2y/SAVE) lies in."""
+    import posixpath
+    parts = posixpath.normpath(posixpath.join(step.id, relative)).split("/")
+    if not parts or parts[0] in ("..", "", step.id):
+        return None
+    try:
+        return project.step(parts[0])
+    except Exception:                                   # noqa: BLE001 - not a step of the project
+        return None
+
+
+def steps_read(project, step) -> list:
+    """The other steps holding what Visual Excitons reads for `step`: the
+    SAVE it links (a p2y step's), the QP database its BSE reads (a GW step's)."""
+    import re
+    from ..yambopy_ext.io.yambo_input import read_yambo_input
+    found = []
+    target = (step.job.links if step.job else {}).get("SAVE")
+    if target:
+        found.append(_step_at(project, step, target))
+    for run in (step.job.runs if step.job else []):
+        path = step.folder / run.input if run.input else None
+        if run.program != "yambo" or path is None or not path.is_file():
+            continue
+        try:
+            db = read_yambo_input(path.read_text(encoding="utf-8")).get("KfnQPdb")
+        except Exception:                               # noqa: BLE001 - unreadable: nothing more
+            continue
+        m = re.match(r"\s*E\s*<\s*(\S+)", str(db or ""))
+        if m:
+            found.append(_step_at(project, step, m.group(1)))
+    return [s for s in found if s is not None and s.id != step.id]
+
+
+def with_what_they_read(project, steps) -> list:
+    """`steps`, and the steps holding what Visual Excitons reads for them, in
+    the project's order: Get results for Visual Excitons on a BSE step brings
+    its SAVE and its QP database too."""
+    wanted = {s.id for s in steps}
+    for step in steps:
+        wanted |= {s.id for s in steps_read(project, step)}
+    return [s for s in project.steps if s.id in wanted]
+
+
 def opening(project, step=None) -> Opening:
     """What to give Visual Excitons for a project, or for one of its steps."""
     o = Opening(project.path)
