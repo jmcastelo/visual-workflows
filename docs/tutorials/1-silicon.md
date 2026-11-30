@@ -559,8 +559,13 @@ vwf project add-qe-chain scf.in --nscf-grid 6 6 6 --nscf-nbnd 24 --no-bands \
 | 3 | `BSEBands` | 2:7, 1:8 | which bands make the transitions |
 
 They converge mostly independently of the k-grid, so the cheap 6 × 6 × 6
-grid does. Set **Read back** to the lowest bright exciton (the default) or
-to the strongest absorption peak.
+grid does: nothing to change in the scf or the nscf. The copies read what
+`k6-05-bse` reads, the SAVE of `k6-03-p2y` and the GW's energies in
+`k6-04-gw`. So run each study while `k6-04-gw` stays as it is: all its
+copies must read the same energies. The cleanest is after the converged GW
+has run again ([the converged GW](#the-converged-gw)). Set **Read back** to
+the lowest bright exciton (the default) or to the strongest absorption
+peak.
 
 ### Reading a study
 
@@ -833,10 +838,13 @@ tolerances. If even 12 × 12 × 12 is not there, the remaining error is
 worth stating with the results: the trend between grids says how large it
 is.
 
-**The final BSE.** Once the GW is converged too, fit the converged grid's
-scissor to it: select that chain's BSE step, **Edit…**, **Edit input…**,
-and **Scissor from a GW…** with `k6-04-gw/outputs/gw/ndb.QP` (`vwf project
-scissor STEP k6-04-gw` on the command line); then submit it again.
+**The final BSE.** It is the converged grid's BSE, with everything else
+converged too: select that chain's BSE step, **Edit…**, **Edit input…**;
+**Scissor from a GW…** with the converged GW's
+`k6-04-gw/outputs/gw/ndb.QP` (`vwf project scissor STEP k6-04-gw` on the
+command line), and the BSE's own values found on `k6-05-bse` (`BSENGexx`,
+`NGsBlkXs`, `BSEBands`, [below](#the-bses-other-settings)); then submit
+it again.
 
 #### The BSE's other settings
 
