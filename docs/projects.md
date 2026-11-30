@@ -552,6 +552,40 @@ stopped job left half-written, which `vwf project diagnose` names (yambo
 stops at once on it, without a message: see
 [Troubleshooting](troubleshooting.md#yambo-stops-at-once-writing-nothing)).
 
+### Spectra side by side
+
+To see how the absorption changes with the k-grid (a chain per grid), the
+scissor or a cutoff, **Spectra** in the Project tab draws the BSE steps'
+spectra on one plot (`vwf project spectra [STEP…] [--broadening EV]
+[--csv FILE]` prints the table below and writes the curves).
+
+```text
+spectrum                                     excitons lowest bright below direct  strongest peaks
+05-bse · 6×6×6 · GW                              1944       2.95 eV      0.11 eV  3.15 eV, 3.93 eV
+30-bse · 8×8×8 · scissor +0.53 eV                4608       3.01 eV      0.07 eV  3.15 eV, 3.90 eV
+```
+
+Each step is named with its nscf's grid (through its SAVE) and where its
+energies came from (the GW, a scissor, DFT). The spectrum is rebuilt from
+its excitons (`ndb.BS_diago_Q1`): a Lorentzian of half-width η per exciton,
+weighted by its strength, as yambo builds Im ε, so it can be drawn finely
+(yambo's own `o-…eps…` file has a point every 0.1 eV by default) and with
+another broadening. Rebuilt, it lacks yambo's prefactor (the cell's volume,
+the number of k-points): one number per step, fitted to the step's
+`o-…eps_q1_…` when it was downloaded. Then the curve is yambo's Im ε at
+every point (to 0.1 % on silicon), and grids compare on one scale: heights
+too, not only positions. Without that file, or when the fit is poor (a
+damping that varies with energy), a spectrum is relative to its highest
+point; the plot then draws all relative, one axis for all.
+
+The window ticks the BSE steps that are not study copies (a study has its
+own window), or the selected ones; up to 8 at once, each keeping its colour
+while ticked. **Scale** chooses yambo's Im ε or each relative to its
+highest point (shapes); **Broadening** the half-width; hovering reads every
+curve at an energy. The table gives each one's lowest bright exciton, how
+far below the lowest direct transition it lies, and its two strongest
+peaks. **Save image…** (PNG, SVG) and **Save data…** (CSV).
+
 ### A scissor from a GW
 
 A BSE can take its quasiparticle energies from a GW (`KfnQPdb`), or shift

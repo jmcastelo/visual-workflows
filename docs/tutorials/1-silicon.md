@@ -711,8 +711,17 @@ the square of that and its full diagonalisation with the cube: our
 diagonalisation's work, and its matrix and eigenvectors alone take some
 8 GB, hence 32G.
 
-**Reading the results.** For each chain's BSE, **Results** (`vwf project
-results` with the BSE steps' names). Our 8 × 8 × 8:
+**Reading the results.** **Spectra**, in the Project tab, draws the BSE
+steps' absorption on one plot, each named with its grid and its energies
+(GW or scissor), with a table of the numbers below (`vwf project spectra`
+prints the table; `--csv FILE` writes the curves):
+
+<!-- TO FILL: a screenshot of Spectra with every grid. -->
+
+The spectra are in yambo's units, Im ε, so heights compare between grids
+too, not only positions. Hover over the plot to read every curve at an
+energy. **Results** says more about each step (`vwf project results` with
+the BSE steps' names); our 8 × 8 × 8:
 
 ```text
 BSE (Q = 0, bands 2–7 on DFT + scissor energies (+0.5277 eV)): 4608 excitons, 4558 weak or dark (under 5% of the strongest)
@@ -721,7 +730,8 @@ BSE (Q = 0, bands 2–7 on DFT + scissor energies (+0.5277 eV)): 4608 excitons, 
   absorption peaks: 3.15 eV (0.80), 3.90 eV (1.00), 4.73 eV (0.10), 4.99 eV (0.14), 5.27 eV (0.13), 5.75 eV (0.22) (rebuilt from the excitons, 0.1 eV broadening)
 ```
 
-Write down, for each grid:
+The numbers to compare, for each grid (the table in **Spectra** gives
+them):
 
 | Grid | k-points | Lowest bright exciton | Below the lowest direct transition | E₁ peak | E₂ peak |
 |---|---|---|---|---|---|
@@ -746,17 +756,19 @@ What to look at:
   8 × 8 × 8: it was a few transitions standing alone. Peak positions are
   converged when two grids in a row agree within 0.1 eV, and their heights
   stop changing much.
-- **The whole spectrum**, in Visual Excitons: select each BSE step and
-  **Visual Excitons**. As the grid is refined, the spectrum loses its
-  spikes, and its shape approaches experiment's: a shoulder rising to E₁
-  near 3.4 eV, and the strongest peak, E₂, near 4.25 eV.
+- **The whole spectrum**, in **Spectra**. As the grid is refined, the
+  spectrum loses its spikes, and its shape approaches experiment's: a
+  shoulder rising to E₁ near 3.4 eV, and the strongest peak, E₂, near
+  4.25 eV. Already from 6 × 6 × 6 to 8 × 8 × 8, both peaks lose height
+  (E₁ from about 90 to 55) as their weight spreads over more transitions.
+  **Scale › each to its highest point** compares the shapes alone. To see
+  one exciton (its electron and hole in the Brillouin zone), select its
+  step and **Visual Excitons**.
 
 The grid to keep is the first one that agrees with the next within the
 tolerances. If even 12 × 12 × 12 is not there, the remaining error is
 worth stating with the results: the trend between grids says how large it
 is.
-
-<!-- TO FILL: the spectra on each grid in one plot. -->
 
 **The final BSE.** Once the GW is converged too, fit the converged grid's
 scissor to it: select that chain's BSE step, **Edit…**, **Edit input…**,

@@ -23,7 +23,18 @@ COLOURS = {
     "conduction": ("#c0392b", "#ff7a6b"),
     "gw": ("#1e8449", "#4cd18a"),
     "gap": ("#f2c94c", "#f2c94c"),
+    # several curves on one plot (spectra): a fixed order, checked for colour
+    # blindness on white and on near-black
+    "series1": ("#257de0", "#338ced"),
+    "series2": ("#f47230", "#e76624"),
+    "series3": ("#00b894", "#00a888"),
+    "series4": ("#f2a600", "#d28e05"),
+    "series5": ("#ee7fac", "#e24d8b"),
+    "series6": ("#008a17", "#0aac23"),
+    "series7": ("#6a4ce2", "#9887ef"),
+    "series8": ("#ec4647", "#eb6263"),
 }
+SERIES = 8
 
 
 def is_dark(widget: QWidget | None = None) -> bool:

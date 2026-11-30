@@ -65,6 +65,29 @@ def _dos_plot(layout: pg.GraphicsLayoutWidget, energies, dos, gap: float | None,
     return plot
 
 
+def save_scene(widget: pg.GraphicsLayoutWidget, path: str, title: str = ""):
+    """A plot widget's picture: SVG by the file's name, else PNG."""
+    if path.lower().endswith(".svg"):
+        # Qt's own SVG writer: pyqtgraph's SVG exporter fails on the paths this
+        # Qt version writes (0.14 with PySide6 6.8+)
+        from PySide6.QtCore import QRectF, QSize
+        from PySide6.QtGui import QPainter
+        from PySide6.QtSvg import QSvgGenerator
+        scene = widget.scene()
+        rect = scene.sceneRect()
+        generator = QSvgGenerator()
+        generator.setFileName(path)
+        generator.setSize(QSize(int(rect.width()), int(rect.height())))
+        generator.setViewBox(QRectF(0, 0, rect.width(), rect.height()))
+        generator.setTitle(title)
+        painter = QPainter(generator)
+        scene.render(painter, QRectF(0, 0, rect.width(), rect.height()), rect)
+        painter.end()
+        return
+    from pyqtgraph import exporters
+    exporters.ImageExporter(widget.scene()).export(path)
+
+
 def _align(*plots, height: int = 48):
     """Plots side by side on one energy axis: the same bottom axis height, so
     that their plot areas, and each energy, sit at the same height (their y
@@ -423,25 +446,7 @@ class BandsDialog(QDialog):
             path, _ = QFileDialog.getSaveFileName(self, "Save image", "bands.png", "Images (*.png *.svg)")
             if not path:
                 return
-        if path.lower().endswith(".svg"):
-            # Qt's own SVG writer: pyqtgraph's SVG exporter fails on the paths this
-            # Qt version writes (0.14 with PySide6 6.8+)
-            from PySide6.QtCore import QRectF, QSize
-            from PySide6.QtGui import QPainter
-            from PySide6.QtSvg import QSvgGenerator
-            scene = widget.scene()
-            rect = scene.sceneRect()
-            generator = QSvgGenerator()
-            generator.setFileName(path)
-            generator.setSize(QSize(int(rect.width()), int(rect.height())))
-            generator.setViewBox(QRectF(0, 0, rect.width(), rect.height()))
-            generator.setTitle(self.windowTitle())
-            painter = QPainter(generator)
-            scene.render(painter, QRectF(0, 0, rect.width(), rect.height()), rect)
-            painter.end()
-            return
-        from pyqtgraph import exporters
-        exporters.ImageExporter(widget.scene()).export(path)
+        save_scene(widget, path, self.windowTitle())
 
     def _fit(self):
         lines = self.fit()

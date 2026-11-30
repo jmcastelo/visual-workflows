@@ -335,6 +335,11 @@ class ProjectView(QWidget):
         self.studies_button.setToolTip("Convergence studies: a GW or BSE step over several values of one "
                                        "variable, and a result read back from each")
         self.studies_button.clicked.connect(self.show_studies)
+        self.spectra_button = QPushButton("Spectra")
+        self.spectra_button.setToolTip("The absorption of several BSE steps on one plot: how it changes "
+                                       "with the k-grid, the scissor, a cutoff (the selected BSE steps "
+                                       "ticked, if any)")
+        self.spectra_button.clicked.connect(self.show_spectra)
         self.excitons_button = QPushButton("Visual Excitons")
         self.excitons_button.setToolTip("The project's results opened in Visual Excitons (it asks which "
                                         "step's, when several have some)")
@@ -344,7 +349,8 @@ class ProjectView(QWidget):
                   self.diagnose_all_button, self.refresh_button, self.watch):
             bar.addWidget(w)
         bar.addStretch(1)
-        for w in (self.get_all_button, self.results_button, self.studies_button, self.excitons_button):
+        for w in (self.get_all_button, self.results_button, self.studies_button, self.spectra_button,
+                  self.excitons_button):
             bar.addWidget(w)
         layout.addLayout(bar)
 
@@ -940,6 +946,12 @@ class ProjectView(QWidget):
         ids = self.selected_steps()
         self.studies_dialog = StudiesDialog(self.project, ids[0] if ids else None, self._update, self)
         self.studies_dialog.show()
+
+    def show_spectra(self):
+        """The BSE steps' spectra on one plot (the selected ones ticked)."""
+        from .spectra_view import SpectraDialog
+        self.spectra_dialog = SpectraDialog(self.project, self.selected_steps() or None, self)
+        self.spectra_dialog.show()
 
     def show_results(self, everything: bool = False):
         """The downloaded results of the selected steps (or all), read and

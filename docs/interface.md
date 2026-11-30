@@ -224,6 +224,12 @@ The windows the actions open:
   the next one for the step chosen); a study's results show as a table and
   a plot against its values, with the tolerance shaded (0.05 eV for
   energies, 0.1 eV for a peak, as the quantity read back).
+- **Spectra:** the absorption of several BSE steps on one plot, in
+  yambo's Im ε (fitted to each step's downloaded ε₂ file) or each relative
+  to its highest point, with a broadening to choose; a table of each one's
+  lowest bright exciton, its binding and its strongest peaks; Save image…
+  and Save data… (CSV). The selected BSE steps are ticked, else those that
+  are not study copies ([Projects](projects.md#spectra-side-by-side)).
 - **Visual Excitons:** the selected step's results (its SAVE, BSE and QP
   database), or the project's, opened in Visual Excitons; for a BSE step,
   its dispersion and its absorption at Q = 0 computed as it opens. When its

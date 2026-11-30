@@ -1363,6 +1363,34 @@ def cmd_project_results(args):
     return 1 if any(r.errors for r in results) else 0
 
 
+def cmd_project_spectra(args):
+    """The BSE steps' spectra side by side: a table, and the curves as CSV."""
+    from .core.spectra import SpectrumError, bse_steps, step_spectrum, table, write_csv
+    project = Project.load(args.project)
+    if args.broadening <= 0:
+        raise UserError("--broadening must be positive (eV)")
+    steps = [project.step(k) for k in args.steps] if args.steps else bse_steps(project)
+    spectra, failed = [], False
+    for step in steps:
+        try:
+            spectra.append(step_spectrum(project, step))
+        except (SpectrumError, OSError) as e:
+            print(f"Not read: {e}")
+            failed = True
+    if not spectra:
+        print("No BSE downloaded yet: vwf project get --for-excitons brings back what this reads.")
+        return 1 if failed else 0
+    print("\n".join(table(spectra, args.broadening)))
+    for s in spectra:
+        for note in s.notes:
+            print(f"  {s.step}: {note}")
+    if args.csv:
+        write_csv(args.csv, spectra, args.broadening)
+        units = "yambo's Im ε" if all(s.absolute for s in spectra) else "Im ε where fitted, else relative"
+        print(f"Wrote {args.csv}: the spectra on one energy grid ({units}).")
+    return 1 if failed else 0
+
+
 def cmd_project_excitons(args):
     """A project's results opened in Visual Excitons (for a step: the SAVE,
     BSE and QP it used)."""
@@ -1652,6 +1680,12 @@ def parser() -> argparse.ArgumentParser:
     res.add_argument("steps", nargs="*", metavar="STEP", help="these steps only (default: all)")
     res.add_argument("--broadening", type=float, default=0.1, metavar="EV",
                      help="of the absorption rebuilt from the excitons (default 0.1 eV)")
+    sp = project_command("spectra", cmd_project_spectra,
+                         "the absorption of BSE steps side by side (k-grids, scissors, cutoffs)")
+    sp.add_argument("steps", nargs="*", metavar="STEP", help="these BSE steps (default: all downloaded)")
+    sp.add_argument("--broadening", type=float, default=0.1, metavar="EV",
+                    help="each exciton's half-width (default 0.1 eV)")
+    sp.add_argument("--csv", type=Path, metavar="FILE", help="write the spectra, on one energy grid")
     qc = project_command("add-qe-chain", cmd_project_add_qe_chain,
                          "add scf, nscf for Yambo, p2y and bands steps from an scf input")
     qc.add_argument("scf", type=Path, help="the scf's pw.x input (its structure, settings, "

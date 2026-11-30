@@ -1072,6 +1072,52 @@ def test_studies_window(window, tmp_path):
     d.close()
 
 
+def test_spectra_window(window, tmp_path):
+    from test_results import CONDUCTION, VALENCE, chain, outputs, write_bse, write_save
+    from test_spectra import EXCITONS, write_eps
+    from visual_workflows.core.studies import add_study
+    from visual_workflows.gui.spectra_view import ABSOLUTE, RELATIVE, SpectraDialog
+    from visual_workflows.gui.theme import colour
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "05-bse", "NGsBlkXs", [str(v) for v in range(1, 10)])     # 9 more BSE steps
+    write_save(outputs(p, "03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    for i, sid in enumerate(["05-bse"] + s.steps):
+        shifted = [(e + 0.01 * i, w) for e, w in EXCITONS]
+        write_bse(outputs(p, sid) / "bse" / "ndb.BS_diago_Q1", shifted)
+        if sid != s.steps[0]:
+            write_eps(outputs(p, sid) / "o-bse.eps_q1_diago_bse", shifted, scale=1e8)
+    pv.open_project(p.path)
+    pv.show_spectra()
+    d = pv.spectra_dialog
+    assert d.list.count() == 10 and d.ticked() == ["05-bse"]             # the study's copies not at first
+    assert d.mode() == ABSOLUTE and "Im ε" in d.plot.getAxis("left").labelText
+    assert d.table.rowCount() == 1 and d.table.item(0, 2).text() == "2.200 eV"
+    d.set_ticked(s.steps[1])
+    assert d.colour_of("05-bse") == colour("series1", d) and d.colour_of(s.steps[1]) == colour("series2", d)
+    d.set_ticked(s.steps[0])                                             # no ε₂: all relative
+    assert d.mode() == RELATIVE and s.steps[0] in d.note.text()
+    assert max(c.max() for c in d.drawn.values()) == pytest.approx(1.0)
+    d.set_ticked("05-bse", False)
+    d.set_ticked(s.steps[2])                                             # the free colour; the others keep theirs
+    assert d.colour_of(s.steps[2]) == colour("series1", d) and d.colour_of(s.steps[1]) == colour("series2", d)
+    for sid in s.steps[3:]:
+        d.set_ticked(sid)
+    assert len(d.ticked()) == 8 and "At most 8" in d.note.text()
+    lo, hi = d.view_range()
+    assert lo == pytest.approx(d.w[0]) and hi < d.w[-1] + 1e-9
+    d.save_image(str(tmp_path / "s.png"))
+    d.save_image(str(tmp_path / "s.svg"))
+    d.save_csv(str(tmp_path / "s.csv"))
+    assert (tmp_path / "s.png").stat().st_size > 0 and "<svg" in (tmp_path / "s.svg").read_text()
+    assert len((tmp_path / "s.csv").read_text().splitlines()[0].split(",")) == 9
+    d.close()
+    # chosen steps ticked (the selected ones, from the Project tab), those with no BSE left out
+    d2 = SpectraDialog(p, [s.steps[4], "01-scf"])
+    assert d2.ticked() == [s.steps[4]]
+    d2.close()
+
+
 def test_bands_window_fits_the_windows(window, tmp_path, monkeypatch):
     import numpy as np
     from test_bands import write
@@ -1397,6 +1443,16 @@ def test_colours_for_light_and_dark_desktops(qtbot):
     assert colour("running", light).name() == "#1565c0" and colour("running", dark).name() == "#64b5f6"
     assert colour("gap", alpha=90).alpha() == 90
     assert set(STATE_COLORS.values()) <= set(COLOURS)
+    def contrast(a, b):                          # WCAG's ratio
+        def lum(h):
+            c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+                 for x in (QColor(h).redF(), QColor(h).greenF(), QColor(h).blueF())]
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        hi, lo = sorted((lum(a), lum(b)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
     for name, (on_light, on_dark) in COLOURS.items():
         # each shade stands out from its background
-        assert QColor(on_light).lightness() < 200 and QColor(on_dark).lightness() > 100, name
+        if name.startswith("series"):                # curves, named by a legend: 2:1 and 3:1 at least
+            assert contrast(on_light, "#ffffff") >= 2 and contrast(on_dark, "#191919") >= 3, name
+        else:
+            assert QColor(on_light).lightness() < 200 and QColor(on_dark).lightness() > 100, name
