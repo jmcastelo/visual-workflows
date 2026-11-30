@@ -15,6 +15,7 @@ downloaded with the rest (`vwf project submit`, `get --for-excitons`).
 
 from __future__ import annotations
 
+import itertools
 import re
 from dataclasses import asdict, dataclass, field
 
@@ -79,9 +80,10 @@ class Study:
     values: list                     # as given: "3", "1:30"
     unit: str = ""
     steps: list = field(default_factory=list)
+    added: list = field(default_factory=list, compare=False)   # the steps this call made
 
     def to_table(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if v != ""}
+        return {k: v for k, v in asdict(self).items() if v != "" and k != "added"}
 
 
 def tolerance_of(quantity: str) -> float:
@@ -195,7 +197,11 @@ def _label(value: str) -> str:
 
 def add_study(project, base: str, variable: str, values: list[str], name: str | None = None,
               unit: str | None = None, profile=None, version=None) -> Study:
-    """A study: a step per value, copied from `base` with `variable` set."""
+    """A study: a step per value, copied from `base` with `variable` set.
+    A study of the same step and variable (by name) takes the new values
+    instead, its steps kept in the values' order, if the step has not been
+    edited since its copies were made (they would differ in more than the
+    variable)."""
     from ..yambopy_ext.io.yambo_input import read_yambo_input
     from ..yambopy_ext.io.yambo_variables import canonical_name
     step = project.step(base)
@@ -206,8 +212,10 @@ def add_study(project, base: str, variable: str, values: list[str], name: str | 
     if spelled is None:
         raise StudyError(f"yambo{f' {version}' if version else ''} reads no variable {variable!r}")
     values = [str(v).strip() for v in values if str(v).strip()]
-    if len(values) < 2:
-        raise StudyError("a study needs at least two values")
+    named = name is not None
+    name, existing = study_for(project, step.id, spelled, name)
+    if len(values) < (1 if existing else 2):
+        raise StudyError("a study needs at least two values" if not existing else "no values")
     if len(set(values)) != len(values):
         raise StudyError("the values repeat")
     is_block = spelled.lower() in BAND_BLOCKS
@@ -227,9 +235,18 @@ def add_study(project, base: str, variable: str, values: list[str], name: str | 
         old = inp.variable(spelled)
         unit = unit if unit is not None else (old.unit if old is not None and old.unit else
                                               SUGGESTED.get(spelled, ""))
-    name = name or f"{step.name}-{spelled}"
-    if any(s.name == name for s in studies(project)):
-        raise StudyError(f"a study {name!r} exists already (--name)")
+    if existing is not None:
+        if existing.base != step.id or existing.variable != spelled:
+            raise StudyError(f"a study {name!r} exists already, of {existing.variable} on "
+                             f"{existing.base} (--name)")
+        again = [v for v in values if v in existing.values]
+        if again:
+            raise StudyError(f"the study {name!r} has {', '.join(again)} already")
+        if named and edited_since(project, existing):
+            raise StudyError(f"{existing.base} has been edited since the study {name!r} was made: new "
+                             f"copies would differ from its steps in more than {spelled}. Make a new "
+                             "study with all the values (another name)")
+        unit = existing.unit
     made = []
     try:
         for v in values:
@@ -243,10 +260,55 @@ def add_study(project, base: str, variable: str, values: list[str], name: str | 
     except Exception:
         _remove_steps(project, made)
         raise
-    s = Study(name, step.id, spelled, values, unit or "", made)
-    project._raw.setdefault("studies", []).append(s.to_table())
+    if existing is None:
+        s = Study(name, step.id, spelled, values, unit or "", made)
+        project._raw.setdefault("studies", []).append(s.to_table())
+    else:
+        pairs = sorted(zip(existing.values + values, existing.steps + made), key=lambda p: _x(p[0]))
+        s = Study(name, step.id, spelled, [v for v, _ in pairs], unit or "", [i for _, i in pairs])
+        table = next(d for d in project._raw["studies"] if d.get("name") == name)
+        table.update(values=s.values, steps=s.steps)
     project.save()
+    s.added = made
     return s
+
+
+def study_for(project, base: str, variable: str, name: str | None = None) -> tuple[str, Study | None]:
+    """The study new values of `variable` on step `base` go to: (its name,
+    the study they join, or None for a new one). Given a name, that study;
+    else STEP-VARIABLE, or -2, -3… past studies of another step or made
+    before the step was edited (their copies would differ in more)."""
+    by_name = {s.name: s for s in studies(project)}
+    if name is not None:
+        return name, by_name.get(name)
+    step = project.step(base)
+    first = f"{step.name}-{variable}"
+    for n in itertools.count(1):
+        candidate = first if n == 1 else f"{first}-{n}"
+        s = by_name.get(candidate)
+        if s is None:
+            return candidate, None
+        if s.base == step.id and s.variable == variable and not edited_since(project, s):
+            return candidate, s
+
+
+def edited_since(project, s: Study) -> bool:
+    """Whether the study's base has been edited since its copies were made:
+    a copy's input is no longer the base's with the variable set (copies
+    since removed are skipped)."""
+    try:
+        base = project.step(s.base)
+        _, run = _yambo_run(base)
+        text = (base.folder / run.input).read_text(encoding="utf-8")
+    except (ProjectError, OSError):
+        return True
+    for value, sid in zip(s.values, s.steps):
+        try:
+            copy = (project.step(sid).folder / run.input).read_text(encoding="utf-8")
+        except (ProjectError, OSError):
+            continue
+        return copy != set_in_text(text, s.variable, value, s.unit)
+    return False
 
 
 def _remove_steps(project, ids):
@@ -297,7 +359,8 @@ def _x(value: str) -> float:
 def study_results(project, s: Study, quantity: str | None = None,
                   tolerance: float | None = None) -> StudyResults:
     """The quantity read back from each step, against the values; converged
-    once every later change is within `tolerance` (default: the quantity's,
+    from the first value whose results, and every later one's, are within
+    `tolerance` of the last result (default: the quantity's,
     TOLERANCES_EV)."""
     steps = [project.step(i) for i in s.steps]
     try:
@@ -323,13 +386,22 @@ def study_results(project, s: Study, quantity: str | None = None,
         if y is not None:
             previous = y
         points.append(p)
+    return StudyResults(s, quantity, points, converged_from(points, tolerance), tolerance, errors)
+
+
+def converged_from(points, tolerance: float) -> str | None:
+    """The first value from which every result is within `tolerance` of the
+    last one, the best estimate (what the study's plot shades). Small steps
+    are not enough: a sum creeping up by 0.02 eV a step can still end far
+    from where it started."""
     with_result = [p for p in points if p.result is not None]
-    converged = None
+    if len(with_result) < 2:
+        return None
+    last = with_result[-1].result
     for i, p in enumerate(with_result[:-1]):
-        if all(abs(q.change) <= tolerance for q in with_result[i + 1:]):
-            converged = p.value
-            break
-    return StudyResults(s, quantity, points, converged, tolerance, errors)
+        if all(abs(q.result - last) <= tolerance for q in with_result[i:]):
+            return p.value
+    return None
 
 
 def report(sr: StudyResults) -> list[str]:
@@ -346,9 +418,10 @@ def report(sr: StudyResults) -> list[str]:
     if have < 2:
         lines.append("  Not enough results yet: submit the steps, then vwf project get --for-excitons.")
     elif sr.converged_at is not None:
-        lines.append(f"  Changes within {sr.tolerance:g} eV from {s.variable} = {sr.converged_at} on: "
-                     "converged there.")
+        lines.append(f"  Within {sr.tolerance:g} eV of the last result from {s.variable} = "
+                     f"{sr.converged_at} on: converged there.")
     else:
-        lines.append(f"  The changes stay above {sr.tolerance:g} eV: not converged over these values.")
+        lines.append(f"  Only the last result is within {sr.tolerance:g} eV of itself: not converged "
+                     "over these values (try larger ones).")
     lines += [f"  Not read: {e}" for e in sr.errors]
     return lines

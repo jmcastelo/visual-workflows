@@ -50,13 +50,34 @@ def test_add_study(tmp_path):
     assert [x.name for x in studies(again)] == ["bse-NGsBlkXs", "gw-bands"]
     for args, message in [(("01-scf", "NGsBlkXs", ["2", "3"]), "no yambo run"),
                           (("05-bse", "NoSuchVar", ["2", "3"]), "reads no variable"),
-                          (("05-bse", "NGsBlkXs", ["2"]), "at least two"),
+                          (("05-bse", "BSENGexx", ["2"]), "at least two"),
                           (("05-bse", "NGsBlkXs", ["2", "2"]), "repeat"),
                           (("05-bse", "BSEBands", ["2", "x"]), "not a value"),
-                          (("05-bse", "NGsBlkXs", ["2", "3"]), "exists already")]:
+                          (("05-bse", "NGsBlkXs", ["2", "3"]), "has 2, 3 already"),
+                          (("05-bse", "BSENGexx", ["2", "3"], "bse-NGsBlkXs"), "exists already")]:
         with pytest.raises(StudyError, match=message):
             add_study(again, *args)
     assert len(Project.load(p.path).steps) == len(again.steps)          # nothing half made
+
+
+def test_more_values_join_the_study(tmp_path):
+    p = chain(tmp_path, gw=True, bse="gw")
+    first = add_study(p, "04-gw", "NGsBlkXp", ["1", "2", "6"])
+    more = add_study(p, "04-gw", "NGsBlkXp", ["8", "4"])
+    assert more.name == first.name and more.values == ["1", "2", "4", "6", "8"]
+    assert set(more.added) == set(more.steps) - set(first.steps) and len(more.added) == 2
+    assert more.steps[2].endswith("NGsBlkXp-4")                    # 4 in its place
+    assert [x.name for x in studies(p)] == ["gw-NGsBlkXp"] and study(Project.load(p.path), "gw-NGsBlkXp") == more
+    assert read_yambo_input((p.step(more.steps[4]).folder / "gw.in").read_text()).get("NGsBlkXp") == 8
+    # the base edited since: the new copies would differ in more than the variable
+    gw = p.step("04-gw").folder / "gw.in"
+    gw.write_text(set_in_text(gw.read_text(), "EXXRLvcs", "20", "Ry"))
+    with pytest.raises(StudyError, match="edited since"):
+        add_study(p, "04-gw", "NGsBlkXp", ["10"], name="gw-NGsBlkXp")
+    assert len(study(p, "gw-NGsBlkXp").steps) == 5
+    again = add_study(p, "04-gw", "NGsBlkXp", ["8", "10"])        # unnamed: a new study then
+    assert again.name == "gw-NGsBlkXp-2" and again.values == ["8", "10"]
+    assert add_study(p, "04-gw", "NGsBlkXp", ["12"]).name == "gw-NGsBlkXp-2"   # which takes more
 
 
 def test_results(tmp_path):
@@ -72,11 +93,24 @@ def test_results(tmp_path):
     assert [round(x.change, 2) if x.change is not None else None for x in sr.points] == [None, 0.2, 0.03, None]
     assert sr.converged_at == "2" and sr.points[3].state == "not run"
     text = "\n".join(report(sr))
-    assert "Changes within 0.05 eV from NGsBlkXs = 2 on" in text
+    assert "Within 0.05 eV of the last result from NGsBlkXs = 2 on" in text
     assert study_results(p, s, tolerance=0.01).converged_at is None
     assert study_results(p, s, "bse-lowest").points[0].result == pytest.approx(1.9, abs=1e-4)
     with pytest.raises(StudyError, match="no quantity"):
         study_results(p, s, "nope")
+
+
+def test_converged_against_the_last_result():
+    """Small steps are not enough: GbndRnge on Si's 6×6×6 grid crept up by
+    0.028, 0.015, 0.006, 0.002 eV, and 20 bands is 0.052 eV off the last."""
+    from visual_workflows.core.studies import Point, converged_from
+    points = lambda ys: [Point(str(v), v, f"s{v}", "completed", y)     # noqa: E731
+                         for v, y in zip((20, 40, 60, 80, 100), ys)]
+    assert converged_from(points([1.040, 1.068, 1.083, 1.089, 1.092]), 0.05) == "40"
+    # small values that go up and down: only from where they settle
+    assert converged_from(points([1.016, 0.966, 1.092, 1.092, 1.200]), 0.05) is None
+    assert converged_from(points([1.0, None, 1.02, 1.03, 1.03]), 0.05) == "20"
+    assert converged_from(points([1.0, None, None, None, None]), 0.05) is None
 
 
 def test_tolerance_by_quantity_and_the_order(tmp_path):

@@ -152,7 +152,9 @@ The windows the actions open:
   or with Back and Next; a section whose steps are off is greyed; the
   summary of the steps to be made and **Add steps** always in view): the
   scf, nscf and p2y, the band structure, GW and BSE, the resources. From
-  an scf input, made or edited in the pw.x input editor: the scf;
+  an scf input, made or edited in the pw.x input editor, or taken from one
+  of the project's scf steps with **From a step…** (another chain's, for a
+  new grid; its `max_seconds` dropped, to follow this chain's time): the scf;
   an nscf for Yambo (an unshifted grid, the scf's by default, and `nbnd`,
   4 × the occupied bands by default, at least 20 more, when the
   pseudopotentials in the project tell them); p2y; a band structure (a path

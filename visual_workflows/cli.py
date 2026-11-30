@@ -1282,8 +1282,8 @@ def cmd_project_add_study(args):
     print(f"Study {s.name}: {s.variable} = {', '.join(s.values)}{f' {s.unit}' if s.unit else ''}, "
           f"copied from {s.base}:")
     for value, step_id in zip(s.values, s.steps):
-        print(f"  {step_id}  ({s.variable} = {value})")
-    print(f"Submit them: vwf project submit {' '.join(s.steps)}; then get --for-excitons and "
+        print(f"  {step_id}  ({s.variable} = {value}){'  new' if len(s.added) < len(s.steps) and step_id in s.added else ''}")
+    print(f"Submit them: vwf project submit {' '.join(s.added)}; then get --for-excitons and "
           f"vwf project studies {s.name}.")
     from .core.studies import ORDER, kind_of, next_in_order
     kind = kind_of(project.step(s.base))
@@ -1632,7 +1632,8 @@ def parser() -> argparse.ArgumentParser:
                                      "(BndsRnXp, GbndRnge, BSEBands...)")
     st.add_argument("values", nargs="+", metavar="VALUE",
                     help="numbers; for a band range its last band (30) or FIRST:LAST")
-    st.add_argument("--name", help="the study's name (default: STEP-VARIABLE)")
+    st.add_argument("--name", help="the study's name (default: STEP-VARIABLE); a study of the same step "
+                    "and variable takes the new values")
     st.add_argument("--unit", help="the values' unit when the input has none (Ry, RL, eV...)")
     ss = project_command("studies", cmd_project_studies,
                          "the project's studies, or one's results against its values")

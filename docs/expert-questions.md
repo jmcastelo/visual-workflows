@@ -120,3 +120,18 @@ which converges faster.
   study, so the tutorial asks for 100) and the band window (2 below and 2
   above the gap, which splits silicon's degenerate sets at Γ, so the
   tutorial uses bands 2–7). Better defaults?
+- [ ] The silicon tutorial's convergence ([part 6](tutorials/1-silicon.md#6-convergence)):
+  - the screening's size, `NGsBlkXp`, swung on 6×6×6 (GW gap 1.02, 0.97,
+    1.09, 1.09, 1.20 eV for 1, 2, 3, 4, 6 Ry: 9, 27, 51, 51, 89 G-vectors),
+    and the tutorial now suggests up to 12 Ry. Is that range right for
+    silicon, and is such a swing at small sizes what you expect?
+  - the BSE's k-grid is studied with a scissor fitted to the 6×6×6 GW, on
+    unshifted grids up to 12×12×12. Is the GW on 6×6×6 good enough to fit
+    the scissor for the denser grids, and are unshifted grids a fair way to
+    show the trend (the literature uses shifted or random grids for Si)?
+  - the explanation of the binding on a coarse grid (0.11 eV on 6×6×6,
+    0.07 eV on 8×8×8, about 15 meV in experiment): a poorly sampled
+    attraction. Right, and is it the whole story?
+  - a study's verdict: the first value from which every result is within
+    the tolerance of the last one. Is the last value a fair reference, or
+    should a study fit the trend (an extrapolation in 1/N for the bands)?

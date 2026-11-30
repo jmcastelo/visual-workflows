@@ -883,6 +883,19 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     assert (p.steps[3].job.tasks_per_node, p.steps[3].job.cpus_per_task) == (1, 16)
     assert (p.steps[4].job.tasks_per_node, p.steps[4].job.cpus_per_task) == (1, 16)
     assert p.steps[0].job.cpus_per_task == 1 and p.steps[0].job.tasks_per_node > 1
+    # another chain, on another grid, from the same scf input
+    from visual_workflows.core.project import Project
+    from visual_workflows.yambopy_ext.qepy.pw_input import read_pw_input
+    again = QeChainDialog(pv, p, profile)
+    qtbot.addWidget(again)
+    assert not again.scf_from.isHidden() and list(again.scf_steps()) == ["01-scf"]
+    again.scf_from_step("01-scf")
+    scf = read_pw_input(again.scf_text)
+    first = read_pw_input((p.steps[0].folder / "scf.in").read_text())
+    assert first.get("control", "max_seconds") is not None and scf.get("control", "max_seconds") is None
+    assert scf.get("system", "ecutwfc") == first.get("system", "ecutwfc")
+    assert again.scf_info.text().startswith("From 01-scf.") and again.nscf_bands_info.text().startswith("4 occupied")
+    assert QeChainDialog(pv, Project.create(tmp_path / "empty", cluster="Lynx"), profile).scf_from.isHidden()
 
 
 def test_results_window(window, tmp_path):
@@ -1044,6 +1057,18 @@ def test_studies_window(window, tmp_path):
     form.values.setText("1")
     d.new_study(dialog=form)
     assert d.verdict.text().startswith("Not made:")
+    # more values join the study
+    more = NewStudyDialog(pv.project, "05-bse", d)
+    assert more.variable.currentText() == "BSENGexx" and more.existing.isHidden()
+    more.variable.setCurrentText("NGsBlkXs")
+    assert not more.existing.isHidden() and "bse-NGsBlkXs has 1, 2, 3" in more.existing.text()
+    more.values.setText("5")
+    d.new_study(dialog=more)
+    assert d.study.count() == 1 and d.table.rowCount() == 4 and d.table.item(3, 0).text() == "5"
+    bse = p.step("05-bse").folder / "bse.in"                       # edited: a new study then
+    bse.write_text(bse.read_text().replace("BSENGexx", "BSENGexx", 1) + "\n# edited\n")
+    more.show_existing()
+    assert "a new study, bse-NGsBlkXs-2" in more.existing.text()
     d.close()
 
 

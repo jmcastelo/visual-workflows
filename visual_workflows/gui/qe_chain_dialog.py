@@ -7,8 +7,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
-                               QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-                               QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
+                               QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
+                               QListWidget, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..core.chain import occupied_bands_of
 from ..core.jobspec import JobSpec
@@ -17,7 +17,7 @@ from ..core.profile import ClusterProfile
 from ..core.project import Project, _slug
 from ..core.qe_chain import QeChain, chain_inputs, suggested_bands
 from ..core.structure import Structure, StructureError
-from ..yambopy_ext.qepy.pw_input import PwInputError, read_pw_input
+from ..yambopy_ext.qepy.pw_input import PwInputError, read_pw_input, write_pw_input
 from .asyncqt import ask, launch
 from .node_list import NodeListEdit
 
@@ -47,6 +47,12 @@ class QeChainDialog(QDialog):
         self.edit_scf = QPushButton("Make the scf input…")
         self.edit_scf.clicked.connect(lambda: launch(self, self.edit_scf_input(), "scf input"))
         row.addWidget(self.edit_scf)
+        self.scf_from = QPushButton("From a step…")
+        self.scf_from.setToolTip("The scf input of one of the project's steps (another chain's), "
+                                 "to keep or change: a chain on another grid from the same scf")
+        self.scf_from.clicked.connect(lambda: self.scf_from_step())
+        self.scf_from.setVisible(bool(self.scf_steps()))
+        row.addWidget(self.scf_from)
         row.addStretch()
         self.scf_info = QLabel("Structure, settings, k-points and pseudopotentials: the other "
                                "steps take them from the scf.", wordWrap=True)
@@ -261,6 +267,38 @@ class QeChainDialog(QDialog):
         if editor.result() != QDialog.Accepted and await ask(editor) != QDialog.Accepted:
             return
         self.set_scf(editor.text())
+
+    def scf_steps(self) -> dict[str, str]:
+        """The project's pw.x scf steps: {step id: its input's text}."""
+        found = {}
+        for step in self.project.steps:
+            for run in (step.job.runs if step.job else []):
+                path = step.folder / run.input if run.input else None
+                if run.program != "qe" or path is None or not path.is_file():
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+                try:
+                    calculation = read_pw_input(text).get("control", "calculation", "scf")
+                except PwInputError:
+                    continue
+                if calculation == "scf":
+                    found[step.id] = text
+                    break
+        return found
+
+    def scf_from_step(self, step_id: str | None = None):
+        """A step's scf input (asked for when not given), without its
+        max_seconds, which follows this chain's time."""
+        found = self.scf_steps()
+        if step_id is None:
+            step_id, ok = QInputDialog.getItem(self, "The scf input of a step", "Step", list(found),
+                                               0, False)
+            if not ok:
+                return
+        pw = read_pw_input(found[step_id])
+        pw.unset("control", "max_seconds")
+        self.set_scf(write_pw_input(pw))
+        self.scf_info.setText(f"From {step_id}. " + self.scf_info.text())
 
     def set_scf(self, text: str):
         """The scf input, and the defaults it gives the other steps."""

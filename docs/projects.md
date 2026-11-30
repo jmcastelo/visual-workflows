@@ -415,14 +415,25 @@ vwf project get --for-excitons
 vwf project studies bse-NGsBlkXs                  # the results against the values
 ```
 
+**More values.** When the results are still moving at the largest value,
+the same command with larger values (`vwf project add-study 05-bse NGsBlkXs
+6 8`; **New study…** with the same step and variable) adds them to the
+study: one table and one plot, in the values' order. If the step has been
+edited since the study's copies were made (a converged value set in it),
+the new copies would differ in more than the variable: the values then make
+a new study, named with `-2` (`-3`…), and **New study…** says so before
+**OK**. A study named with `--name` is not renamed: the values are refused.
+
 What is read back (`--quantity`): `gw-gap` (the GW gap on the grid),
 `gw-direct` (the lowest direct transition), `bse-lowest`, `bse-bright` (the
 lowest exciton, the lowest bright one), `bse-peak` (the strongest absorption
 peak); by default `bse-bright` for a BSE study, `gw-gap` for a GW one. Each
-value's change from the previous one is shown, and the first value after
-which every change stays within the tolerance: 0.05 eV for gaps and exciton
-energies, 0.1 eV for a peak's position, which its broadening blurs
-(`--tolerance` sets another). `--csv FILE` writes the table.
+value's change from the previous one is shown, and the first value from
+which every result stays within the tolerance of the last one, the best
+estimate: 0.05 eV for gaps and exciton energies, 0.1 eV for a peak's
+position, which its broadening blurs (`--tolerance` sets another). Small
+changes between neighbours are not enough: a sum creeping up by 0.02 eV a
+step can end 0.05 eV from where it started. `--csv FILE` writes the table.
 
 Converge the variables in this order, each study made with the variables
 before it already converged (Yambo's tutorials' order; decision 7 in

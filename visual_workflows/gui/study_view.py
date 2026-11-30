@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
 from ..core.studies import (ORDER, QUANTITIES, SUGGESTED, TOLERANCE_EV, StudyError, add_study, kind_of,
-                            next_in_order, studies, study_results, tolerance_of)
+                            next_in_order, studies, study_for, study_results, tolerance_of)
 
 
 class XYPlot(QWidget):
@@ -98,6 +98,8 @@ class NewStudyDialog(QDialog):
         form.addRow(self.order)
         self.values = QLineEdit(placeholderText="e.g. 2 3 4 5, or for bands 20 30 40 (or 1:30)")
         form.addRow("Values", self.values)
+        self.existing = QLabel(wordWrap=True)
+        form.addRow(self.existing)
         self.unit = QLineEdit(placeholderText="the input's, else Ry for cutoffs")
         form.addRow("Unit (if the input has none)", self.unit)
         form.addRow(QLabel("A step per value, a copy of the step with this one variable changed. "
@@ -108,7 +110,30 @@ class NewStudyDialog(QDialog):
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
         self.base.currentTextChanged.connect(self.base_changed)
+        self.variable.currentTextChanged.connect(self.show_existing)
         self.base_changed()
+        self.show_existing()
+
+    def show_existing(self, *_):
+        """A study of this step and variable takes the new values: say so."""
+        from ..yambopy_ext.io.yambo_variables import canonical_name
+        base, variable = self.base.currentText(), self.variable.currentText().strip()
+        spelled = canonical_name(variable) if variable else None
+        if not base or spelled is None:
+            self.existing.setVisible(False)
+            return
+        name, s = study_for(self.project, base, spelled)
+        earlier = [x for x in studies(self.project) if x.base == base and x.variable == spelled]
+        if s is not None:
+            text = (f"The study {s.name} has {', '.join(s.values)}{f' {s.unit}' if s.unit else ''}: "
+                    "these values join it, in one table and plot.")
+        elif earlier:
+            text = (f"{base} has been edited since the study {earlier[-1].name}: these values make "
+                    f"a new study, {name}, as its copies would differ in more than {spelled}.")
+        else:
+            text = ""
+        self.existing.setText(text)
+        self.existing.setVisible(bool(text))
 
     def base_changed(self, *_):
         """The variables in the recommended order for the step's kind, the next
@@ -231,10 +256,11 @@ class StudiesDialog(QDialog):
         if have < 2:
             text = "Not enough results yet: submit the study's steps, then Get results… for Visual Excitons."
         elif sr.converged_at is not None:
-            text = (f"Changes within {sr.tolerance:g} eV from {s.variable} = {sr.converged_at} on: "
-                    "converged there.")
+            text = (f"Within {sr.tolerance:g} eV of the last result from {s.variable} = "
+                    f"{sr.converged_at} on: converged there.")
         else:
-            text = f"The changes stay above {sr.tolerance:g} eV: not converged over these values."
+            text = (f"Only the last result is within {sr.tolerance:g} eV of itself: not converged "
+                    "over these values (try larger ones).")
         what = QUANTITIES[sr.quantity][0]
         self.verdict.setText(f"Read back: {what}; shaded, the tolerance around the last result. " + text
                              + (" Not read: " + "; ".join(sr.errors) if sr.errors else ""))
