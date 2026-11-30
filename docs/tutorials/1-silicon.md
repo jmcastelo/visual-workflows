@@ -7,19 +7,29 @@ what is still running. -->
 
 Silicon is the standard first test for GW and BSE: a simple crystal, well
 measured, and cheap to compute. In this tutorial you take it from its
-crystal structure to its excitons:
+crystal structure to its excitons: a DFT calculation with Quantum ESPRESSO
+(pw.x) gives the bands, a GW calculation with Yambo corrects their
+energies, and a BSE calculation with Yambo gives the excitons and the
+absorption spectrum. Along the way you learn to make a project, set up a
+chain of steps, submit them and follow their jobs, download and read the
+results, and run convergence studies.
 
-1. a DFT calculation with Quantum ESPRESSO (pw.x), which gives the bands;
-2. a GW calculation with Yambo, which corrects the band energies;
-3. a BSE calculation with Yambo, which gives the excitons and the absorption
-   spectrum;
-4. convergence studies, which tell how far the numbers can be trusted;
-5. the excitons' dispersion, which shows the lowest exciton of all.
+The tutorial's parts:
 
-You will learn to make a project, set up a chain of steps, submit them and
-follow their jobs, download and read the results, and run convergence
-studies. Plan about an hour for parts 1–5 (mostly waiting in the queue),
-and a few hours more for parts 6 and 7.
+| Part | What you do | Time |
+|---|---|---|
+| [1. The question](#1-the-question) | What experiment says about silicon, and what to compute | reading |
+| [2. The project and the structure](#2-the-project-and-the-structure) | A project, the crystal, the scf input | minutes |
+| [3. The chain](#3-the-chain) | The steps from the scf to the BSE, made in one go | minutes |
+| [4. Submitting and following the jobs](#4-submitting-and-following-the-jobs) | The jobs on the cluster | about an hour, mostly in the queue |
+| [5. The results](#5-the-results) | The DFT bands, the GW gap, the excitons and the spectrum | minutes |
+| [6. Convergence](#6-convergence) | Which settings to raise, and how far the numbers can be trusted | a few hours |
+| [7. The excitons' dispersion](#7-the-excitons-dispersion) | The excitons with momentum: the lowest of all | under an hour |
+| [8. Against experiment](#8-against-experiment) | The converged numbers set against experiment's | reading |
+| [9. All the commands](#9-all-the-commands) | Parts 2–5 on the command line, in one place | |
+
+Parts 1–5 give a first, unconverged answer; parts 6 and 7 can be done in
+any order after them.
 
 ## 1. The question
 
