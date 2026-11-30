@@ -20,11 +20,11 @@ from ..core.profile import ClusterProfile, Partition
 from ..core.project import JOB_SCRIPT, Project, Step
 from ..core.pseudos import espresso_pseudo
 from .node_list import NodeListEdit
+from .theme import colour
 
 # Executables offered for each program when the profile names none
 DEFAULT_RUNS = (("qe", "pw"), ("yambo", "p2y"), ("yambo", "yambo"), ("yambo", "ypp"))
 RUN_COLUMNS = ("Program", "Input", "Arguments", "-J jobs", "MPI")
-ERROR_COLOUR, WARNING_COLOUR = QColor("#c62828"), QColor("#b26a00")
 
 
 def partition_limits(p: Partition, spec: JobSpec | None = None) -> str:
@@ -540,7 +540,7 @@ class StepEditor(QDialog):
         self.problems.clear()
         for p in sorted(problems, key=lambda p: not p.error):
             item = QListWidgetItem(("Error: " if p.error else "Warning: ") + p.message)
-            item.setForeground(QBrush(ERROR_COLOUR if p.error else WARNING_COLOUR))
+            item.setForeground(QBrush(colour("error" if p.error else "warning", self)))
             self.problems.addItem(item)
         errors = sum(p.error for p in problems)
         warnings = len(problems) - errors

@@ -21,7 +21,7 @@ from ..core.qe_inputs import orientation_notes, set_kpoints, set_structure
 from ..core.structure import Structure, StructureError, element
 from ..yambopy_ext.qepy.pw_input import PwInputError, read_pw_input, write_pw_input
 from .asyncqt import ask, launch, show_error
-from .step_editor import ERROR_COLOUR, WARNING_COLOUR
+from .theme import colour
 
 NEW_INPUT = """&control
     calculation = 'scf'
@@ -477,7 +477,7 @@ class PwEditor(QDialog):
         self.problems.clear()
         for p in sorted(problems, key=lambda p: not p.error):
             item = QListWidgetItem(("Error: " if p.error else "Warning: ") + p.message)
-            item.setForeground(QBrush(ERROR_COLOUR if p.error else WARNING_COLOUR))
+            item.setForeground(QBrush(colour("error" if p.error else "warning", self)))
             self.problems.addItem(item)
         errors = sum(p.error for p in problems)
         self.summary.setText("No problems found." if not problems else

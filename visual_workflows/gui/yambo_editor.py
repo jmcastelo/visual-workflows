@@ -19,7 +19,7 @@ from ..core.yambo_inputs import large_bse_problems
 from ..yambopy_ext.io.yambo_input import (YamboInputError, read_yambo_input, write_yambo_input)
 from ..yambopy_ext.io.yambo_runlevels import input_names
 from .asyncqt import launch
-from .step_editor import ERROR_COLOUR, WARNING_COLOUR
+from .theme import colour
 
 RUNLEVELS = [("setup", "Setup (index the SAVE)"), ("HF_and_locXC", "Hartree–Fock and Vxc"),
              ("gw0", "GW"), ("ppa", "Plasmon-pole screening"), ("dyson", "Dyson equation"),
@@ -273,7 +273,7 @@ class YamboEditor(QDialog):
         self.problems.clear()
         for p in sorted(problems, key=lambda p: not p.error):
             item = QListWidgetItem(("Error: " if p.error else "Warning: ") + p.message)
-            item.setForeground(QBrush(ERROR_COLOUR if p.error else WARNING_COLOUR))
+            item.setForeground(QBrush(colour("error" if p.error else "warning", self)))
             self.problems.addItem(item)
         errors = sum(p.error for p in problems)
         self.summary.setText("No problems found." if not problems else
@@ -306,7 +306,7 @@ class YamboEditor(QDialog):
                 font.setBold(True)
                 item.setFont(font)
             if str(name).lower() not in known:
-                item.setForeground(QBrush(WARNING_COLOUR))
+                item.setForeground(QBrush(colour("warning", self)))
             for c, x in enumerate((item, value, desc)):
                 self.table.setItem(r, c, x)
         self.table.resizeColumnToContents(0)

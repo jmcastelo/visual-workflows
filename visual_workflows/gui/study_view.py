@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
@@ -53,8 +53,12 @@ class XYPlot(QWidget):
             return QPointF(left + (x - x0) / (x1 - x0) * w, top + h - (y - y0) / (y1 - y0) * h)
 
         band_top, band_bottom = at(x0, last + self.tolerance), at(x1, last - self.tolerance)
+        # the tolerance: the highlight colour, translucent, so that it stays faint
+        # over a light or a dark background alike
+        band = QColor(pal.highlight().color())
+        band.setAlpha(55)
         p.fillRect(int(band_top.x()), int(band_top.y()), int(band_bottom.x() - band_top.x()),
-                   int(band_bottom.y() - band_top.y()), pal.highlight().color().lighter(175))
+                   int(band_bottom.y() - band_top.y()), band)
         p.setPen(QPen(pal.mid().color(), 1))
         p.drawLine(int(left), int(top + h), int(left + w), int(top + h))
         p.drawLine(int(left), int(top), int(left), int(top + h))

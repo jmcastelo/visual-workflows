@@ -24,6 +24,7 @@ from ..core.transfer import choose, fetch, human, plan, scan
 from .asyncqt import ask, confirm, launch, settings, show_error
 from .jobs_view import result_text, when
 from .step_editor import StepEditor
+from .theme import colour
 
 # Projects remembered for File ▸ Recent projects and the start page
 MAX_RECENT = 10
@@ -68,8 +69,9 @@ def project_card(path) -> tuple[str, str, bool]:
     return str(data.get("name") or folder.name), " · ".join(parts), True
 
 COLUMNS = ["Step", "State", "Job", "Result", "Ended"]
-STATE_COLORS = {"completed": "#2e7d32", "failed": "#c62828", "cancelled": "#c62828", "timeout": "#c62828",
-                "running": "#1565c0", "pending": "#8d6e00", "queued": "#8d6e00"}
+# A state's colour (gui/theme.py: a shade for light and one for dark desktops)
+STATE_COLORS = {"completed": "completed", "failed": "failed", "cancelled": "failed", "timeout": "failed",
+                "running": "running", "pending": "waiting", "queued": "waiting"}
 GET_MODES = {"Results (no wave functions, nothing over 1 GB)": "default",
              "For Visual Excitons": "excitons", "Everything": "all"}
 
@@ -592,7 +594,7 @@ class ProjectView(QWidget):
         item.setData(0, Qt.UserRole, step.id)
         color = STATE_COLORS.get(j.state.value if j else "")
         if color:
-            item.setForeground(1, QBrush(QColor(color)))
+            item.setForeground(1, QBrush(colour(color, self)))
         if j and j.reason:
             item.setToolTip(1, j.reason)
         return item

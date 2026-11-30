@@ -5,7 +5,8 @@ transitions up to an energy drawn bold, a GW's energies over the DFT ones;
 the band structure along the path of a bands step; and the text report
 (energy ranges, gaps, the project's windows checked) under Details.
 
-Colours: occupied bands blue, empty bands red, GW green, the gap amber."""
+Colours: occupied bands blue, empty bands red, GW green, the gap amber, in
+shades for a light or a dark desktop (gui/theme.py)."""
 
 from __future__ import annotations
 
@@ -17,11 +18,11 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
                                QHBoxLayout, QLabel, QPlainTextEdit, QTabWidget, QVBoxLayout, QWidget)
 
 from ..core.bands import SaveBands, report
+from .theme import colour, is_dark
 
 # The plots' top (eV above the valence top), unless the window reaches further:
 # the highest bands are the least converged
 UPPER_EV = 15.0
-VALENCE, CONDUCTION, GW, GAP = QColor("#1f5fbf"), QColor("#c0392b"), QColor("#1e8449"), QColor("#f2c94c")
 BAR = 0.38                     # half a bar's width, in k-points
 
 
@@ -51,15 +52,15 @@ def _dos_plot(layout: pg.GraphicsLayoutWidget, energies, dos, gap: float | None,
     plot.setMouseEnabled(x=False, y=True)
     plot.hideButtons()
     w, d = np.asarray(energies), np.asarray(dos)
-    for mask, colour in ((w <= 1e-9, VALENCE), (w >= (gap if gap is not None else np.inf), CONDUCTION)):
+    for mask, name in ((w <= 1e-9, "valence"), (w >= (gap if gap is not None else np.inf), "conduction")):
         if mask.any():
             fill = pg.FillBetweenItem(pg.PlotDataItem(d[mask], w[mask]), pg.PlotDataItem(np.zeros(mask.sum()), w[mask]),
-                                      brush=_colour(colour, 110))
+                                      brush=colour(name, layout, alpha=150 if is_dark(layout) else 110))
             plot.addItem(fill)
     plot.addItem(pg.PlotDataItem(d, w, pen=pg.mkPen(layout.palette().color(QPalette.Text), width=1)))
     if gap is not None and gap > 0:
         plot.addItem(pg.LinearRegionItem((0.0, gap), orientation="horizontal", movable=False,
-                                         brush=_colour(GAP, 90), pen=pg.mkPen(None)))
+                                         brush=colour("gap", alpha=90), pen=pg.mkPen(None)))
     plot.setXRange(0, float(d.max()) * 1.05 if len(d) else 1, padding=0)
     return plot
 
@@ -72,20 +73,20 @@ def _align(*plots, height: int = 48):
         plot.getAxis("bottom").setHeight(height)
 
 
-def _gap_marks(plot, low: float, high: float, x_top: float, x_bottom: float, colour: QColor,
+def _gap_marks(plot, low: float, high: float, x_top: float, x_bottom: float, ink: QColor,
                label: str, shade: bool = True, at: float = 0.5):
     """A gap from the valence top (`low`, at `x_top`) to the conduction bottom
     (`high`, at `x_bottom`): shaded, its edges marked and joined, its value written."""
     items = []
     if shade:
         items.append(pg.LinearRegionItem((low, high), orientation="horizontal", movable=False,
-                                         brush=_colour(GAP, 90), pen=pg.mkPen(None)))
-    pen = pg.mkPen(colour, width=1.5, style=Qt.DashLine)
+                                         brush=colour("gap", alpha=90), pen=pg.mkPen(None)))
+    pen = pg.mkPen(ink, width=1.5, style=Qt.DashLine)
     items += [pg.PlotDataItem([x_top, x_bottom], [low, high], pen=pen),
-              pg.ScatterPlotItem([x_top, x_bottom], [low, high], size=9, brush=pg.mkBrush(colour),
-                                 pen=pg.mkPen(colour))]
+              pg.ScatterPlotItem([x_top, x_bottom], [low, high], size=9, brush=pg.mkBrush(ink),
+                                 pen=pg.mkPen(ink))]
     # the label at a fraction `at` of the way, above the joining line
-    text = pg.TextItem(label, color=colour, anchor=(0.5, 1.1))
+    text = pg.TextItem(label, color=ink, anchor=(0.5, 1.1))
     text.setPos(x_top + at * (x_bottom - x_top), low + at * (high - low))
     items.append(text)
     for item in items:
@@ -103,6 +104,10 @@ class BandsDialog(QDialog):
         whose SAVE it is, named in the summary (the title names none: the
         window shows several steps' results)."""
         self.save_step = save_step
+        # the colours for this desktop's palette, light or dark; bands outside the
+        # energy window fainter, but less so on a dark background
+        self.c = {name: colour(name, parent) for name in ("valence", "conduction", "gw")}
+        self.faded = 130 if is_dark(parent) else 80
         super().__init__(parent, windowTitle=title)
         self.sb, self.fit = sb, fit
         self.gws, self.structures = list(gws), list(structures)
@@ -221,7 +226,7 @@ class BandsDialog(QDialog):
             gaps.append("<b>No gap on the grid</b> (a metal, or a wrong occupation)")
         step_id, qp = self._qp_step()
         if qp is not None and qp.indirect is not None:
-            gaps.append(f"<b><span style='color:{GW.name()}'>GW of {step_id}: gap "
+            gaps.append(f"<b><span style='color:{self.c["gw"].name()}'>GW of {step_id}: gap "
                         f"{qp.indirect[1].value:.2f} eV</span></b>"
                         + (f", direct {qp.direct[1].value:.2f} eV" if qp.direct else ""))
         self.summary.setText(" · ".join(about) + "<br>" + " · ".join(gaps))
@@ -257,7 +262,7 @@ class BandsDialog(QDialog):
             ys = np.repeat(e[:, b], 2)
             item = pg.PlotDataItem(xs, ys, connect="pairs")
             self.ladder.addItem(item)
-            self.band_items.append((item, VALENCE if b < occ else CONDUCTION))
+            self.band_items.append((item, self.c["valence"] if b < occ else self.c["conduction"]))
         self._style_bands(None)
         self.gap_items = []
         if s.indirect is not None and not s.metal:
@@ -279,9 +284,9 @@ class BandsDialog(QDialog):
 
     def _style_bands(self, window):
         """Bold the bands in `window` (first, last), the others faded."""
-        for b, (item, colour) in enumerate(self.band_items, start=1):
+        for b, (item, shade) in enumerate(self.band_items, start=1):
             inside = window is None or window[0] <= b <= window[1]
-            item.setPen(pg.mkPen(_colour(colour, 255 if inside else 80), width=3 if inside else 1.5))
+            item.setPen(pg.mkPen(_colour(shade, 255 if inside else self.faded), width=3 if inside else 1.5))
 
     def _window(self, energy: float):
         w = self.sb.window(energy)
@@ -326,15 +331,15 @@ class BandsDialog(QDialog):
             for (b, k), value in levels.items():
                 xs += [k - BAR * 0.7, k + BAR * 0.7]
                 ys += [value, value]
-            bars = pg.PlotDataItem(xs, ys, connect="pairs", pen=pg.mkPen(GW, width=3))
+            bars = pg.PlotDataItem(xs, ys, connect="pairs", pen=pg.mkPen(self.c["gw"], width=3))
             self.ladder.addItem(bars)
             self.gw_items.append(bars)
             if qp.indirect is not None and self.sb.save.occupied:
                 g = qp.indirect[1]
                 self.gw_items += _gap_marks(self.ladder, 0.0, g.value, g.k_valence, g.k_conduction,
-                                            GW, f"GW {g.value:.2f} eV", shade=False, at=0.7)
+                                            self.c["gw"], f"GW {g.value:.2f} eV", shade=False, at=0.7)
         self.ladder.setLabel("bottom", "irreducible k-points" + (
-            f" · <span style='color:{GW.name()}'>green: the GW of {self.gw.currentData()}, "
+            f" · <span style='color:{self.c["gw"].name()}'>green: the GW of {self.gw.currentData()}, "
             "its own valence top at 0</span>" if qp is not None else ""))
         self._summarise()
 
@@ -379,9 +384,9 @@ class BandsDialog(QDialog):
         occ = bs.occupied or 0
         for spin in range(bs.energies.shape[0]):
             for b in range(bs.energies.shape[2]):
-                colour = VALENCE if b < occ else CONDUCTION
+                shade = self.c["valence"] if b < occ else self.c["conduction"]
                 plot.addItem(pg.PlotDataItem(bs.x, bs.energies[spin, :, b], connect=connect,
-                                             pen=pg.mkPen(colour, width=2,
+                                             pen=pg.mkPen(shade, width=2,
                                                           style=Qt.SolidLine if spin == 0 else Qt.DashLine)))
         gap = bs.gap
         if gap is not None and gap[0] > 0:

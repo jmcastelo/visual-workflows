@@ -1353,3 +1353,25 @@ def test_closing_the_program_after_the_project_tab(tmp_path):
                           timeout=60)
     assert done.returncode == 0, done.stderr
     assert "Traceback" not in done.stderr and "destroyed but it is pending" not in done.stderr
+
+
+def test_colours_for_light_and_dark_desktops(qtbot):
+    """The program's own colours in a shade for the palette: a dark window, the dark shades."""
+    from PySide6.QtGui import QColor, QPalette
+    from PySide6.QtWidgets import QWidget
+    from visual_workflows.gui.project_view import STATE_COLORS
+    from visual_workflows.gui.theme import COLOURS, colour, is_dark
+    light, dark = QWidget(), QWidget()
+    qtbot.addWidget(light)
+    qtbot.addWidget(dark)
+    for widget, window in ((light, "#f0f0f0"), (dark, "#2b2b2b")):
+        palette = widget.palette()
+        palette.setColor(QPalette.Window, QColor(window))
+        widget.setPalette(palette)
+    assert not is_dark(light) and is_dark(dark)
+    assert colour("running", light).name() == "#1565c0" and colour("running", dark).name() == "#64b5f6"
+    assert colour("gap", alpha=90).alpha() == 90
+    assert set(STATE_COLORS.values()) <= set(COLOURS)
+    for name, (on_light, on_dark) in COLOURS.items():
+        # each shade stands out from its background
+        assert QColor(on_light).lightness() < 200 and QColor(on_dark).lightness() > 100, name

@@ -90,6 +90,7 @@ cluster never blocks the window.
 | `gui/cluster_editor.py`, `jobs_view.py`, `files_view.py` | The Cluster, Jobs and Files tabs. |
 | `gui/project_view.py` | The Project tab: the project's own actions on top; its steps as a tree (a study's copies under their base step); the selected step's state, the actions that fit it, and its output, input, script and results; the windows for results, diagnosis, bands and studies. |
 | `gui/bands_view.py` | `BandsDialog` (pyqtgraph): a summary line; the band energies at each k-point beside the density of states, the gap marked, the bands of the transitions up to an energy drawn bold, a GW's energies over them; the band structure along a path; the report as text under Details; Save image… (PNG, SVG); Fit the project's windows. |
+| `gui/theme.py` | The program's own colours (errors, warnings, a job's state, the bands' kinds) in a shade for light and one for dark desktops, chosen from the window's palette when drawn. |
 | `gui/node_list.py` | `NodeListEdit`: the nodes a job must get, typed or ticked among the partition's. |
 | `gui/study_view.py` | `StudiesDialog` and `NewStudyDialog`: studies made in the recommended order, their results as a table and a plot with the tolerance shaded. |
 | `gui/step_editor.py` | `StepEditor`: a step's job description (runs, resources with the partition's limits, links, lines) with the job script and the checks' results updated as you type; a pw.x run's input edited in `PwEditor`, kept aside until the step is saved. |
