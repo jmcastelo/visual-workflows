@@ -558,6 +558,10 @@ vwf project add-qe-chain scf.in --nscf-grid 6 6 6 --nscf-nbnd 24 --no-bands \
 | 2 | `NGsBlkXs` | 1, 2, 3, 4, 5 Ry | the size of the screening in the attraction |
 | 3 | `BSEBands` | 2:7, 1:8 | which bands make the transitions |
 
+Type band windows as FIRST:LAST, separated by spaces: `2:7 1:8`. Each
+window needs GW corrections for all its bands: hence bands 1–8 in the
+converged GW ([below](#the-converged-gw)).
+
 They converge mostly independently of the k-grid, so the cheap 6 × 6 × 6
 grid does: nothing to change in the scf or the nscf. The copies read what
 `k6-05-bse` reads, the SAVE of `k6-03-p2y` and the GW's energies in
@@ -726,7 +730,13 @@ window, or `GTermKind = "BG"` in the GW's input).
 
 #### The converged GW
 
-With every value set in `k6-04-gw`, select `k6-04-gw` and `k6-05-bse`, and
+With every value set in `k6-04-gw`, widen its bands too: the BSE's band
+window is studied up to 1–8 below, and those bands need GW corrections of
+their own (without them, yambo fits a line through the corrections it has
+and extrapolates; the checks warn). In **Edit input…**, set **QPkrange** to
+k-points 1–16 and bands 1–8 (`1 | 16 | 1 | 8 |`). In a one-shot GW each
+band's correction is computed on its own, so bands 2–7 do not change.
+Then select `k6-04-gw` and `k6-05-bse`, and
 **Submit** (`vwf project submit k6-04-gw k6-05-bse`): the GW runs again with
 the converged settings, and the BSE after it, on its new energies (yambo
 notices the changed corrections and solves the BSE again). **Get results**
