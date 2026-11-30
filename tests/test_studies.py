@@ -158,3 +158,44 @@ def test_add_study_with_the_clusters_yambo_version(tmp_path):
     # the version as the command line has it, from the profile's module (yambo/gpl/5.2.4-...)
     p = chain(tmp_path, gw=True, bse="gw")
     assert add_study(p, "k6-05-bse", "NGsBlkXs", ["2", "4"], version="5.2.4").variable == "NGsBlkXs"
+
+
+def test_changing_and_removing_a_study(tmp_path, capsys):
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.studies import change_study, remove_study
+    p = chain(tmp_path, gw=True, bse="gw")
+    a = add_study(p, "k6-04-gw", "EXXRLvcs", ["5", "10"])
+    wrong = add_study(p, "k6-04-gw", "NGsBlkXp", ["1", "2", "3"])
+    # new values while none has run: the copies made again, the same name
+    fixed = change_study(p, wrong.name, ["2", "4", "6", "8"])
+    assert fixed.name == wrong.name and fixed.values == ["2", "4", "6", "8"]
+    assert fixed.steps == ["k6-08-gw-NGsBlkXp-2", "k6-09-gw-NGsBlkXp-4", "k6-10-gw-NGsBlkXp-6",
+                           "k6-11-gw-NGsBlkXp-8"]
+    assert not (p.path / "k6-10-gw-NGsBlkXp-3").exists()
+    assert read_yambo_input((p.step(fixed.steps[3]).folder / "gw.in").read_text()).get("NGsBlkXp") == 8
+    # bad values: the study kept as it was
+    with pytest.raises(StudyError, match="not a value"):
+        change_study(p, fixed.name, ["2", "x"])
+    assert study(Project.load(p.path), fixed.name).values == ["2", "4", "6", "8"]
+    # once a copy has run: no changing, removing yes; never while running
+    copy = p.step(a.steps[0])
+    copy.jobs.append(JobRecord("1001", None, JobState.RUNNING))
+    copy.save()
+    with pytest.raises(StudyError, match="has run"):
+        change_study(p, a.name, ["20", "40"])
+    with pytest.raises(StudyError, match="queued or running"):
+        remove_study(p, a.name)
+    copy.jobs[-1].state, copy.jobs[-1].final = JobState.COMPLETED, True
+    copy.save()
+    assert remove_study(p, a.name) == [a.steps[0]]
+    q = Project.load(p.path)
+    assert [x.name for x in studies(q)] == [fixed.name] and not any(s.id in a.steps for s in q.steps)
+    assert not any(i in a.steps for i in q.chain("k6").steps) and not (p.path / a.steps[0]).exists()
+    # the command line
+    assert cli.main(["project", "change-study", fixed.name, "3", "5", "-C", str(p.path)]) == 0
+    assert "copied again from k6-04-gw" in capsys.readouterr().out
+    assert cli.main(["project", "remove-study", fixed.name, "-C", str(p.path)]) == 0
+    assert "Removed the study k6-gw-NGsBlkXp" in capsys.readouterr().out
+    assert studies(Project.load(p.path)) == []
+    assert cli.main(["project", "remove-study", "nope", "-C", str(p.path)]) == 1

@@ -465,6 +465,10 @@ each and sets the results against the values.
 4. **Submit all**; when they have run, **Get results**, then **Studies**:
    the study's table and plot.
 
+A mistake in the values, noticed before submitting: **Studies**, choose
+the study, **Change values…** (or right-click the study's group in the
+steps). **Remove study…** takes a study and its copies out altogether.
+
 **On the command line**, the same:
 
 ```bash
@@ -473,6 +477,7 @@ vwf project submit
 vwf project watch
 vwf project get
 vwf project studies k6-gw-EXXRLvcs
+vwf project change-study k6-gw-EXXRLvcs 5 10 20 40 80   # other values, before they run
 ```
 
 **One after another.** Settings are studied in an order where each depends

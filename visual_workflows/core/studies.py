@@ -315,6 +315,46 @@ def edited_since(project, s: Study) -> bool:
     return False
 
 
+def remove_study(project, name: str) -> list[str]:
+    """A study taken out: its copies' folders deleted here and the steps out
+    of the project. Refused while a copy is queued or running, or when
+    another step runs after a copy. Returns the copies that had run: their
+    folders on the cluster are left as they are."""
+    s = study(project, name)
+    known = {st.id: st for st in project.steps}
+    copies = [known[i] for i in s.steps if i in known]
+    active = [c.id for c in copies if c.active]
+    if active:
+        raise StudyError(f"{', '.join(active)} {'is' if len(active) == 1 else 'are'} queued or running: "
+                         "cancel first")
+    needing = [st.id for st in project.steps if st.id not in s.steps and set(st.after) & set(s.steps)]
+    if needing:
+        raise StudyError(f"{', '.join(needing)} run after the study's copies: remove them first")
+    ran = [c.id for c in copies if c.jobs]
+    _remove_steps(project, [c.id for c in copies])
+    project._raw["studies"] = [d for d in project._raw.get("studies", []) if d.get("name") != name]
+    project.save()
+    return ran
+
+
+def change_study(project, name: str, values: list[str], profile=None, version=None) -> Study:
+    """A study's values changed, while none of its copies has run: its copies
+    made again from its step as it is now, under the same name."""
+    s = study(project, name)
+    ran = [i for i in s.steps if any(st.id == i and st.jobs for st in project.steps)]
+    if ran:
+        raise StudyError(f"{', '.join(ran)} {'has' if len(ran) == 1 else 'have'} run: changing the "
+                         "values would lose their results. Add values instead, or remove the study")
+    remove_study(project, name)
+    try:
+        return add_study(project, s.base, s.variable, values, name=s.name, unit=s.unit or None,
+                         profile=profile, version=version)
+    except StudyError:
+        add_study(project, s.base, s.variable, s.values, name=s.name, unit=s.unit or None,
+                  profile=profile, version=version)                 # as it was
+        raise
+
+
 def _unprefixed(name: str, tag: str | None) -> str:
     """A study's name without its chain's tag (the copies' folders have it already)."""
     return name[len(tag) + 1:] if tag and name.startswith(f"{tag}-") else name

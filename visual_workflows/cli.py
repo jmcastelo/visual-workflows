@@ -1405,6 +1405,36 @@ def cmd_project_results(args):
     return 1 if any(r.errors for r in results) else 0
 
 
+def cmd_project_remove_study(args):
+    """A study and its copies out of the project."""
+    from .core.studies import StudyError, remove_study, study
+    project = Project.load(args.project)
+    try:
+        s = study(project, args.name)
+        ran = remove_study(project, args.name)
+    except StudyError as e:
+        raise UserError(str(e)) from None
+    print(f"Removed the study {s.name} and its copies: {', '.join(s.steps)}")
+    if ran:
+        print(f"{', '.join(ran)} had run: their folders on the cluster stay.")
+    return 0
+
+
+def cmd_project_change_study(args):
+    """A study's values changed, while none of its copies has run."""
+    from .core.studies import StudyError, change_study
+    project = Project.load(args.project)
+    try:
+        s = change_study(project, args.name, args.values)
+    except StudyError as e:
+        raise UserError(str(e)) from None
+    print(f"Study {s.name}: {s.variable} = {', '.join(s.values)}{f' {s.unit}' if s.unit else ''}, "
+          f"copied again from {s.base}:")
+    for value, step_id in zip(s.values, s.steps):
+        print(f"  {step_id}  ({s.variable} = {value})")
+    return 0
+
+
 def cmd_project_spectra(args):
     """The BSE steps' spectra side by side: a table, and the curves as CSV."""
     from .core.spectra import SpectrumError, bse_steps, step_spectrum, table, write_csv
@@ -1722,6 +1752,13 @@ def parser() -> argparse.ArgumentParser:
     res.add_argument("steps", nargs="*", metavar="STEP", help="these steps only (default: all)")
     res.add_argument("--broadening", type=float, default=0.1, metavar="EV",
                      help="of the absorption rebuilt from the excitons (default 0.1 eV)")
+    rs = project_command("remove-study", cmd_project_remove_study,
+                         "remove a study and its copies (not while one is queued or running)")
+    rs.add_argument("name", help="the study's name (vwf project studies lists them)")
+    cs = project_command("change-study", cmd_project_change_study,
+                         "change a study's values, while none of its copies has run")
+    cs.add_argument("name", help="the study's name")
+    cs.add_argument("values", nargs="+", metavar="VALUE", help="its new values")
     project_command("chains", cmd_project_chains,
                     "the project's chains: their names, steps and latest known states")
     rc = project_command("rename-chain", cmd_project_rename_chain,

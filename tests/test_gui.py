@@ -1157,6 +1157,30 @@ def test_spectra_window(window, tmp_path):
     d2.close()
 
 
+def test_changing_and_removing_a_study_in_the_window(window, tmp_path):
+    from test_results import chain
+    from visual_workflows.core.studies import add_study
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    add_study(p, "k6-04-gw", "NGsBlkXp", ["1", "2"])
+    pv.open_project(p.path)
+    pv.show_studies()
+    d = pv.studies_dialog
+    assert d.change_button.isEnabled() and d.remove_button.isEnabled()
+    d.change_values("2, 4 6")
+    assert d.study.currentText() == "k6-gw-NGsBlkXp" and d.table.rowCount() == 3
+    assert [d.table.item(i, 0).text() for i in range(3)] == ["2", "4", "6"]
+    group = next(i for i in pv._all_items() if i.data(0, Qt.UserRole) == "study:k6-gw-NGsBlkXp")
+    assert group.childCount() == 3                                     # the tree follows
+    d.change_values("2 x")
+    assert d.verdict.text().startswith("Not changed:") and d.table.rowCount() == 3
+    d.remove(ask_first=False)
+    assert d.study.count() == 0 and not d.remove_button.isEnabled()
+    assert not any(str(i.data(0, Qt.UserRole)).startswith("study:") for i in pv._all_items())
+    assert [s.id for s in pv.project.steps][-1] == "k6-05-bse"
+    d.close()
+
+
 def test_chains_in_the_tree(window, tmp_path):
     from test_chains import chain, project
     from visual_workflows.core.qe_chain import add_qe_chain

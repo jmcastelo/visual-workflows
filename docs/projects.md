@@ -454,6 +454,16 @@ vwf project get --for-excitons
 vwf project studies k6-bse-NGsBlkXs               # the results against the values (named with the chain's tag)
 ```
 
+**Changing or removing a study.** A study whose copies have not run can
+take other values: **Change values…** in **Studies** (or right-click the
+study's group in the steps; `vwf project change-study NAME VALUE…`) makes
+its copies again, from its step as it is now, under the same name. Once a
+copy has run, its results would be lost: add values instead (below), or
+remove the study. **Remove study…** (`vwf project remove-study NAME`)
+deletes the copies' folders here and takes them out of the project; not
+while a copy is queued or running (cancel it first). The folders of copies
+that ran stay on the cluster.
+
 **More values.** When the results are still moving at the largest value,
 the same command with larger values (`vwf project add-study k6-05-bse NGsBlkXs
 6 8`; **New study…** with the same step and variable) adds them to the

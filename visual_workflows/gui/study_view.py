@@ -8,11 +8,12 @@ import math
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget)
+                               QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
+                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-from ..core.studies import (ORDER, QUANTITIES, SUGGESTED, TOLERANCE_EV, StudyError, add_study, kind_of,
-                            next_in_order, studies, study_for, study_results, tolerance_of)
+from ..core.studies import (ORDER, QUANTITIES, SUGGESTED, TOLERANCE_EV, StudyError, add_study, change_study,
+                            kind_of, next_in_order, remove_study, studies, study_for, study_results,
+                            tolerance_of)
 
 
 class XYPlot(QWidget):
@@ -165,6 +166,16 @@ class StudiesDialog(QDialog):
         self.study.currentIndexChanged.connect(lambda _: self.refresh())
         row.addWidget(QLabel("Study"))
         row.addWidget(self.study, 1)
+        self.change_button = QPushButton("Change values…")
+        self.change_button.setToolTip("The study's values, while none of its copies has run: its copies "
+                                      "are made again")
+        self.change_button.clicked.connect(lambda: self.change_values())
+        row.addWidget(self.change_button)
+        self.remove_button = QPushButton("Remove study…")
+        self.remove_button.setToolTip("The study and its copies out of the project (not while a copy is "
+                                      "queued or running)")
+        self.remove_button.clicked.connect(lambda: self.remove())
+        row.addWidget(self.remove_button)
         self.new_button = QPushButton("New study…")
         self.new_button.clicked.connect(self.new_study)
         row.addWidget(self.new_button)
@@ -215,6 +226,55 @@ class StudiesDialog(QDialog):
         self.study.blockSignals(False)
         self.refresh()
 
+    def current(self):
+        name = self.study.currentText()
+        return next((x for x in studies(self.project) if x.name == name), None) if name else None
+
+    def _ran(self, s) -> list[str]:
+        return [st.id for st in self.project.steps if st.id in s.steps and st.jobs]
+
+    def change_values(self, values: str | None = None):
+        """New values for the chosen study (asked for when not given)."""
+        s = self.current()
+        if s is None:
+            return
+        if values is None:
+            values, ok = QInputDialog.getText(
+                self, "Change values", f"{s.variable}" + (f" ({s.unit})" if s.unit else "")
+                + f", values for {s.name}:", text=" ".join(s.values))
+            if not ok:
+                return
+        try:
+            changed = change_study(self.project, s.name, values.replace(",", " ").split())
+        except StudyError as e:
+            self.verdict.setText(f"Not changed: {e}")
+            return
+        if self.changed:
+            self.changed()
+        self.reload(changed.name)
+
+    def remove(self, ask_first: bool = True):
+        """The chosen study and its copies out of the project."""
+        s = self.current()
+        if s is None:
+            return
+        ran = self._ran(s)
+        if ask_first:
+            text = f"Remove the study {s.name} and its {len(s.steps)} copies of {s.base} (their folders here)?"
+            if ran:
+                text += (f"\n\n{len(ran)} of them have run: their results here go too; their folders on "
+                         "the cluster stay.")
+            if QMessageBox.question(self, "Remove study", text) != QMessageBox.Yes:
+                return
+        try:
+            remove_study(self.project, s.name)
+        except StudyError as e:
+            self.verdict.setText(f"Not removed: {e}")
+            return
+        if self.changed:
+            self.changed()
+        self.reload()
+
     def new_study(self, *, dialog: NewStudyDialog | None = None):
         d = dialog or NewStudyDialog(self.project, self.selected, self)
         if dialog is None and d.exec() != QDialog.Accepted:
@@ -231,6 +291,13 @@ class StudiesDialog(QDialog):
 
     def refresh(self):
         name = self.study.currentText()
+        current = self.current()
+        ran = self._ran(current) if current else []
+        self.remove_button.setEnabled(current is not None)
+        self.change_button.setEnabled(current is not None and not ran)
+        self.change_button.setToolTip(
+            f"Not once copies have run ({', '.join(ran)}): add values with New study…, or remove the study"
+            if ran else "The study's values, while none of its copies has run: its copies are made again")
         if not name:
             self.table.setRowCount(0)
             self.plot.set_points([], 0, "")
