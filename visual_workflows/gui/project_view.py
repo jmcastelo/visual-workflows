@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QFontDatabase
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCommandLinkButton, QDialog,
                                QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
@@ -232,6 +232,7 @@ class NewProjectDialog(QDialog):
 class ProjectView(QWidget):
     projectOpened = Signal(object)        # the Project
     projectClosed = Signal()
+    recentChanged = Signal()              # projects taken off the recent list here
 
     def __init__(self, session_for_cluster, current_cluster, profiles=lambda: [], parent=None):
         super().__init__(parent)
@@ -281,6 +282,14 @@ class ProjectView(QWidget):
         el.addWidget(heading)
         self.recent_empty = QLabel("No projects yet.", alignment=Qt.AlignCenter, enabled=False)
         el.addWidget(self.recent_empty)
+        self.forget_missing_button = QPushButton("Remove missing projects")
+        self.forget_missing_button.setToolTip("Take the projects whose folders are gone (moved or deleted) "
+                                              "off the list")
+        self.forget_missing_button.clicked.connect(self.forget_missing)
+        missing_row = QHBoxLayout()
+        missing_row.addStretch(1)
+        missing_row.addWidget(self.forget_missing_button)
+        missing_row.addStretch(1)
         recent_row = QHBoxLayout()
         recent_row.addStretch(1)
         self.recent_list = QVBoxLayout()
@@ -290,6 +299,7 @@ class ProjectView(QWidget):
         recent_row.addWidget(holder, 3)
         recent_row.addStretch(1)
         el.addLayout(recent_row)
+        el.addLayout(missing_row)
         self.recent_links: list[QCommandLinkButton] = []
         el.addStretch(2)
         self.pages.addWidget(empty)
@@ -509,8 +519,14 @@ class ProjectView(QWidget):
             policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
             policy.setHeightForWidth(True)
             link.setSizePolicy(policy)
-            link.setEnabled(found)
-            link.setToolTip(description if found else f"{path}: not found (right-click to remove it)")
+            if not found:                            # greyed, yet clickable: a disabled one gets no right-click
+                palette = link.palette()
+                for role in (QPalette.ButtonText, QPalette.WindowText, QPalette.Text):
+                    palette.setColor(role, palette.color(QPalette.Disabled, role))
+                link.setPalette(palette)
+            link.setProperty("found", found)
+            link.setToolTip(description if found else f"{path}: not found (click or right-click to remove "
+                                                       "it from the list)")
             link.clicked.connect(lambda checked=False, p=path: self._open_recent(p))
             link.setContextMenuPolicy(Qt.CustomContextMenu)
             link.customContextMenuRequested.connect(
@@ -518,14 +534,39 @@ class ProjectView(QWidget):
             self.recent_list.addWidget(link)
             self.recent_links.append(link)
         self.recent_empty.setVisible(not self.recent_links)
+        self.forget_missing_button.setVisible(any(not link.property("found") for link in self.recent_links))
+
+    def forget_missing(self):
+        """The recent projects whose folders are gone, off the list."""
+        for path in recent_projects():
+            if not project_card(path)[2]:
+                forget_project(path)
+        self.fill_recent()
+        self.recentChanged.emit()
+
+    async def _forget_missing_one(self, path: str):
+        box = QMessageBox(QMessageBox.Question, "Recent projects",
+                          f"{path} was not found: moved or deleted. Remove it from the list?", parent=self)
+        remove = box.addButton("Remove from the list", QMessageBox.AcceptRole)
+        box.addButton(QMessageBox.Cancel)
+        box.setDefaultButton(remove)
+        await ask(box)
+        if box.clickedButton() is remove:
+            forget_project(path)
+            self.fill_recent()
+            self.recentChanged.emit()
 
     def _recent_menu(self, path: str, at):
         menu = QMenu(self)
-        menu.addAction("Remove from the list", lambda: (forget_project(path), self.fill_recent()))
+        menu.addAction("Remove from the list",
+                       lambda: (forget_project(path), self.fill_recent(), self.recentChanged.emit()))
         self._last_menu = menu
         menu.popup(at)
 
     def _open_recent(self, path: str):
+        if not project_card(path)[2]:
+            launch(self, self._forget_missing_one(path), "Recent projects")
+            return
         try:
             self.open_project(path)
         except Exception as e:                       # noqa: BLE001 - shown

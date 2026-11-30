@@ -1401,7 +1401,8 @@ def test_bands_window_draws_gw_and_the_band_structure(window, tmp_path, monkeypa
     d.close()
 
 
-def test_recent_projects_on_the_start_page(window, tmp_path):
+def test_recent_projects_on_the_start_page(window, loop, tmp_path, monkeypatch):
+    from visual_workflows.gui import project_view
     """The start page lists the recent projects (as Visual Excitons its
     sessions): opened with a click, greyed when gone, removed from the list;
     File ▸ Close project returns to it."""
@@ -1426,10 +1427,29 @@ def test_recent_projects_on_the_start_page(window, tmp_path):
     import shutil
     shutil.rmtree(si.path)
     pv.fill_recent()
-    assert not pv.recent_links[1].isEnabled() and "(not found)" in pv.recent_links[1].description()
-    forget_project(str(si.path))
-    pv.fill_recent()
-    assert [link.text() for link in pv.recent_links] == ["hBN"]
+    gone = pv.recent_links[1]
+    assert "(not found)" in gone.description() and gone.property("found") is False
+    # still enabled: a disabled widget gets no right-click, so it could not be removed
+    assert gone.isEnabled() and not pv.forget_missing_button.isHidden()
+    hits = []
+    gone.customContextMenuRequested.connect(lambda pos: hits.append(pos))
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QContextMenuEvent
+    QApplication.instance().notify(gone, QContextMenuEvent(QContextMenuEvent.Mouse, QPoint(5, 5),
+                                                           gone.mapToGlobal(QPoint(5, 5))))
+    assert hits and "Remove from the list" in [a.text() for a in pv._last_menu.actions()]
+    pv._last_menu.close()
+    # clicking it asks; Cancel keeps it, the button removes every missing one
+    async def cancel(box):
+        box.button(QMessageBox.Cancel).click()
+    monkeypatch.setattr(project_view, "ask", cancel)
+    run(loop, pv._forget_missing_one(str(si.path)))
+    assert len(pv.recent_links) == 2
+    window._fill_recent_menu()
+    assert window.recent_menu.actions()[1].text() == f"{si.path} (not found)"
+    pv.forget_missing_button.click()
+    assert [link.text() for link in pv.recent_links] == ["hBN"] and pv.forget_missing_button.isHidden()
+    assert [a.text() for a in window.recent_menu.actions()] == [str(hbn.path)]      # the menu follows
     pv.recent_links[0].click()
     assert pv.project is not None and pv.project.name == "hBN"
     assert window.recent_menu.actions()[0].text() == str(hbn.path)

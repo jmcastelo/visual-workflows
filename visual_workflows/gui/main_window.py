@@ -58,6 +58,7 @@ class MainWindow(QMainWindow):
                                    lambda: [p for p in self.profiles if p.path is not None])
         self.project.projectOpened.connect(self._project_opened)
         self.project.projectClosed.connect(lambda: self.close_action.setEnabled(False))
+        self.project.recentChanged.connect(self._fill_recent_menu)
         for w, name in ((self.editor, "Cluster"), (self.jobs, "Jobs"), (self.files, "Files"),
                         (self.project, "Project")):
             self.tabs.addTab(w, name)
@@ -94,17 +95,21 @@ class MainWindow(QMainWindow):
                             "Slurm clusters."))
 
     def _fill_recent(self):
-        self.recent_menu.clear()
-        for path in recent_projects():
-            self.recent_menu.addAction(path, lambda p=path: self._open_recent(p))
-        self.recent_menu.setEnabled(not self.recent_menu.isEmpty())
+        self._fill_recent_menu()
         self.project.fill_recent()
 
+    def _fill_recent_menu(self):
+        from .project_view import project_card
+        self.recent_menu.clear()
+        for path in recent_projects():
+            action = self.recent_menu.addAction(path, lambda p=path: self._open_recent(p))
+            if not project_card(path)[2]:
+                action.setText(f"{path} (not found)")
+        self.recent_menu.setEnabled(not self.recent_menu.isEmpty())
+
     def _open_recent(self, path):
-        try:
-            self.project.open_project(path)
-        except Exception as e:
-            show_error(self, "Open project", str(e))
+        # the start page's way: a missing one is offered for removal
+        self.project._open_recent(path)
 
     def _project_opened(self, project):
         remember_project(project.path)

@@ -91,8 +91,10 @@ that what it saves never undoes them.
 With no project open, the tab offers **New project…** and **Open
 project…** (also in the File menu, with Recent projects), and lists the
 recent projects: each with its folder, cluster and number of steps, opened
-with a click; one whose folder is gone is greyed, and right-clicking removes
-it from the list. **File ▸ Close project** returns to this page. **New project…**
+with a click; right-click one for **Remove from the list**. One whose
+folder is gone (moved or deleted) is greyed, "not found" (also in the File
+menu): clicking it offers to remove it, and **Remove missing projects**,
+below the list, removes them all. **File ▸ Close project** returns to this page. **New project…**
 asks for the project's name, where to create its folder, its cluster (the
 toolbar's, by default) and its folder on the cluster (from the name, by
 default), showing both full paths before you **Create** it. Opening a
