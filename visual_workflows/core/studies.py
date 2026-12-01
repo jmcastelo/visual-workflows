@@ -40,10 +40,24 @@ QUANTITIES = {
     "bse-peak": ("the strongest absorption peak (eV)",
                  lambda r: max(r.bse[0].peaks, key=lambda p: p.height).energy
                  if r.bse and r.bse[0].peaks else None),
+    # The strongest can swap between two peaks of about the same height (Si's E1
+    # and E2), a jump that is no change; the first strong one follows one peak
+    "bse-first-peak": ("the first strong absorption peak (eV): the lowest at least half the highest",
+                       lambda r: _first_strong_peak(r.bse[0].peaks) if r.bse else None),
 }
+FIRST_PEAK_SHARE = 0.5
+
+
+def _first_strong_peak(peaks) -> float | None:
+    strong = [p for p in peaks if p.height >= FIRST_PEAK_SHARE]
+    return min(strong, key=lambda p: p.energy).energy if strong else None
+
+
+
 # Changes this small count as converged, by quantity (decision 7): energies to
 # 0.05 eV, a peak's position, which its broadening blurs, to 0.1 eV
-TOLERANCES_EV = {"gw-gap": 0.05, "gw-direct": 0.05, "bse-lowest": 0.05, "bse-bright": 0.05, "bse-peak": 0.1}
+TOLERANCES_EV = {"gw-gap": 0.05, "gw-direct": 0.05, "bse-lowest": 0.05, "bse-bright": 0.05, "bse-peak": 0.1,
+                 "bse-first-peak": 0.1}
 TOLERANCE_EV = 0.05                  # for a quantity not listed
 
 # The order to converge the variables in (decision 7, Yambo's tutorials): each
@@ -416,7 +430,12 @@ def study_results(project, s: Study, quantity: str | None = None,
         found, errors = {}, [str(e)]
     else:
         errors = [e for r in found.values() for e in r.errors]
-    quantity = quantity or default_quantity(found)
+    if quantity is None:                                # by the step copied, not by what is downloaded
+        try:
+            kind = kind_of(project.step(s.base))
+        except ProjectError:
+            kind = None
+        quantity = {"bse": "bse-bright", "gw": "gw-gap"}.get(kind) or default_quantity(found)
     if quantity not in QUANTITIES:
         raise StudyError(f"no quantity {quantity!r} (one of {', '.join(QUANTITIES)})")
     read = QUANTITIES[quantity][1]

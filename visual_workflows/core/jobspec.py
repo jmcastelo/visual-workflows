@@ -606,6 +606,21 @@ def render(spec: JobSpec, profile: ClusterProfile, name: str, espresso_pseudo: s
             "    else printf '1m'",
             "    fi",
             "}", ""]
+    if any(run.yambo_style for run in spec.runs):
+        lines += [
+            "# yambo, p2y and ypp stop on an error with exit code 0: their reports and",
+            "# logs say so ([ERROR] ...), and the job then fails, as it should",
+            "_vwf_yambo_start() { touch -d \"@$(( $(date +%s) - 1 ))\" .vwf-yambo-start; }",
+            "_vwf_yambo_ok() {",
+            "    local found",
+            "    found=$(find . -maxdepth 3 -type f -newer .vwf-yambo-start \\( -name 'r-*' -o -name 'r_*' \\",
+            "            -o -name 'l-*' -o -name 'l_*' \\) -exec grep -l '\\[ERROR\\]' {} + 2>/dev/null)",
+            "    rm -f .vwf-yambo-start",
+            "    [ -z \"$found\" ] && return 0",
+            "    echo \"Stopped on an error, as $(echo $found) says:\" >&2",
+            "    grep -h '\\[ERROR\\]' $found | sort -u >&2",
+            "    return 1",
+            "}", ""]
     lines += [f"export OMP_NUM_THREADS={spec.cpus_per_task}" if per_core > 1 else
               "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK"]
     if spec.cpus_per_task > 1:
@@ -641,7 +656,12 @@ def render(spec: JobSpec, profile: ClusterProfile, name: str, espresso_pseudo: s
                 lines.append("")
             lines += _environment(profile, program)
             current = run.program
-        lines.append(_run_line(run, program, walltime) + " || exit $?")
+        if run.yambo_style:
+            lines.append("_vwf_yambo_start")
+            lines.append(_run_line(run, program, walltime) + " || exit $?")
+            lines.append("_vwf_yambo_ok || exit 1")
+        else:
+            lines.append(_run_line(run, program, walltime) + " || exit $?")
     lines.append("")
     lines += spec.after
     return "\n".join(lines).rstrip("\n") + "\n"

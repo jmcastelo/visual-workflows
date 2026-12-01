@@ -199,3 +199,27 @@ def test_changing_and_removing_a_study(tmp_path, capsys):
     assert "Removed the study k6-gw-NGsBlkXp" in capsys.readouterr().out
     assert studies(Project.load(p.path)) == []
     assert cli.main(["project", "remove-study", "nope", "-C", str(p.path)]) == 1
+
+
+def test_a_bse_studys_quantity_before_anything_is_downloaded(tmp_path):
+    """It read "the GW gap" for a BSE study with nothing downloaded yet."""
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "k6-05-bse", "BSEBands", ["2:7", "1:8"])
+    sr = study_results(p, s)
+    assert sr.quantity == "bse-bright" and "lowest bright exciton" in report(sr)[0]
+    assert study_results(p, add_study(p, "k6-04-gw", "GbndRnge", ["20", "40"])).quantity == "gw-gap"
+
+
+def test_the_first_strong_peak_does_not_swap(tmp_path):
+    """Si's E1 and E2 about as high: the strongest swaps between them (a jump
+    of 0.8 eV that is no change); the first strong one stays on E1."""
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "k6-05-bse", "NGsBlkXs", ["2", "3"])
+    write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
+    for step_id, (e1, e2) in zip(s.steps, ((1.0, 0.99), (0.99, 1.0))):
+        write_bse(outputs(p, step_id) / "bse" / "ndb.BS_diago_Q1", [(3.14, e1), (3.93, e2)])
+    strongest = study_results(p, s, "bse-peak")
+    assert [round(x.result, 2) for x in strongest.points] == [3.14, 3.93]
+    first = study_results(p, s, "bse-first-peak")
+    assert [round(x.result, 2) for x in first.points] == [3.14, 3.14] and first.converged_at == "2"
+    assert first.tolerance == pytest.approx(0.1)

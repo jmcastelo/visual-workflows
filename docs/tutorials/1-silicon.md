@@ -304,7 +304,10 @@ vwf project status
 vwf project log k6-04-gw       # the end of a step's output
 ```
 
-<!-- TO FILL: how long each step took on Lynx. -->
+On Lynx (magma, 8 tasks for pw.x, 1 task × 16 threads for yambo), each
+step ran in seconds, the GW in a minute and a half: scf 7 s, nscf 6 s, p2y
+2 s, GW 94 s, BSE 7 s, bands 4 s. Most of the time is the wait in the
+queue.
 
 **If a step fails**, its job ends red. **Diagnose all**, which then appears in
 the top bar (or **Diagnose** with the step selected; `vwf project diagnose`) reads its logs
@@ -504,8 +507,8 @@ other and can run at the same time; the BSE's other settings come last.
 
 `k6-04-gw` starts generous where that is cheap: all the exchange's plane
 waves (yambo's default), 100 bands for both sums (all the nscf computed),
-and a 3 Ry screening. Each copy takes about a minute and a half on 1 task
-× 16 threads. What these settings are: [what the GW sums
+and a 3 Ry screening. Each copy took 1 to 6 minutes on 1 task × 16
+threads (on Lynx), more for the larger screening and more bands. What these settings are: [what the GW sums
 over](#what-the-gw-sums-over), below.
 
 #### The BSE's k-grid: one chain per grid
@@ -531,7 +534,10 @@ k-grid](#the-bses-k-grid-what-changes-with-it), below.
    bands 2 to 7.
 5. **5. Resources** as before; for 12 × 12 × 12, give the GW and BSE steps
    32G and 2:00:00: its BSE has 15552 transitions, its matrix and
-   eigenvectors alone some 8 GB.
+   eigenvectors alone some 8 GB. On Lynx the BSEs took 11 s (6 × 6 × 6),
+   44 s (8 × 8 × 8), 5 minutes (10 × 10 × 10) and 27 minutes
+   (12 × 12 × 12): the full diagonalisation grows with the cube of the
+   transitions.
 6. The chain's **tag** and **name** show their defaults: `k6b` for the
    6 × 6 × 6 one (`k6` is the first chain's, so a letter is added), then
    `k8`, `k10`, `k12`. **Add steps**: four steps, `k6b-01-scf` …
@@ -593,8 +599,12 @@ k6-gw-EXXRLvcs: EXXRLvcs (Ry) over 5, 10, 20, 40, 80, from k6-04-gw; the GW gap 
 - **result**: what is read back, here the GW gap on the grid. **Read
   back** (`--quantity`) reads another: for a GW, the lowest direct
   transition (`gw-direct`); for a BSE, the lowest bright exciton
-  (`bse-bright`, the default), the lowest exciton (`bse-lowest`) or the
-  strongest absorption peak (`bse-peak`). **Tolerance** follows it.
+  (`bse-bright`, the default), the lowest exciton (`bse-lowest`), the
+  strongest absorption peak (`bse-peak`) or the first strong one
+  (`bse-first-peak`, the lowest at least half the highest). **Tolerance**
+  follows it. For silicon, read peaks with the first strong one: E₁ and E₂
+  are about as high, and the strongest swaps between them from one value
+  to the next, a jump of 0.8 eV that is no change.
 - **change**: from the value before.
 - The **plot** draws the results against the values, with the tolerance
   shaded around the last result, taken as the best one.
@@ -602,7 +612,7 @@ k6-gw-EXXRLvcs: EXXRLvcs (Ry) over 5, 10, 20, 40, 80, from k6-04-gw; the GW gap 
   tolerance of the last one. That value is the one to keep: larger values
   cost time and change nothing.
 
-Three things to look for:
+Four things to look for:
 
 1. **Small steps are not enough.** A result creeping up by 0.02 eV at each
    value can end 0.05 eV from where it started: what counts is the
@@ -613,6 +623,10 @@ Three things to look for:
 3. **Each setting is converged for the others' values.** A screening
    matrix converged with few bands may need more once the bands are raised,
    which is why the order matters.
+4. **The errors add up.** The first value the verdict accepts may sit near
+   the tolerance's edge, and several such settings together can miss it.
+   Keep each well inside, and the generous value where it is cheap
+   ([the GW's](#4-the-self-energys-bands-gbndrnge) shows how).
 
 **More values.** When a study is not converged, **New study…** on the same
 step and variable with larger values (or `vwf project add-study` with
@@ -657,68 +671,61 @@ which are smooth, so few G-vectors do. Leaving yambo's default in
 
 #### 2. The screening's size: NGsBlkXp
 
-An earlier run, values 1 to 6 Ry:
+With `EXXRLvcs = 10 Ry` set in `k6-04-gw`:
 
 ```text
      value  step                         state           result   change
-         1  k6-12-gw-NGsBlkXp-1          completed        1.016
-         2  k6-13-gw-NGsBlkXp-2          completed        0.966   -0.050
-         3  k6-14-gw-NGsBlkXp-3          completed        1.092   +0.126
-         4  k6-15-gw-NGsBlkXp-4          completed        1.092   +0.000
-         6  k6-16-gw-NGsBlkXp-6          completed        1.200   +0.108
-  Only the last result is within 0.05 eV of itself: not converged over these values (try larger ones).
+         2  k6-12-gw-NGsBlkXp-2          completed        0.966
+         4  k6-13-gw-NGsBlkXp-4          completed        1.091   +0.126
+         6  k6-14-gw-NGsBlkXp-6          completed        1.200   +0.108
+         8  k6-15-gw-NGsBlkXp-8          completed        1.246   +0.047
+        10  k6-16-gw-NGsBlkXp-10         completed        1.257   +0.011
+        12  k6-17-gw-NGsBlkXp-12         completed        1.261   +0.004
+  Within 0.05 eV of the last result from NGsBlkXp = 8 on: converged there.
 ```
 
-Not converged, and jumping up and down. Why: yambo takes the G-vectors
-in whole **shells**, all those of the same length together, since the
-crystal's symmetry mixes them. Its report (the step's `r-…` file in
-`outputs/`) gives the matrix's size, `X matrix size`: 9, 27, 51, 51 and 89
-G-vectors for 1, 2, 3, 4 and 6 Ry. 3 and 4 Ry fall in the same shell, hence
-the same gap; each new shell adds a sizeable piece of the screening, and
-with so few G-vectors the result swings before it settles. A screening
-matrix of a hundred or two G-vectors is typical for silicon; hence the
-values in the table, up to 12 Ry. The cost grows with the matrix's size
-squared, still a few minutes a copy.
-
-<!-- TO FILL: the study from 2 to 12 Ry. -->
+The gap climbs by 0.3 eV before it settles: the screening matters. At small
+sizes it moves in jumps, because yambo takes the G-vectors in whole
+**shells**, all those of the same length together, since the crystal's
+symmetry mixes them. Its report (the step's `r-…` file in `outputs/`) gives
+the matrix's size, `X matrix size`: 27 G-vectors at 2 Ry, 137 at 8 Ry.
+Converged from 8 Ry; the direct transition (`gw-direct`) from 6 Ry.
 
 #### 3. The screening's bands: BndsRnXp
 
-In the earlier run, made at 3 Ry before the screening's size was converged
-(the mistake the order guards against):
+With `NGsBlkXp = 8 Ry` set:
 
 ```text
      value  step                         state           result   change
-        20  k6-17-gw-BndsRnXp-20         completed        1.109
-        40  k6-18-gw-BndsRnXp-40         completed        1.097   -0.012
-        60  k6-19-gw-BndsRnXp-60         completed        1.093   -0.005
-        80  k6-20-gw-BndsRnXp-80         completed        1.092   -0.001
-       100  k6-21-gw-BndsRnXp-100        completed        1.092   -0.000
+        20  k6-18-gw-BndsRnXp-20         completed        1.210
+        40  k6-19-gw-BndsRnXp-40         completed        1.227   +0.017
+        60  k6-20-gw-BndsRnXp-60         completed        1.235   +0.009
+        80  k6-21-gw-BndsRnXp-80         completed        1.242   +0.007
+       100  k6-22-gw-BndsRnXp-100        completed        1.246   +0.004
   Within 0.05 eV of the last result from BndsRnXp = 20 on: converged there.
 ```
 
-Converged from 20 bands, for a matrix of 51 G-vectors. A larger matrix
-describes finer details of the screening, which need higher empty bands:
-at the converged `NGsBlkXp` it may need more.
-
-<!-- TO FILL: the study at the converged NGsBlkXp. -->
+The typical shape of a band sum: the result climbs, by less at each step,
+towards its limit. Converged from 20 bands by the verdict, yet 20 bands
+leave the gap 0.036 eV below 100 bands': inside the tolerance, but not by
+much (see the next section's end).
 
 #### 4. The self-energy's bands: GbndRnge
 
+With `BndsRnXp` 1–20 set:
+
 ```text
      value  step                         state           result   change
-        20  k6-22-gw-GbndRnge-20         completed        1.040
-        40  k6-23-gw-GbndRnge-40         completed        1.068   +0.028
-        60  k6-24-gw-GbndRnge-60         completed        1.083   +0.015
-        80  k6-25-gw-GbndRnge-80         completed        1.089   +0.006
-       100  k6-26-gw-GbndRnge-100        completed        1.092   +0.002
+        20  k6-23-gw-GbndRnge-20         completed        1.119
+        40  k6-24-gw-GbndRnge-40         completed        1.177   +0.058
+        60  k6-25-gw-GbndRnge-60         completed        1.197   +0.019
+        80  k6-26-gw-GbndRnge-80         completed        1.206   +0.009
+       100  k6-27-gw-GbndRnge-100        completed        1.210   +0.004
   Within 0.05 eV of the last result from GbndRnge = 40 on: converged there.
 ```
 
-The typical shape of a band sum: the result climbs, by less at each step,
-towards its limit. At 100 bands it still moves by 2 meV per 20 bands, so
-the limit lies a little higher, perhaps 0.01 eV: within the tolerance. The
-direct transition (`gw-direct`) is converged from 20 bands.
+The slowest sum, as expected: still 4 meV per 20 bands at 100. Converged
+from 40 bands; the direct transition from 20.
 
 If `GbndRnge` were still moving at 100 bands, there are two ways on: an
 nscf with more bands (a new chain with **Bands (nbnd)** 200), or the
@@ -726,23 +733,38 @@ Bruneval–Gonze **terminator**, which adds an estimate of the bands left
 out (**GW (plasmon pole)** › **Bruneval–Gonze terminator** in the chain's
 window, or `GTermKind = "BG"` in the GW's input).
 
-<!-- TO FILL: the study at the converged settings. -->
+**The errors add up.** Each setting was converged on its own, and each
+first value the verdict accepts sits near the tolerance's edge. Against
+the largest values tried:
+
+| Setting kept | Gap below the largest value's |
+|---|---|
+| `NGsBlkXp` 8 Ry (against 12) | 0.015 eV |
+| `BndsRnXp` 20 (against 100) | 0.036 eV |
+| `GbndRnge` 40 (against 100) | 0.033 eV |
+| Together | about 0.08 eV |
+
+Together they leave the gap about 0.08 eV low: beyond the 0.05 eV
+tolerance, though each passed. So keep each setting well inside the
+tolerance, a third of it say, and keep the generous value where it is
+cheap. For silicon each GW copy takes minutes, so the converged GW takes
+`NGsBlkXp = 10 Ry`, `BndsRnXp` 1–100 and `GbndRnge` 1–100: then each is
+within 0.01 eV of where its sum is heading.
 
 #### The converged GW
 
-With every value set in `k6-04-gw`, widen its bands too: the BSE's band
-window is studied up to 1–8 below, and those bands need GW corrections of
-their own (without them, yambo fits a line through the corrections it has
-and extrapolates; the checks warn). In **Edit input…**, set **QPkrange** to
-k-points 1–16 and bands 1–8 (`1 | 16 | 1 | 8 |`). In a one-shot GW each
-band's correction is computed on its own, so bands 2–7 do not change.
-Then select `k6-04-gw` and `k6-05-bse`, and
-**Submit** (`vwf project submit k6-04-gw k6-05-bse`): the GW runs again with
-the converged settings, and the BSE after it, on its new energies (yambo
-notices the changed corrections and solves the BSE again). **Get results**
-and **Results** give the converged GW gap.
+<!-- TO REVISE: rerunning a yambo step whose settings changed. -->
 
-<!-- TO FILL: the converged GW. -->
+Set those values in `k6-04-gw` (with `EXXRLvcs = 10 Ry`), and widen its
+bands too: the BSE's band window is studied up to 1–8 below, and those
+bands need GW corrections of their own (without them, yambo fits a line
+through the corrections it has and extrapolates; the checks warn). In
+**Edit input…**, set **QPkrange** to k-points 1–16 and bands 1–8
+(`1 | 16 | 1 | 8 |`). In a one-shot GW each band's correction is computed
+on its own, so bands 2–7 do not change.
+
+<!-- TO FILL: the converged GW. From the studies, the gap on the grid
+should come out near 1.26 eV. -->
 
 #### The BSE's k-grid: what changes with it
 
@@ -858,13 +880,18 @@ it again.
 
 #### The BSE's other settings
 
-In an earlier run, `NGsBlkXs` from 1 to 5 Ry moved the lowest bright
-exciton by 5 meV: converged from 1 Ry. More bands (`BSEBands`) matter for
-the higher peaks, E₂ and above, more than for the lowest exciton; keep
-whole degenerate sets (**Bands** in the Project tab names the windows that
-do).
+Both cutoffs barely matter for silicon. `BSENGexx` from 2 to 10 Ry moves
+the lowest bright exciton by 5 meV (2.946 to 2.951 eV) and the first
+strong peak, E₁, by 19 meV (3.128 to 3.147 eV): converged from 2 Ry, 6 Ry
+to be safe. `NGsBlkXs` from 1 to 5 Ry moves them by 4 and 5 meV: converged
+from 1 Ry. Read with the strongest peak (`bse-peak`) instead, both studies
+show a jump of 0.8 eV: E₁ and E₂ are about as high, and the strongest
+swaps between them. The first strong peak (`bse-first-peak`) follows E₁.
 
-<!-- TO FILL: the BSE's studies. -->
+More bands (`BSEBands`) matter for the higher peaks, E₂ and above, more
+than for the lowest exciton.
+
+<!-- TO FILL: the BSEBands study (2:7 against 1:8). -->
 
 ## 7. The excitons' dispersion
 

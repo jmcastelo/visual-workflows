@@ -424,3 +424,33 @@ def test_nodelist_checks():
     # Without the partition's nodes in the profile: only a warning
     assert "Discover fills them in" in messages(
         check(scf(nodelist=["compute09"]), lynx_profile()), errors=False)
+
+
+@pytest.mark.parametrize("report, code", [("[ERROR] Trying to overwrite variable X in ./gw//ndb.pp", 1),
+                                          ("[WARNING] only a warning", 0)])
+def test_a_yambo_stop_fails_the_job(tmp_path, report, code):
+    """yambo stops on an error with exit code 0: the script reads the run's
+    report and fails, so the job is not taken for completed. An earlier
+    run's report (older) is not read."""
+    fake = tmp_path / "fake-yambo"
+    fake.write_text(f"#!/bin/bash\necho '{report}' > r-gw_em1d_ppa\nexit 0\n")
+    fake.chmod(0o755)
+    profile = ClusterProfile(name="Local", connection=ConnectionSettings(host="localhost"),
+                             partitions={"cpu": Partition("", cores_per_node=4)},
+                             programs={"yambo": Program([], executables={"yambo": str(fake)})})
+    spec = JobSpec(partition="cpu", nodes=1, tasks_per_node=1, cpus_per_task=1, memory="1G",
+                   time="", runs=[Run("yambo", "yambo", "gw.in", jobs=["gw"], mpi=False)])
+    script = render(spec, profile, "k6-04-gw")
+    assert "_vwf_yambo_ok || exit 1" in script
+    work = tmp_path / "step"
+    work.mkdir()
+    old = work / "r-gw_old"
+    old.write_text("[ERROR] from an earlier run\n")
+    os.utime(old, (1, 1))
+    (work / "job.sh").write_text(script)
+    r = subprocess.run(["bash", "job.sh"], cwd=work, capture_output=True, text=True)
+    assert r.returncode == code, r.stderr
+    if code:
+        assert "Stopped on an error" in r.stderr and "Trying to overwrite variable" in r.stderr
+        assert "from an earlier run" not in r.stderr
+    assert not (work / ".vwf-yambo-start").exists()

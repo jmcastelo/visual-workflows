@@ -476,7 +476,10 @@ a new study, named with `-2` (`-3`…), and **New study…** says so before
 What is read back (`--quantity`): `gw-gap` (the GW gap on the grid),
 `gw-direct` (the lowest direct transition), `bse-lowest`, `bse-bright` (the
 lowest exciton, the lowest bright one), `bse-peak` (the strongest absorption
-peak); by default `bse-bright` for a BSE study, `gw-gap` for a GW one. Each
+peak), `bse-first-peak` (the lowest peak at least half as high as the
+highest: where two peaks are about as high, silicon's E₁ and E₂, the
+strongest swaps between them, a jump that is no change); by default
+`bse-bright` for a study of a BSE step, `gw-gap` for a GW one. Each
 value's change from the previous one is shown, and the first value from
 which every result stays within the tolerance of the last one, the best
 estimate: 0.05 eV for gaps and exciton energies, 0.1 eV for a peak's
