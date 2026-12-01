@@ -1022,10 +1022,31 @@ class ProjectView(QWidget):
         else:
             self.studies_dialog.remove()
 
+    def selected_study(self) -> str | None:
+        """The study the selection points at: a study's group, one of its
+        copies, or a step studies were made from (the latest of them)."""
+        from ..core.studies import studies
+        items = self.tree.selectedItems()
+        if self.project is None or not items:
+            return None
+        key = str(items[0].data(0, Qt.UserRole) or "")
+        if key.startswith("study:"):
+            return key.removeprefix("study:")
+        found = studies(self.project)
+        study = next((x for x in found if key in x.steps), None) or \
+            next((x for x in reversed(found) if x.base == key), None)
+        return study.name if study else None
+
     def show_studies(self):
+        """The Studies window, on the study the selection points at."""
+        from ..core.studies import study
         from .study_view import StudiesDialog
         ids = self.selected_steps()
-        self.studies_dialog = StudiesDialog(self.project, ids[0] if ids else None, self._update, self)
+        chosen = self.selected_study()
+        base = study(self.project, chosen).base if chosen else (ids[0] if ids else None)
+        self.studies_dialog = StudiesDialog(self.project, base, self._update, self)
+        if chosen:
+            self.studies_dialog.reload(chosen)
         self.studies_dialog.show()
 
     def show_spectra(self):

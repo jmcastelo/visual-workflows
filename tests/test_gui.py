@@ -1373,6 +1373,33 @@ def test_a_resources_study_in_the_window(window, tmp_path):
     d.close()
 
 
+def test_studies_opens_on_the_selected_study(window, tmp_path):
+    from test_results import chain
+    from visual_workflows.core.studies import add_study
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    add_study(p, "k6-04-gw", "EXXRLvcs", ["5", "10"])
+    add_study(p, "k6-04-gw", "NGsBlkXp", ["2", "4"])
+    bse = add_study(p, "k6-05-bse", "NGsBlkXs", ["1", "2"])
+    pv.open_project(p.path)
+
+    def opened():
+        pv.show_studies()
+        name = pv.studies_dialog.study.currentText()
+        pv.studies_dialog.close()
+        return name
+    group = next(i for i in pv._all_items() if i.data(0, Qt.UserRole) == "study:k6-gw-EXXRLvcs")
+    pv.tree.clearSelection()
+    group.setSelected(True)
+    assert opened() == "k6-gw-EXXRLvcs"                          # its group
+    pv.select_steps([bse.steps[1]])
+    assert opened() == "k6-bse-NGsBlkXs"                         # one of its copies
+    pv.select_steps(["k6-04-gw"])
+    assert opened() == "k6-gw-NGsBlkXp"                          # a step studied: its latest study
+    pv.select_steps(["k6-01-scf"])
+    assert opened() == "k6-gw-EXXRLvcs"                          # none: the first
+
+
 def test_chains_in_the_tree(window, tmp_path):
     from test_chains import chain, project
     from visual_workflows.core.qe_chain import add_qe_chain
