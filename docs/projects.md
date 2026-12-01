@@ -482,7 +482,10 @@ inputs, the same everything else. What is read back is each copy's run
 time, from its job's record (nothing to download), with each value's
 speed-up over the first, its efficiency (the speed-up per core added) and
 from which value the time is within 10 % of the fastest: more cores gain
-little there, and are better left to other jobs.
+little there, and are better left to other jobs. For run times the
+tolerance is that share, in % in the window (`--tolerance 0.2` on the
+command line: 20 %), and the plot shades the times within it of the
+fastest.
 
 ```bash
 vwf project add-study k6-04-gw threads 8 16 24 48

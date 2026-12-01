@@ -1355,6 +1355,17 @@ def test_a_resources_study_in_the_window(window, tmp_path):
     assert d.table.horizontalHeaderItem(3).text() == "Result (s)"
     assert [d.table.item(i, 3).text() for i in range(2)] == ["10 min 00 s", "6 min 00 s"]
     assert "1.67× as fast as 8" in d.verdict.text() and "Fastest: threads = 16" in d.verdict.text()
+    # the tolerance: a share of the fastest time, in %, not eV; the band shades it
+    assert d.tolerance.suffix() == " %" and d.tolerance.value() == 10
+    assert d.plot.band.getRegion() == pytest.approx((360, 396))
+    d.tolerance.setValue(80)
+    assert "within 80 % of the fastest" in d.verdict.text() and "from threads = 8 on" in d.verdict.text()
+    assert d.plot.band.getRegion() == pytest.approx((360, 648))
+    add_study(d.project, "k6-04-gw", "NGsBlkXp", ["2", "4"])     # a convergence study: back in eV
+    d.reload("k6-gw-NGsBlkXp")
+    assert d.tolerance.suffix() == " eV" and d.tolerance.value() == pytest.approx(0.05)
+    d.reload("k6-gw-threads")
+    assert d.tolerance.suffix() == " %" and d.tolerance.value() == 10
     form = NewStudyDialog(pv.project, "k6-04-gw", d)
     assert "threads" in [form.variable.itemText(i) for i in range(form.variable.count())]
     form.variable.setCurrentText("threads")

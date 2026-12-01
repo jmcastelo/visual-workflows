@@ -1756,7 +1756,8 @@ def parser() -> argparse.ArgumentParser:
     ss.add_argument("--quantity", help="what to read back (default: bse-bright for a BSE, gw-gap for a GW)")
     ss.add_argument("--tolerance", type=float, metavar="EV",
                     help="changes this small count as converged (default: 0.05 eV for gaps and "
-                         "excitons, 0.1 eV for peaks)")
+                         "excitons, 0.1 eV for peaks); for run times a share of the fastest "
+                         "(default 0.1: within 10 %%)")
     ss.add_argument("--csv", type=Path, metavar="FILE", help="also write the table to FILE")
     sc = project_command("scissor", cmd_project_scissor,
                          "a BSE step's scissor fitted to a GW's ndb.QP (shift and stretches, on its bands)")

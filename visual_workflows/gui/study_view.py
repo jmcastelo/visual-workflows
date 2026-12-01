@@ -60,8 +60,9 @@ class StudyPlot(pg.PlotWidget):
         self.line.setPen(pg.mkPen(text, width=1.5))
         self.message.setColor(text)
 
-    def set_points(self, points, tolerance: float, x_label: str, y_label: str = "", ticks=()):
-        """`points`: [(x, y, row)]; `ticks`: [(x, label)] for each value."""
+    def set_points(self, points, tolerance: float, x_label: str, y_label: str = "", ticks=(), band=None):
+        """`points`: [(x, y, row)]; `ticks`: [(x, label)] for each value;
+        `band`: the region shaded (default: ± tolerance around the last y)."""
         points = [(x, y, r) for x, y, r in points if not math.isnan(x)]
         self.xy = [(x, y) for x, y, _ in points]
         self.rows = [r for _, _, r in points]
@@ -80,11 +81,13 @@ class StudyPlot(pg.PlotWidget):
         xs, ys = [x for x, _ in self.xy], [y for _, y in self.xy]
         self.line.setData(xs, ys)
         last = ys[-1]
-        self.band.setVisible(tolerance > 0)
-        self.band.setRegion((last - tolerance, last + tolerance))
+        region = band if band is not None else ((last - tolerance, last + tolerance) if tolerance > 0 else None)
+        self.band.setVisible(region is not None)
+        if region is not None:
+            self.band.setRegion(region)
         self._draw_dots()
         tick_xs = [x for x, _ in ticks if not math.isnan(x)] or xs
-        lo, hi = min(ys + ([last - tolerance] if tolerance > 0 else [])), max(ys + ([last + tolerance] if tolerance > 0 else []))
+        lo, hi = min(ys + (list(region) if region else [])), max(ys + (list(region) if region else []))
         pad = (hi - lo) * 0.1 or 0.1
         span = (max(tick_xs) - min(tick_xs)) or 1.0
         self.setRange(xRange=(min(tick_xs) - 0.05 * span, max(tick_xs) + 0.05 * span),
@@ -228,6 +231,7 @@ class StudiesDialog(QDialog):
         self.tolerance = QDoubleSpinBox(suffix=" eV", decimals=3, singleStep=0.01, minimum=0.001,
                                         value=TOLERANCE_EV)
         self.tolerance.valueChanged.connect(lambda _: self.refresh())
+        self._time_mode = False                  # the tolerance a share of the fastest time, in %
         row.addWidget(QLabel("Tolerance"))
         row.addWidget(self.tolerance)
         layout.addLayout(row)
@@ -256,12 +260,28 @@ class StudiesDialog(QDialog):
         self.plot.highlight(rows[0].row() if rows else None)
 
     def quantity_changed(self, *_):
-        """The tolerance set to the quantity's (0.05 eV, 0.1 eV for a peak)."""
+        """The tolerance set to the quantity's (0.05 eV, 0.1 eV for a peak;
+        for run times 10 % of the fastest)."""
         key = self.quantity.currentData()
-        self.tolerance.blockSignals(True)
-        self.tolerance.setValue(tolerance_of(key) if key else TOLERANCE_EV)
-        self.tolerance.blockSignals(False)
+        s = self.current()
+        quantity = key or ("time" if s is not None and s.variable in RESOURCES else None)
+        self._tolerance_mode(quantity == "time", tolerance_of(quantity) if quantity else TOLERANCE_EV)
         self.refresh()
+
+    def _tolerance_mode(self, time: bool, value: float):
+        """The tolerance box in eV, or for run times in % of the fastest."""
+        t = self.tolerance
+        t.blockSignals(True)
+        if time:
+            t.setDecimals(0), t.setRange(1, 100), t.setSingleStep(5), t.setSuffix(" %")
+            t.setValue(100 * value)
+            t.setToolTip("Times within this share of the fastest count as as fast: more cores gain little there")
+        else:
+            t.setDecimals(3), t.setRange(0.001, 99.99), t.setSingleStep(0.01), t.setSuffix(" eV")
+            t.setValue(value)
+            t.setToolTip("Results within this of the last one count as converged")
+        t.blockSignals(False)
+        self._time_mode = time
 
     def reload(self, choose: str | None = None):
         self.study.blockSignals(True)
@@ -351,8 +371,13 @@ class StudiesDialog(QDialog):
             self.verdict.setText("No study yet: New study… makes one from a GW or BSE step.")
             return
         s = next(x for x in studies(self.project) if x.name == name)
+        key = self.quantity.currentData()
+        quantity = key or ("time" if s.variable in RESOURCES else None)
+        if (quantity == "time") != self._time_mode:      # another kind of study: its own tolerance
+            self._tolerance_mode(quantity == "time", tolerance_of(quantity) if quantity else TOLERANCE_EV)
+        tolerance = self.tolerance.value() / 100 if self._time_mode else self.tolerance.value()
         try:
-            sr = study_results(self.project, s, self.quantity.currentData(), self.tolerance.value())
+            sr = study_results(self.project, s, key, tolerance)
         except StudyError as e:
             self.verdict.setText(str(e))
             return
@@ -370,16 +395,19 @@ class StudiesDialog(QDialog):
                 self.table.setItem(r, c, QTableWidgetItem(text))
         x_unit = (s.unit or {"threads": "per MPI task", "tasks": "per node", "layout": "MPI tasks × threads"}.get(
             s.variable, "the last band" if s.variable.lower() in BAND_BLOCKS else ""))
+        times = [p.result for p in sr.points if p.result is not None]
+        band = ((min(times), min(times) * (1 + sr.tolerance)) if sr.quantity == "time" and times else None)
         self.plot.set_points([(p.x, p.result, row) for row, p in enumerate(sr.points) if p.result is not None],
                              sr.tolerance, s.variable + (f" ({x_unit})" if x_unit else ""),
-                             QUANTITIES[sr.quantity][0], [(p.x, p.value) for p in sr.points])
+                             QUANTITIES[sr.quantity][0], [(p.x, p.value) for p in sr.points], band)
         unit = "s" if sr.quantity == "time" else "eV"
         self.table.setHorizontalHeaderLabels(["Value", "Step", "State", f"Result ({unit})", f"Change ({unit})"])
         have = sum(p.result is not None for p in sr.points)
         if sr.quantity == "time":
             text = (" ".join(line.strip() for line in speed_lines(sr)) if have >= 2 else
                     "Not enough run times yet: submit the study's steps, and let them complete.")
-            self.verdict.setText(f"Read back: {QUANTITIES[sr.quantity][0]}, from each job's record. " + text)
+            self.verdict.setText(f"Read back: {QUANTITIES[sr.quantity][0]}, from each job's record; shaded, "
+                                 f"within {100 * sr.tolerance:.0f} % of the fastest. " + text)
             return
         if have < 2:
             text = "Not enough results yet: submit the study's steps, then Get results… for Visual Excitons."

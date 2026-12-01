@@ -67,7 +67,7 @@ def _first_strong_peak(peaks) -> float | None:
 
 # Changes this small count as converged, by quantity (decision 7): energies to
 # 0.05 eV, a peak's position, which its broadening blurs, to 0.1 eV
-TOLERANCES_EV = {"time": 0.0, "gw-gap": 0.05, "gw-direct": 0.05, "bse-lowest": 0.05, "bse-bright": 0.05, "bse-peak": 0.1,
+TOLERANCES_EV = {"time": SPEED_TOLERANCE, "gw-gap": 0.05, "gw-direct": 0.05, "bse-lowest": 0.05, "bse-bright": 0.05, "bse-peak": 0.1,
                  "bse-first-peak": 0.1}
 TOLERANCE_EV = 0.05                  # for a quantity not listed
 
@@ -550,7 +550,8 @@ def study_results(project, s: Study, quantity: str | None = None,
 def speed_lines(sr: StudyResults) -> list[str]:
     """For run times: each value's speed-up over the first and its
     efficiency (the speed-up per core added), the fastest, and from which
-    value more cores gain little (within SPEED_TOLERANCE of the fastest)."""
+    value more cores gain little: within the study's tolerance of the
+    fastest, for run times a share (0.1: 10 %, SPEED_TOLERANCE)."""
     timed = [p for p in sr.points if p.result]
     if len(timed) < 2:
         return []
@@ -569,9 +570,10 @@ def speed_lines(sr: StudyResults) -> list[str]:
         lines.append(f"  Fastest: {sr.study.variable} = {fastest.value} (MPI tasks × threads), "
                      f"{duration(fastest.result)}.")
         return lines
-    enough = next(p for p in timed if p.result <= fastest.result * (1 + SPEED_TOLERANCE))
+    share = sr.tolerance if sr.tolerance > 0 else SPEED_TOLERANCE
+    enough = next(p for p in timed if p.result <= fastest.result * (1 + share))
     lines.append(f"  Fastest: {sr.study.variable} = {fastest.value}, {duration(fastest.result)}; within "
-                 f"{100 * SPEED_TOLERANCE:.0f} % of it from {sr.study.variable} = {enough.value} on: "
+                 f"{100 * share:.0f} % of it from {sr.study.variable} = {enough.value} on: "
                  "more cores gain little there, and are free for other jobs.")
     return lines
 

@@ -257,6 +257,8 @@ def test_a_resources_study(tmp_path, capsys):
     assert "threads = 16: 1.82× as fast as 8, 91 %" in lines[0]
     assert "threads = 48: 2.35× as fast as 8, 39 %" in lines[2]
     assert "Fastest: threads = 48, 8 min 30 s; within 10 % of it from threads = 24 on" in lines[3]
+    wide = speed_lines(study_results(Project.load(p.path), s, tolerance=0.5))   # a share of the fastest
+    assert "within 50 % of it from threads = 16 on" in wide[-1]
     # edited since: new values make another study
     (base.folder / "bse.in").write_text((base.folder / "bse.in").read_text() + "\n# edited\n")
     assert add_study(p, "k6-05-bse", "threads", ["32", "40"]).name == "k6-bse-threads-2"
