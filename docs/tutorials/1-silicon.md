@@ -849,71 +849,64 @@ the trend up to 12 × 12 × 12 (1728 k-points).
 **Reading the results.** **Spectra**, in the Project tab, draws the BSE
 steps' absorption on one plot, each named with its grid and its energies
 (GW or scissor), with a table of the numbers below (`vwf project spectra`
-prints the table; `--csv FILE` writes the curves):
-
-<!-- TO FILL: a screenshot of Spectra with every grid. -->
+prints the table; `--csv FILE` writes the curves).
 
 The spectra are in yambo's units, Im ε, so heights compare between grids
 too, not only positions. Hover over the plot to read every curve at an
-energy. **Results** says more about each step; an earlier run's
-8 × 8 × 8:
+energy, and switch **Scale** to each to its highest point to compare the
+shapes alone. Our four grids (`vwf project spectra`; E₁ and E₂ read as the
+first strong peak and the next, their heights in Im ε):
 
-```text
-BSE at Q = 0, bands 2–7, on DFT energies with a scissor (+0.5277 eV)
-  4608 excitons (one per transition: 3 valence × 3 conduction bands × 512 k-points): 50 bright, 4558 weak or dark (under 5% of the strongest)
-  Lowest exciton: 3.01 eV, bright
-  Binding energy: 0.07 eV, the lowest exciton below the lowest direct transition (3.08 eV)
-  Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
-    3.15 eV (0.80), 3.90 eV (1.00), 4.73 eV (0.10), 4.99 eV (0.14), 5.27 eV (0.13), 5.75 eV (0.22)
-```
+| Grid | k-points | Lowest bright exciton | Binding energy | E₁ | E₂ | Heights of E₁, E₂ |
+|---|---|---|---|---|---|---|
+| 6 × 6 × 6 | 216 | 2.99 eV | 0.092 eV | 3.12 eV | 3.94 eV | 83, 95 |
+| 8 × 8 × 8 | 512 | 3.01 eV | 0.075 eV | 3.16 eV | 3.90 eV | 56, 70 |
+| 10 × 10 × 10 | 1000 | 3.03 eV | 0.059 eV | 3.18 eV | 3.90 eV | 44, 47 |
+| 12 × 12 × 12 | 1728 | 3.04 eV | 0.047 eV | 3.20 eV | 3.98 eV | 38, 48 |
 
-The numbers to compare, for each grid (the table in **Spectra** gives
-them):
+All four use the same scissor, so their lowest direct transition is the
+same, 3.08 eV (Γ is on every unshifted grid): what differs is the grid
+alone. Each quantity converges in its own way:
 
-| Grid | k-points | Lowest bright exciton | Binding energy | E₁ peak | E₂ peak |
-|---|---|---|---|---|---|
-| 6 × 6 × 6, GW (`k6-05-bse`) | 216 | 2.95 eV | 0.11 eV | 3.15 eV | 3.93 eV |
-| 6 × 6 × 6, scissor | 216 | | | | |
-| 8 × 8 × 8, scissor | 512 | 3.01 eV | 0.07 eV | 3.15 eV | 3.90 eV |
-| 10 × 10 × 10, scissor | 1000 | | | | |
-| 12 × 12 × 12, scissor | 1728 | | | | |
+- **The lowest exciton, and its binding.** It moves by less than 0.02 eV
+  from one grid to the next: within the 0.05 eV tolerance from 8 × 8 × 8
+  on. But it moves steadily one way, so the binding is still shrinking:
+  0.092, 0.075, 0.059, 0.047 eV. It falls in proportion to 1/n (n the
+  points along each axis); a straight line through the four heads to about
+  0.004 eV for an endless grid, the size of silicon's real binding (about
+  15 meV). So most of the 0.05 eV left at 12 × 12 × 12 is the grid's
+  doing, as explained above.
+- **The peaks' positions.** E₁ goes 3.12 → 3.16 → 3.18 → 3.20 eV, E₂ stays
+  at 3.90–3.98 eV: from 8 × 8 × 8 on, each grid agrees with the next
+  within the 0.1 eV tolerance.
+- **The heights and the shape**, last. E₁ falls from 83 to 38 as its weight
+  spreads over more transitions. Between E₁ and E₂ a third peak comes and
+  goes with the grid (3.57, none, 3.71, 3.54 eV): a few transitions
+  standing alone, too few in that range yet. On 12 × 12 × 12 the heights,
+  38 and 48, are already close to experiment's, about 35 and 47 (D. E.
+  Aspnes and A. A. Studna, Phys. Rev. B 27, 985 (1983)).
 
-<!-- TO FILL: the other grids. -->
+**The decision.** Keep 12 × 12 × 12: the first grid where both the
+positions and the heights have settled, at 27 minutes a BSE. State with
+the results what is left: peak positions converged within 0.1 eV, a
+binding of about 0.05 eV still shrinking (towards a few meV), and a shape
+between E₁ and E₂ that would need many more k-points, or shifted grids,
+to be smooth.
 
-What to look at:
-
-- **The lowest direct transition** is the same on every grid, 3.08 eV:
-  Γ is on every unshifted grid, and the scissor is the same. So any change
-  in the lowest exciton is a change in its **binding**. From 6 × 6 × 6 to
-  8 × 8 × 8 it falls from 0.11 to 0.07 eV, towards the small binding of
-  experiment: not converged yet. It is converged when two grids in a row
-  agree within 0.05 eV.
-- **The E₁ and E₂ peaks**, the two strongest in the 3–4.5 eV range: where
-  they are, and how high. The 3.54 eV peak of 6 × 6 × 6 has gone on
-  8 × 8 × 8: it was a few transitions standing alone. Peak positions are
-  converged when two grids in a row agree within 0.1 eV, and their heights
-  stop changing much.
-- **The whole spectrum**, in **Spectra**. As the grid is refined, the
-  spectrum loses its spikes, and its shape approaches experiment's: a
-  shoulder rising to E₁ near 3.4 eV, and the strongest peak, E₂, near
-  4.25 eV. Already from 6 × 6 × 6 to 8 × 8 × 8, both peaks lose height
-  (E₁ from about 90 to 55) as their weight spreads over more transitions.
-  **Scale › each to its highest point** compares the shapes alone. To see
-  one exciton (its electron and hole in the Brillouin zone), select its
-  step and **Visual Excitons**.
-
-The grid to keep is the first one that agrees with the next within the
-tolerances. If even 12 × 12 × 12 is not there, the remaining error is
-worth stating with the results: the trend between grids says how large it
-is.
+<!-- TO FILL: a screenshot of Spectra with every grid. -->
 
 **The final BSE.** It is the converged grid's BSE, with everything else
-converged too: select that chain's BSE step, **Edit…**, **Edit input…**;
-**Scissor from a GW…** with the converged GW's
-`k6-04-gw/outputs/gw/ndb.QP` (`vwf project scissor STEP k6-04-gw` on the
-command line), and the BSE's own values found on `k6-05-bse` (`BSENGexx`,
-`NGsBlkXs`, `BSEBands`, [below](#the-bses-other-settings)); then submit
-it again.
+converged too: select `k12-04-bse`, **Edit…**, **Edit input…**; **Scissor
+from a GW…** with the converged GW's `k6-04-gw/outputs/gw/ndb.QP` (`vwf
+project scissor k12-04-bse k6-04-gw` on the command line), and the BSE's
+own values found on `k6-05-bse` (`BSENGexx`, `NGsBlkXs`, `BSEBands`,
+[below](#the-bses-other-settings)); then **Submit again** (it starts
+afresh: its input changed) and **Get results**. The converged GW's lowest
+direct transition is 3.19 eV, 0.11 eV above the first GW's, so everything
+should move up by about that: the lowest exciton near 3.15 eV, E₁ near
+3.31 eV and E₂ near 4.09 eV.
+
+<!-- TO FILL: the final BSE. -->
 
 #### The BSE's other settings
 

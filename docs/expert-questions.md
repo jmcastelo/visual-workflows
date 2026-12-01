@@ -132,6 +132,12 @@ which converges faster.
   - the explanation of the binding on a coarse grid (0.11 eV on 6×6×6,
     0.07 eV on 8×8×8, about 15 meV in experiment): a poorly sampled
     attraction. Right, and is it the whole story?
+  - the tutorial's run (scissor BSE, bands 2–7, unshifted grids): binding
+    0.092, 0.075, 0.059, 0.047 eV on 6, 8, 10, 12 points per axis. A line
+    in 1/n through them heads to 0.004 eV. Is a linear extrapolation in
+    1/n fair for this, and is 12×12×12 a reasonable stopping point for a
+    tutorial (E₁ and E₂ at 3.20 and 3.98 eV, heights 38 and 48 in Im ε,
+    with a spurious peak between them that moves with the grid)?
   - a study's verdict: the first value from which every result is within
     the tolerance of the last one. Is the last value a fair reference, or
     should a study fit the trend (an extrapolation in 1/N for the bands)?
