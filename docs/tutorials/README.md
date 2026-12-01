@@ -30,9 +30,25 @@ Do them in order: each one builds on the one before it.
 The physics explanations are written for newcomers to QE and Yambo, and are
 being reviewed by experts. Each block ends with where to read more.
 
-## On Lynx: yambo on one MPI task
+## On Lynx: yambo on one MPI task, 24 threads
 
 On Lynx, yambo on several MPI tasks spends minutes waiting on file locks
 of the NFS home ([Troubleshooting](../troubleshooting.md#yambo-on-several-mpi-tasks-is-slow-on-lynx)).
-The tutorials therefore give their GW and BSE steps 1 MPI task with 16
-OpenMP threads. On a cluster with a parallel filesystem, MPI tasks are fine.
+The tutorials therefore give their GW and BSE steps 1 MPI task with OpenMP
+threads. On a cluster with a parallel filesystem, MPI tasks are fine.
+
+How many threads: a resources study of silicon's converged GW (`vwf project
+add-study k6-04-gw threads 8 16 24 48`) ran in 11 min 45 s, 7 min 48 s,
+4 min 18 s and 3 min 45 s. **24 threads**, one of a magma node's two
+sockets, is the sweet spot: 48 is only 13 % faster for twice the cores,
+which are better left to other jobs. The tutorials were run on 16; 24 is
+what to choose now. (The copies ran on two nodes, two at a time: a cleaner
+measurement would pin them to one node and run them one by one.)
+
+For a BSE on a dense grid made only to check the k-grid, the **fast
+solver** (Haydock's spectrum and SLEPc's lowest excitons) took 4 minutes
+where the full diagonalisation took 28, with the same results
+([Projects](../projects.md#the-bses-solver-full-or-fast)).
+
+<!-- TO FILL: whether MPI pays with the databases on a node's own disk
+(the node scratch test on compute03). -->

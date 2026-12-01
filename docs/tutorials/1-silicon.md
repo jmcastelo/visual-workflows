@@ -249,7 +249,8 @@ conduction 5–7 (the 3 lowest).
 
 **5. Resources.** Partition `magma`, 1 node, 8 MPI tasks per node, memory
 16G, time 1:00:00. For the GW and BSE steps: 1 MPI task per node, 16
-threads per task (see [On Lynx](README.md#on-lynx-yambo-on-one-mpi-task)).
+threads per task, as in our run; 24 is faster on Lynx (the GW in 4 minutes
+instead of 7½: [On Lynx](README.md#on-lynx-yambo-on-one-mpi-task-24-threads)).
 
 Below the sections, the chain's **tag** and **name**: leave them empty, and
 the chain takes the tag `k6` (from its 6 × 6 × 6 grid) and the name `6×6×6
@@ -341,7 +342,11 @@ its two edges joined. Hover a level to read its band and energy.
 Then select `k6-06-bands` and **Bands** again: the **Band structure** tab
 shows the bands along the path Γ X W K Γ L U W L K|U X.
 
-<!-- TO FILL: a plot of the band structure. -->
+![Silicon's DFT band structure along Γ X W K Γ L U W L K|U X, with the density of states](images/si-bands.png)
+
+*The **Band structure** tab of **Bands** for `k6-06-bands`: valence bands
+blue, conduction bands red, the gap shaded, its edges joined (0.57 eV, from
+Γ to 83 % of ΓX), the density of states beside it.*
 
 In our run, the DFT gap on the grid is **0.71 eV**, indirect, from Γ to X,
 and the lowest direct gap 2.56 eV at Γ. Along the path the gap is lower,
@@ -401,7 +406,8 @@ BSE at Q = 0, bands 2–7, on the GW's energies
     3.15 eV (1.00), 3.54 eV (0.27), 3.93 eV (1.00), 4.98 eV (0.13), 6.54 eV (0.08), 6.84 eV (0.10)
 ```
 
-<!-- TO FILL: a plot of the absorption against experiment's. -->
+This first spectrum is far from converged; [part 8](#8-against-experiment)
+sets the converged one against experiment.
 
 **How to read it.**
 
@@ -898,7 +904,12 @@ binding of about 0.05 eV still shrinking (towards a few meV), and a shape
 between E₁ and E₂ that would need many more k-points, or shifted grids,
 to be smooth.
 
-<!-- TO FILL: a screenshot of Spectra with every grid. -->
+![The absorption on four k-grids, in Spectra](images/si-kgrids.png)
+
+***Spectra** with the four chains' BSEs ticked. The 12 × 12 × 12 curve is
+the final run, on the scissor refitted to the converged GW: it lies about
+0.11 eV to the right of where the comparison above read it (the first run,
+on the first GW's scissor, was replaced by it).*
 
 **The final BSE.** It is the converged grid's BSE, with everything else
 converged too: select `k12-04-bse`, **Edit…**, **Edit input…**; **Scissor
@@ -941,10 +952,14 @@ show a jump of 0.8 eV: E₁ and E₂ are about as high, and the strongest
 swaps between them. The first strong peak (`bse-first-peak`) follows E₁.
 
 More bands (`BSEBands`) matter for the higher peaks, E₂ and above, more
-than for the lowest exciton.
+than for the lowest exciton, so read them with the first strong peak and
+in **Spectra** too, not only with the lowest exciton.
 
-<!-- TO FILL: the BSEBands study (2:7 against 1:8), submitted again after
-the converged GW (its copies start afresh: the GW under them ran again). -->
+Our BSEBands study, on the converged GW: from 2–7 to 1–8 (16 transitions
+per k-point instead of 9), the lowest bright exciton stays at 3.080 eV,
+E₁ moves by 5 meV (3.217 to 3.212 eV) and E₂ by less than 0.01 eV; the
+heights change by 2–3 %, and nothing up to 7 eV moves by more than
+0.04 eV. Bands 2–7 are enough for silicon's spectrum below 7 eV.
 
 ## 7. The excitons' dispersion
 
@@ -986,6 +1001,12 @@ at Q = 0. Visual Excitons shows the dispersion.
 | Lowest exciton (Q = 0) | | | 3.14 eV, bound by 0.06 eV | bound by about 15 meV |
 | E₁, E₂ peaks | | | 3.30, 4.08 eV | 3.4, 4.25 eV |
 | E₁, E₂ heights (Im ε) | | | 38, 49 | about 35, 47 |
+
+![The converged absorption against the measured E₁ and E₂](images/si-absorption.png)
+
+*The final BSE's absorption (12 × 12 × 12, on the converged GW's scissor),
+with the measured E₁ and E₂: their positions, and their heights read from
+Aspnes and Studna's ellipsometry, approximately.*
 
 *(Experiment: the gaps at low temperature; the peaks and heights from
 ellipsometry at room temperature, D. E. Aspnes and A. A. Studna, Phys.

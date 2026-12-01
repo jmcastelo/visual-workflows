@@ -141,3 +141,29 @@ which converges faster.
   - a study's verdict: the first value from which every result is within
     the tolerance of the last one. Is the last value a fair reference, or
     should a study fit the trend (an extrapolation in 1/N for the bands)?
+- [ ] The silicon tutorial's results ([part 8](tutorials/1-silicon.md#8-against-experiment)):
+  - converged GW (EXXRLvcs 10 Ry, NGsBlkXp 10 Ry, BndsRnXp and GbndRnge
+    100, 6×6×6, plasmon pole on PBE): gap on the grid 1.26 eV (Γ → X),
+    about 1.12 eV at the true minimum against 1.17 measured; direct gap at
+    Γ 3.19 eV against 3.4. Is the 0.2 eV at Γ the known shortfall of
+    G₀W₀@PBE for silicon, or a sign of something left unconverged?
+  - the final BSE (12×12×12, scissor fitted to that GW, bands 2–7): E₁
+    and E₂ at 3.30 and 4.08 eV, heights 38 and 49 in Im ε, against about
+    3.4 and 4.25 eV and 35 and 47 measured. Fair to say most of the peaks'
+    shift is the GW's direct gap carried over?
+  - the studies found each GW setting converged on its own while their
+    errors added up to about 0.08 eV; the tutorial then keeps generous
+    values (each within about 0.01 eV). Is that the advice you would give,
+    or would you converge two settings together (NGsBlkXp with BndsRnXp)?
+- [ ] Speed, from the tutorial's runs on Lynx (2026-12-01):
+  - yambo on 1 MPI task with 8, 16, 24, 48 threads (the converged GW):
+    11:45, 7:48, 4:18, 3:45 min; 24 threads (a socket) recommended. Does
+    that match your experience with yambo's OpenMP?
+  - the fast BSE solver (`BSSmod = "hs"`, `BSSNEig = 50`, `BEnSteps =
+    1001`, Haydock's default threshold) on 12×12×12: 4 min against 28 for
+    the full diagonalisation, the same lowest exciton and peaks within
+    0.02 eV. Are these settings sound defaults for k-grid checks, and is
+    50 excitons a reasonable default for other materials (layers with
+    dark excitons below the first bright one)?
+  - MPI on Lynx with yambo's databases on a node's own disk: to be tested
+    (a layout study, 1x24 against 4x6 and 24x1).
