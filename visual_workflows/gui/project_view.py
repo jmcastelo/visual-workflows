@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
@@ -1470,9 +1471,22 @@ class ProjectView(QWidget):
         done = 0
         for step, remote, items in plans:
             for item in items:
+                got, shown = 0, 0.0
+
+                def progress(n, step=step, item=item):
+                    # within a file too: a big one (a BSE's eigenvectors, hundreds of MB)
+                    # would otherwise leave the line unchanged for minutes
+                    nonlocal got, shown
+                    got += n
+                    now = time.monotonic()
+                    if now - shown >= 0.5:
+                        shown = now
+                        self.status.setText(
+                            f"{step.id}: {item.file.path} ({human(item.offset + got)} of "
+                            f"{human(item.file.size)}) · {human(done + got)} of {human(total)}")
                 self.status.setText(f"{step.id}: {item.file.path} ({human(item.file.size)}) · "
                                     f"{human(done)} of {human(total)}")
-                await fetch(runner.transport, remote, item)
+                await fetch(runner.transport, remote, item, progress)
                 done += item.file.size - item.offset
         self.status.setText(f"Downloaded {human(done)}.")
 

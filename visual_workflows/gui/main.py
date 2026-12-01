@@ -10,6 +10,14 @@ from PySide6.QtWidgets import QApplication
 from ..identity import APP_NAME, ORG_NAME, SETTINGS_NAME
 
 
+def _warm_imports():
+    import importlib
+    try:
+        importlib.import_module("yambopy.bz.brillouin")
+    except Exception:                       # noqa: BLE001 - imported when needed, then
+        pass
+
+
 def main() -> int:
     import qasync
 
@@ -28,12 +36,20 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     window = MainWindow()
     window.show()
+    # YamboPy takes seconds to import, the first time a window names k-points
+    # (Results, Bands): imported meanwhile, off the window's thread
+    import threading
+    threading.Thread(target=_warm_imports, name="imports", daemon=True).start()
+    from .freezes import start_from_environment
+    recorder = start_from_environment()          # VWF_FREEZES=FILE: where the window froze
     closed = asyncio.Event()
     window.closed.connect(closed.set)
     app.aboutToQuit.connect(closed.set)      # other ways out (the desktop session ending)
     with loop:
         loop.run_until_complete(closed.wait())
         loop.run_until_complete(window.close_sessions())
+    if recorder is not None:
+        recorder.stop()
     return 0
 
 

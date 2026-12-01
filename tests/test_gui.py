@@ -198,6 +198,38 @@ def test_files_view(window, loop, local_cluster, tmp_path):
     assert (tmp_path / "down" / "run.log").exists()
 
 
+def test_get_results_shows_progress_within_a_big_file(window, loop, local_cluster, tmp_path, monkeypatch):
+    """A file of hundreds of MB (a BSE's eigenvectors) left the status line
+    unchanged until it ended: the window looked frozen."""
+    from itertools import count
+
+    from visual_workflows.gui import project_view
+    from visual_workflows.gui.project_view import NewProjectDialog
+    home, slurm = local_cluster
+    (tmp_path / "bse.sh").write_text("#!/bin/bash\nhead -c 3000000 /dev/zero > big.bin\n")
+    pv = window.project
+    d = NewProjectDialog(pv, pv.profiles(), "Lynx", str(tmp_path))
+    d.name.setText("Si")
+    run(loop, pv.new_project(d))
+    pv.project.add_step("bse", tmp_path / "bse.sh")
+    ticks = count()
+    monkeypatch.setattr(project_view.time, "monotonic", lambda: float(next(ticks)))
+    texts = []
+    show = pv.status.setText
+    monkeypatch.setattr(pv.status, "setText", lambda t: (texts.append(t), show(t)))
+
+    async def scenario():
+        await pv.submit()
+        await slurm.wait(pv.project.step("bse").latest.id)
+        await pv.refresh()
+        pv.get_mode = "default"
+        await pv.get_results(ask_first=False)
+    run(loop, asyncio.wait_for(scenario(), 20))
+    within = [t for t in texts if "big.bin (" in t and " of 2.9 MB)" in t]
+    assert len(within) >= 2 and within[0] != within[-1]          # it moved during the file
+    assert (pv.project.step("bse").folder / "outputs" / "big.bin").stat().st_size == 3_000_000
+
+
 def test_project_view(window, loop, local_cluster, tmp_path):
     home, slurm = local_cluster
     (tmp_path / "scf.sh").write_text("#!/bin/bash\nmkdir -p SAVE\necho db > SAVE/ns.db1\n"
