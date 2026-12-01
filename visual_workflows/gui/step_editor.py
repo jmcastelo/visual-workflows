@@ -11,7 +11,7 @@ from PySide6.QtGui import QBrush, QColor, QFontDatabase
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit,
-                               QPushButton, QScrollArea, QSpinBox, QSplitter, QTableWidget,
+                               QPushButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from ..core import jobspec
@@ -54,6 +54,25 @@ def partition_limits(p: Partition, spec: JobSpec | None = None) -> str:
     return text
 
 
+TAB_RUNS, TAB_RESOURCES, TAB_STEP, TAB_BEFORE = range(4)
+# The fields the checks name (core/problems.Problem.field), by tab
+RESOURCE_FIELDS = {"partition", "qos", "nodes", "nodelist", "tasks_per_node", "cpus_per_task", "memory",
+                   "time", "account"}
+
+
+def tab_of(field: str) -> int | None:
+    """The tab holding a field a check names (None: the job as a whole)."""
+    if field.startswith("runs"):
+        return TAB_RUNS
+    if field in RESOURCE_FIELDS:
+        return TAB_RESOURCES
+    if field in ("links", "before", "after_lines"):
+        return TAB_BEFORE
+    if field in ("name", "after", "inputs"):
+        return TAB_STEP
+    return None
+
+
 class StepEditor(QDialog):
     """A new step (`step` None) or a step with a job description to change."""
 
@@ -69,11 +88,9 @@ class StepEditor(QDialog):
         outer = QVBoxLayout(self)
         split = QSplitter(Qt.Horizontal)
         outer.addWidget(split)
-        form_widget = QWidget()
-        form = QVBoxLayout(form_widget)
-        scroll = QScrollArea(widgetResizable=True)
-        scroll.setWidget(form_widget)
-        split.addWidget(scroll)
+        # one tab per group: each whole, no scrolling; a tab with a problem is marked
+        self.left_tabs = QTabWidget()
+        split.addWidget(self.left_tabs)
 
         # The step
         general = QGroupBox("Step")
@@ -110,7 +127,7 @@ class StepEditor(QDialog):
         g.addRow("Runs after", self.after)
         g.addRow("Inputs", self.inputs)
         g.addRow("", buttons)
-        form.addWidget(general)
+        general.setTitle("")
 
         # Resources
         resources = QGroupBox("Resources")
@@ -186,8 +203,8 @@ class StepEditor(QDialog):
         self.refresher = None            # set by the Project tab when connected: (step, input) -> Refresh
         row.addWidget(self.edit_input)
         rl.addLayout(row)
-        form.addWidget(runs)
-        form.addWidget(resources)
+        runs.setTitle("")
+        resources.setTitle("")
 
         # Links and lines
         extra = QGroupBox("Before the runs")
@@ -216,8 +233,21 @@ class StepEditor(QDialog):
         e.addRow("", link_row)
         e.addRow("Lines before", self.before)
         e.addRow("Lines after", self.after_lines)
-        form.addWidget(extra)
-        form.addStretch()
+        extra.setTitle("")
+        for widget, title in ((runs, "Runs"), (resources, "Resources"), (general, "Step"),
+                              (extra, "Before the runs")):
+            page = QWidget()
+            pl = QVBoxLayout(page)
+            widget.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)   # its own height, at the top
+            pl.addWidget(widget)
+            pl.addStretch()
+            scroll = QScrollArea(widgetResizable=True)        # a narrow window still reaches it all
+            scroll.setFrameShape(QScrollArea.NoFrame)
+            scroll.setWidget(page)
+            self.left_tabs.addTab(scroll, title)
+        self.tab_titles = [self.left_tabs.tabText(i) for i in range(self.left_tabs.count())]
+        # a new step starts with its name and inputs; a step edited, with its resources
+        self.left_tabs.setCurrentIndex(TAB_STEP if step is None else TAB_RESOURCES)
 
         # The checks, and the job script as it will be written (a tab of its
         # own: what one changes is the form; the GUI redesign, stage 3)
@@ -323,6 +353,14 @@ class StepEditor(QDialog):
         mpi.toggled.connect(self.schedule)
         self._fit_runs()
         self.schedule()
+
+    def _mark_tabs(self, problems):
+        """Each tab's title marked with its errors (✗) or warnings (⚠)."""
+        for i, title in enumerate(self.tab_titles):
+            mine = [p for p in problems if tab_of(p.field) == i]
+            mark = " ✗" if any(p.error for p in mine) else " ⚠" if mine else ""
+            self.left_tabs.setTabText(i, title + mark)
+            self.left_tabs.setTabToolTip(i, "\n".join(str(p) for p in mine))
 
     def _fit_runs(self):
         """The runs table as tall as its runs and one more row: a step has one
@@ -548,6 +586,7 @@ class StepEditor(QDialog):
                                                  espresso_pseudo(folder, self.profile.pseudos)))
         inputs = {Path(p).name: Path(p) for p in self.new_inputs() if Path(p).is_file()}
         problems = jobspec.check(spec, self.profile, folder, None, inputs)
+        self._mark_tabs(problems)
         self.problems.clear()
         for p in sorted(problems, key=lambda p: not p.error):
             item = QListWidgetItem(("Error: " if p.error else "Warning: ") + p.message)

@@ -405,8 +405,15 @@ def test_step_editor(window, loop, tmp_path, monkeypatch):
     problems = [e.problems.item(i).text() for i in range(e.problems.count())]
     assert any("more than any magma node has" in p for p in problems) and e.errors == 1
     assert "This job: 48 of the 48 cores" in e.limits.text()
+    # one tab per group: a new step opens on Step, and the tab with the error is marked
+    from visual_workflows.gui.step_editor import TAB_RESOURCES, TAB_RUNS, TAB_STEP
+    assert e.left_tabs.currentIndex() == TAB_STEP
+    assert e.left_tabs.tabText(TAB_RESOURCES) == "Resources ✗" and "more than any magma node" in \
+        e.left_tabs.tabToolTip(TAB_RESOURCES)
+    assert "✗" not in e.left_tabs.tabText(TAB_RUNS)                    # its warnings only
     e.memory.setText("100G")
     e.update_preview()
+    assert e.left_tabs.tabText(TAB_RESOURCES) == "Resources"
     assert e.errors == 0 and "#SBATCH --cpus-per-task=2" in e.preview.toPlainText()
     assert "srun pw.x -nk 4 -inp pw.scf.in" in e.preview.toPlainText()
     assert 'ESPRESSO_PSEUDO="$SLURM_SUBMIT_DIR/../pseudos"' in e.preview.toPlainText()
@@ -446,6 +453,7 @@ def test_step_editor(window, loop, tmp_path, monkeypatch):
     pv.select_steps(["scf"])
     assert pv.edit_button.isVisibleTo(pv)
     e = StepEditor(pv, pv.project, profile, step)
+    assert e.left_tabs.currentIndex() == TAB_RESOURCES                # a step edited: its resources
     assert not e.name.isEnabled() and e.memory.text() == "100G" and e.tasks.value() == 48
     assert [e.inputs.item(i).text() for i in range(e.inputs.count())] == ["pw.scf.in"]
     e.tasks.setValue(24)

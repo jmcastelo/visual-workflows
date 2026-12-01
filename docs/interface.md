@@ -142,7 +142,10 @@ input is asked about: **Start afresh** or **Keep them**), **Cancel job** while i
 The windows the actions open:
 
 - **Add ▸ Step…:** a step with a job description, its job script written for
-  you. The step's name, the steps it runs after and its inputs; its **runs**
+  you, in a window with a tab per group (**Runs**, **Resources**, **Step**,
+  **Before the runs**; a tab with a problem marked ✗ or ⚠, its problems as
+  its tooltip), the checks and the job script beside them. A new step opens
+  on **Step**; **Edit…** on a step, on **Resources**. The step's name, the steps it runs after and its inputs; its **runs**
   in order (the program and executable, from the cluster profile; the input;
   arguments such as `-nk 4`; Yambo's `-J` jobs; with or without MPI); its
   **resources** (partition, nodes, MPI tasks per node, threads per task,
