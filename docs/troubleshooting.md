@@ -147,14 +147,24 @@ are reused. On Lynx, a BSE at every Q stopped by its time limit left
 
 ### Yambo: "Trying to overwrite variable … with wrong dimensions"
 
-A yambo step run again after a change to its input (a cutoff, bands) finds
-the databases its earlier run left in its `-J` folder, and reuses those that
-still fit. One whose size changed, such as the screening `ndb.pp` after
-`NGsBlkXp` was raised, cannot be overwritten. Delete it on the cluster with
-its fragments (`vwf run Lynx 'rm -v <remote step folder>/gw/ndb.pp*'`, `-v` listing what it removes) and
-submit the step again. `vwf project diagnose` names the database. A run
-again in the same folder writes its logs and report with `_01`, `_02` added;
-`diagnose` and `log --run` read the newest.
+A yambo step run again in a folder holding an earlier run's databases (its
+`-J` folder) stops when one of them has other sizes than this run's: the
+screening `ndb.pp` after `NGsBlkXp` was raised, a BSE kernel's header after
+the GW under it ran again (`Writing File ./bse//ndb.BS_head_Q1 … NetCDF: HDF
+error`). Since 2026-12-01 such a step starts afresh by itself: when its
+input changed since its last job, or a step it runs after has run again,
+**Submit** deletes its own databases folders on the cluster first (`gw/`,
+`bse/`; never another step's) and says so. A step that failed with the
+input it still has is asked about: **Start afresh**, or **Keep them** for a
+restart; on the command line, `vwf project submit --fresh STEP`.
+`vwf project diagnose` names the database. A run again in the same folder
+writes its logs and report with `_01`, `_02` added; `diagnose` and `log
+--run` read the newest.
+
+yambo ends with exit code 0 even when it stops on an error: the job
+scripts read each run's report and logs for `[ERROR]` and fail the job, so
+it shows as failed, not completed (scripts written before 2026-12-01 do
+not: such a job looked completed with nothing computed).
 
 ### Yambo on several MPI tasks is slow on Lynx
 

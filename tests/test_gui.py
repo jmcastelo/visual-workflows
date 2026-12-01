@@ -1233,6 +1233,57 @@ def test_submit_says_again_only_for_steps_that_ran(window, tmp_path):
     assert pv.submit_button.text() == "Submit"
 
 
+def test_submitting_a_failed_yambo_step_again_asks_whether_afresh(window, loop, tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from test_results import chain
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.gui import project_view
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    gw = p.step("k6-04-gw")
+    gw.jobs.append(JobRecord("1001", datetime.now(timezone.utc), JobState.FAILED, final=True))
+    gw.save()
+    pv.open_project(p.path)
+    asked = []
+
+    class Runner:
+        warnings, cleared = {}, {}
+
+        async def stale_databases(self, step):
+            return []                                        # the same input as the failed job
+
+        async def submit(self, steps, check=True, fresh=()):
+            asked.append(set(fresh))
+            self.cleared = {sid: ["gw"] for sid in fresh}
+            return [(s, "1002") for s in steps]
+
+    async def runner():
+        return Runner()
+    monkeypatch.setattr(pv, "runner", runner)
+    for answer, expected in (("Start afresh", {"k6-04-gw"}), ("Keep them", set()), ("Cancel", None)):
+        async def click(box, answer=answer):
+            assert "ended failed" in box.text() and "(gw/)" in box.text()
+            next(b for b in box.buttons() if b.text().replace("&", "") == answer).click()
+        monkeypatch.setattr(project_view, "ask", click)
+        pv.select_steps(["k6-04-gw"])
+        before = len(asked)
+        run(loop, pv.submit())
+        if expected is None:
+            assert len(asked) == before                       # nothing submitted
+        else:
+            assert asked[-1] == expected
+    assert "Started afresh" not in pv.status.text()          # the last (kept) submission's
+    # a step that completed, or a pw.x step, is not asked about
+    async def never(box):
+        raise AssertionError("asked")
+    monkeypatch.setattr(project_view, "ask", never)
+    pv.select_steps(["k6-01-scf"])
+    run(loop, pv.submit())
+    assert asked[-1] == set()
+
+
 def test_chains_in_the_tree(window, tmp_path):
     from test_chains import chain, project
     from visual_workflows.core.qe_chain import add_qe_chain

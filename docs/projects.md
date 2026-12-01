@@ -223,6 +223,15 @@ script with the status lines) and submits it.
 - A step whose earlier step **never ran** or **failed** is refused, with a
   message: run that step (again) first.
 - A step already queued or running is refused.
+- **A yambo step submitted again starts afresh when what it ran from has
+  changed**: its input since its last job, or a step it runs after has run
+  again (a GW under a BSE). Its own databases folders on the cluster
+  (`gw/`, `bse/`) are deleted first, and the status line (or `submit`'s
+  output) says which: yambo would stop rather than rewrite a database of
+  other sizes. A step whose last job ended badly with the input it still
+  has is asked about: **Start afresh**, or **Keep them** for yambo to
+  continue where it stopped (after a time limit); `vwf project submit
+  --fresh STEP` starts afresh whatever changed.
 
 **Checks before submitting.** Steps with a job description are checked
 before anything is uploaded, and nothing is submitted if one has an error:

@@ -296,3 +296,55 @@ def test_a_project_knows_when_its_files_changed(tmp_path, inputs):
     other.step("scf").save()
     os.utime(step_file, ns=(before + 10**9, before + 10**9))   # surely another time
     assert mine.stale() and not Project.load(p.path).stale()
+
+
+async def test_a_yambo_step_with_another_input_starts_afresh(tmp_path, cluster):
+    """yambo stops rather than rewrite a database of other sizes (a larger
+    screening matrix): a step whose input changed since its last job gets
+    its own databases folders deleted on the cluster first."""
+    from visual_workflows.core.jobspec import JobSpec, Run
+    from visual_workflows.core.profile import Partition, Program
+    from visual_workflows.core.runner import own_job_folders
+    profile, t, home = cluster
+    fake = tmp_path / "fake-yambo"
+    fake.write_text("#!/bin/bash\nmkdir -p gw\ncat gw.in > gw/ndb.pp\necho ok > r-gw_ppa\n")
+    fake.chmod(0o755)
+    profile.partitions = {"cpu": Partition("", cores_per_node=4)}
+    profile.programs = {"yambo": Program([], executables={"yambo": str(fake)})}
+    (tmp_path / "gw.in").write_text("NGsBlkXp = 3 Ry\n")
+    p = Project.create(tmp_path / "proj", cluster="Local")
+    step = p.add_job_step("gw", JobSpec("cpu", 1, 1, 1, "1G", "", runs=[
+        Run("yambo", "yambo", "gw.in", jobs=["gw", "../k6-03-p2y/other"], mpi=False)]), [tmp_path / "gw.in"],
+        profile=profile)
+    assert own_job_folders(step.job.runs[0]) == ["gw"]          # never another step's
+    slurm = LocalSlurm(home, forget=True)
+    runner = Runner(p, profile, t, slurm)
+
+    async def run(**kw):
+        [(_, job_id)] = await runner.submit([step], check=False, **kw)
+        await slurm.wait(job_id)
+        await runner.refresh()
+        return step.latest.state
+
+    remote = home / "visual-workflows" / "proj" / step.id
+    assert await run() is JobState.COMPLETED and runner.cleared == {}
+    (remote / "gw" / "marker").write_text("from the first job")
+    assert await run() is JobState.COMPLETED and runner.cleared == {}       # the same input: kept
+    assert (remote / "gw" / "marker").exists()
+    (step.folder / "gw.in").write_text("NGsBlkXp = 8 Ry\n")                  # another input
+    assert await runner.stale_databases(step) == ["gw"]
+    assert await run() is JobState.COMPLETED and runner.cleared == {step.id: ["gw"]}
+    assert not (remote / "gw" / "marker").exists() and "8 Ry" in (remote / "gw" / "ndb.pp").read_text()
+    (remote / "gw" / "marker").write_text("again")
+    assert await run(fresh={step.id}) is JobState.COMPLETED and runner.cleared == {step.id: ["gw"]}
+    assert not (remote / "gw" / "marker").exists()
+    # a step it runs after has run again since: afresh too, its own input the same
+    from datetime import timedelta
+    from visual_workflows.core.project import JobRecord
+    (tmp_path / "x.sh").write_text("#!/bin/bash\ntrue\n")
+    p2y = p.add_step("p2y", tmp_path / "x.sh")
+    step.after = [p2y.id]
+    p2y.jobs.append(JobRecord("1", step.latest.submitted - timedelta(hours=1), JobState.COMPLETED, final=True))
+    assert await runner.stale_databases(step) == []                        # ran before: kept
+    p2y.jobs.append(JobRecord("2", step.latest.submitted + timedelta(hours=1), JobState.COMPLETED, final=True))
+    assert await runner.stale_databases(step) == ["gw"]

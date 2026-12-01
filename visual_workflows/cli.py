@@ -728,9 +728,12 @@ async def cmd_project_submit(args):
     project, runner, transport = await _project_runner(args)
     try:
         steps = [project.step(k) for k in args.steps] if args.steps else None
+        fresh = {s.id for s in steps} if args.fresh and steps else set()
+        if args.fresh and not steps:
+            raise UserError("--fresh goes with the steps to start afresh (vwf project submit --fresh STEP…)")
         try:
             try:
-                submitted = await runner.submit(steps, check=not args.no_check)
+                submitted = await runner.submit(steps, check=not args.no_check, fresh=fresh)
             except ScriptEdited as e:
                 if not (args.keep_edits or args.rewrite):
                     raise UserError(f"{e} Submit again with --keep-edits or --rewrite.") from None
@@ -739,7 +742,7 @@ async def cmd_project_submit(args):
                         step.keep_script()
                     else:
                         step.write_script(runner.profile)
-                submitted = await runner.submit(steps, check=not args.no_check)
+                submitted = await runner.submit(steps, check=not args.no_check, fresh=fresh)
         except SubmitRefused as e:
             raise UserError(f"{e}\nFix these, or submit anyway with --no-check.") from None
         root = await runner.remote_root()
@@ -748,6 +751,9 @@ async def cmd_project_submit(args):
     for step_id, messages in runner.warnings.items():
         for message in messages:
             print(f"Warning: {step_id}: {message}", file=sys.stderr)
+    for step_id, folders in runner.cleared.items():
+        print(f"{step_id}: started afresh, its databases ({', '.join(f + '/' for f in folders)}) deleted on "
+              "the cluster first: they were made with other settings")
     if not submitted:
         print("Nothing to submit: every step has completed or is queued.")
     for step, job_id in submitted:
@@ -1659,6 +1665,9 @@ def parser() -> argparse.ArgumentParser:
     psubmit.add_argument("steps", nargs="*", metavar="STEP")
     psubmit.add_argument("--no-check", action="store_true",
                          help="submit even if the checks of job descriptions and modules fail")
+    psubmit.add_argument("--fresh", action="store_true",
+                         help="start these yambo steps afresh: their own databases folders (gw/, bse/) "
+                              "on the cluster deleted first (done anyway when their input changed)")
     edits = psubmit.add_mutually_exclusive_group()
     edits.add_argument("--keep-edits", action="store_true",
                        help="hand-edited scripts of steps with a job description: keep the "

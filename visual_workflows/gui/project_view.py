@@ -1246,10 +1246,18 @@ class ProjectView(QWidget):
         runner = await self.runner()
         keys = [] if everything else self.selected_steps()
         steps = [self.project.step(k) for k in keys] if keys else None
+        fresh = set()
+        for step in steps or []:
+            if await self._ended_badly_unchanged(runner, step):
+                choice = await self._ask_fresh(step)
+                if choice is None:
+                    return
+                if choice:
+                    fresh.add(step.id)
         check = True
         while True:
             try:
-                submitted = await runner.submit(steps, check=check)
+                submitted = await runner.submit(steps, check=check, fresh=fresh)
                 break
             except ScriptEdited as e:
                 choice = await self._ask_about_edits(e)
@@ -1268,8 +1276,41 @@ class ProjectView(QWidget):
         text = ("Submitted " + ", ".join(f"{s.id} (job {j})" for s, j in submitted)
                 if submitted else "Nothing to submit: every step has completed or is queued.")
         warnings = [f"{step}: {m}" for step, ms in runner.warnings.items() for m in ms]
+        if runner.cleared:
+            text += (". Started afresh, their databases deleted on the cluster first (made with other "
+                     "settings): " + ", ".join(f"{sid} ({', '.join(f + '/' for f in fs)})"
+                                              for sid, fs in runner.cleared.items()))
         self.status.setText(text + (f" ({len(warnings)} warnings)" if warnings else ""))
         self.status.setToolTip("\n".join(warnings))
+
+    async def _ended_badly_unchanged(self, runner, step) -> bool:
+        """A yambo step whose last job ended badly with the input it has: its
+        databases may be what stopped it, or what a restart needs."""
+        from ..core.runner import own_job_folders
+        j = step.latest
+        if step.job is None or j is None or not j.state.ended or j.state is JobState.COMPLETED:
+            return False
+        if not any(run.yambo_style and own_job_folders(run) for run in step.job.runs):
+            return False
+        return not await runner.stale_databases(step)
+
+    async def _ask_fresh(self, step) -> bool | None:
+        """Start afresh (True), keep the databases (False), or cancel (None)."""
+        from ..core.runner import own_job_folders
+        folders = ", ".join(f + "/" for run in step.job.runs if run.yambo_style for f in own_job_folders(run))
+        box = QMessageBox(QMessageBox.Question, "Submit",
+                          f"{step.id}'s last job ended {step.latest.state.value}, with the input it has "
+                          f"now. Its databases on the cluster ({folders}) are from that job.", parent=self)
+        box.setInformativeText("Start afresh, deleting them first (when yambo stopped on a database "
+                               "it could not write: Diagnose says so), or keep them, for yambo to "
+                               "continue where it stopped (after a time limit)?")
+        fresh = box.addButton("Start afresh", QMessageBox.AcceptRole)
+        keep = box.addButton("Keep them", QMessageBox.RejectRole)
+        box.addButton(QMessageBox.Cancel)
+        box.setDefaultButton(fresh)
+        await ask(box)
+        clicked = box.clickedButton()
+        return True if clicked is fresh else False if clicked is keep else None
 
     async def _ask_about_edits(self, e: ScriptEdited) -> str | None:
         """"keep", "rewrite", or None to cancel."""

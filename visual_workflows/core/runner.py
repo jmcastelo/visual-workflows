@@ -65,6 +65,18 @@ async def expand_remote_path(transport: Transport, path: str) -> str:
     return r.stdout
 
 
+def own_job_folders(run) -> list[str]:
+    """A yambo run's -J folders inside its step's folder (not another step's,
+    ../k6-04-gw/gw, which it only reads)."""
+    out = []
+    for name in run.jobs or []:
+        for part in str(name).split(","):
+            part = part.strip().rstrip("/")
+            if part and "/" not in part and part not in (".", ".."):
+                out.append(part)
+    return out
+
+
 class Runner:
     def __init__(self, project: Project, profile: ClusterProfile, transport: Transport,
                  scheduler: Scheduler, modules: Modules | None = None):
@@ -74,6 +86,7 @@ class Runner:
         self.modules = modules or Modules(transport, profile.module_use)
         self._root: str | None = None
         self.warnings: dict[str, list[str]] = {}    # from the last submit(), per step
+        self.cleared: dict[str, list[str]] = {}     # databases folders deleted by submit(), per step
 
     async def remote_root(self) -> str:
         if self._root is None:
@@ -128,15 +141,61 @@ class Runner:
                                         jobstatus.add_status_lines(step.script_text()))
         return remote
 
+    async def stale_databases(self, step: Step) -> list[str]:
+        """The step's own yambo databases folders (its -J folders, gw/, bse/)
+        on the cluster, when they were made from something else: a yambo
+        run's input there differs from the step's, or a step it runs after
+        has run again since its last job. yambo stops rather than rewrite a
+        database of other sizes (a larger screening matrix, another QP
+        database under a BSE kernel). Empty if it never ran."""
+        if step.job is None or step.latest is None:
+            return []
+        own = list(dict.fromkeys(f for run in step.job.runs if run.yambo_style
+                                 and run.executable == "yambo" for f in own_job_folders(run)))
+        # a step it runs after has run again since (another GW under a BSE): what
+        # its databases were made from has changed, even if its own input has not
+        last = step.latest.submitted
+        for dep in self.project.depends_on(step):
+            if own and dep.latest is not None and last is not None and dep.latest.submitted > last:
+                return own
+        remote = await self.remote_dir(step)
+        folders = []
+        for run in step.job.runs:
+            if not (run.yambo_style and run.executable == "yambo" and run.input):
+                continue
+            try:
+                here = (step.folder / run.input).read_text(encoding="utf-8")
+            except OSError:
+                continue
+            there = await self._read(f"{remote}/{run.input}")
+            if there is not None and there != here:
+                folders += own_job_folders(run)
+        return list(dict.fromkeys(folders))
+
+    async def clear_databases(self, step: Step, folders: list[str]):
+        """Delete the step's own databases folders on the cluster."""
+        from .shell import quote
+        remote = await self.remote_dir(step)
+        if folders:
+            r = await self.transport.run(f"cd {quote(remote)} && rm -rf -- "
+                                         + " ".join(quote(f) for f in folders), timeout=300)
+            r.check()
+
     async def submit(self, steps: list[Step] | None = None, *,
-                     check: bool = True) -> list[tuple[Step, str]]:
+                     check: bool = True, fresh=()) -> list[tuple[Step, str]]:
         """Submit steps in project order, each after the steps it depends on
         (with Slurm dependencies for those still queued or running). Without
         a list: every step that has not completed and is not running.
 
         Steps with a job description are checked first (prepare()): nothing
         is submitted if one has a hand-edited script (ScriptEdited) or, with
-        check=True, errors (SubmitRefused). Warnings end up in self.warnings."""
+        check=True, errors (SubmitRefused). Warnings end up in self.warnings.
+
+        A yambo step whose input changed since its last job starts afresh:
+        its own databases folders on the cluster are deleted first (as are
+        those of the steps named in `fresh`, whatever changed); self.cleared
+        says which."""
+        self.cleared = {}
         await self.refresh()
         if steps is None:
             steps = [s for s in self.project.steps if not done(s) and not s.active]
@@ -163,6 +222,13 @@ class Runner:
                 else:
                     raise ProjectError(f"Step {step.id} needs {dep.id}, whose last job ended "
                                        f"{dep.latest.state.value}: run it again first")
+            folders = await self.stale_databases(step)
+            if step.id in fresh and step.job is not None and step.latest is not None:
+                folders = list(dict.fromkeys(folders + [f for run in step.job.runs
+                                                        if run.yambo_style for f in own_job_folders(run)]))
+            if folders:
+                await self.clear_databases(step, folders)
+                self.cleared[step.id] = folders
             remote = await self.upload(step)
             text = step.script_text()
             job_id = await self.scheduler.submit(step.script, remote, after_ok=after,

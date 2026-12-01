@@ -136,8 +136,8 @@ YAMBO_ERRORS = [
     (r"Trying to overwrite variable \S+ in \S+ with wrong dimensions",
      "A database an earlier run left in the step's -J folder has other sizes than this run's "
      "(a cutoff or bands changed): yambo cannot overwrite it.",
-     "Delete that database on the cluster, with its fragments (e.g. vwf run CLUSTER 'rm "
-     "<remote step folder>/gw/ndb.pp*'), then submit the step again. The other databases are reused."),
+     "Submit the step again and choose Start afresh (vwf project submit --fresh STEP): its "
+     "databases folders are deleted first. A step whose input changed since starts afresh by itself."),
     (r"Allocation of .* (?:failed|leads total memory above)",
      "yambo ran out of memory.",
      "More memory or nodes, fewer tasks per node; or smaller screening and bands (NGsBlkX*, "

@@ -753,8 +753,6 @@ within 0.01 eV of where its sum is heading.
 
 #### The converged GW
 
-<!-- TO REVISE: rerunning a yambo step whose settings changed. -->
-
 Set those values in `k6-04-gw` (with `EXXRLvcs = 10 Ry`), and widen its
 bands too: the BSE's band window is studied up to 1–8 below, and those
 bands need GW corrections of their own (without them, yambo fits a line
@@ -762,6 +760,14 @@ through the corrections it has and extrapolates; the checks warn). In
 **Edit input…**, set **QPkrange** to k-points 1–16 and bands 1–8
 (`1 | 16 | 1 | 8 |`). In a one-shot GW each band's correction is computed
 on its own, so bands 2–7 do not change.
+
+Then select `k6-04-gw` and `k6-05-bse`, **Submit 2 again** (`vwf project
+submit k6-04-gw k6-05-bse`), and **Get results** once they have run. Both
+start afresh: the GW because its input changed, the BSE because the GW
+under it ran again. **Submit** deletes their earlier databases on the
+cluster first (`gw/`, `bse/`) and says so in its status line: yambo would
+otherwise stop, unable to write a larger screening over the earlier one.
+**Results** for `k6-04-gw` then shows bands 1 to 8, and the converged gap.
 
 <!-- TO FILL: the converged GW. From the studies, the gap on the grid
 should come out near 1.26 eV. -->
@@ -891,7 +897,8 @@ swaps between them. The first strong peak (`bse-first-peak`) follows E₁.
 More bands (`BSEBands`) matter for the higher peaks, E₂ and above, more
 than for the lowest exciton.
 
-<!-- TO FILL: the BSEBands study (2:7 against 1:8). -->
+<!-- TO FILL: the BSEBands study (2:7 against 1:8), submitted again after
+the converged GW (its copies start afresh: the GW under them ran again). -->
 
 ## 7. The excitons' dispersion
 
@@ -903,8 +910,9 @@ exciton has the Q that joins the valence top to the conduction bottom.
 **In the window.** Select `k6-05-bse` and **Edit…**, then **Edit input…** on
 its run: set `BSEQptR` to `1 | 16` (every irreducible Q of the grid: on an
 unshifted grid, the Q-points are the k-points). Save, and **Submit again**.
-The kernel of Q = 0 is kept in the step's folder and reused; each other Q
-is a BSE of its own, so the step takes about 16 times as long as before.
+Its input changed, so it starts afresh (its `bse/` on the cluster deleted
+first); each Q is a BSE of its own, so the step takes about 16 times as long
+as before: a few minutes for silicon on 6 × 6 × 6.
 
 **On the command line**, change the block in `k6-05-bse/bse.in` by hand:
 
