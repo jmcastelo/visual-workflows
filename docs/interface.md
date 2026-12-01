@@ -237,7 +237,9 @@ The windows the actions open:
 - **Studies:** convergence studies: **New study…** copies a GW or BSE step
   over several values of one variable (offered in the recommended order,
   the next one for the step chosen); a study's results show as a table and
-  a plot against its values, with the tolerance shaded (0.05 eV for
+  a plot against its values (the quantity and its unit on the y axis, a
+  tick at each value as typed; clicking a point selects its row, selecting
+  a row marks its point), with the tolerance shaded (0.05 eV for
   energies, 0.1 eV for a peak, as the quantity read back). **Variable**
   `threads`, `tasks` or `layout` (TASKSxTHREADS), for any step, makes a resources study: its run
   times, speed-ups and from where more cores gain little. **Change

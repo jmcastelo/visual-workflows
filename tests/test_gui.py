@@ -1127,6 +1127,15 @@ def test_studies_window(window, tmp_path):
         write_bse(outputs(d.project, step_id) / "bse" / "ndb.BS_diago_Q1", [(bright, 1.0)])
     d.refresh()
     assert d.table.item(2, 3).text() == "2.230" and "from NGsBlkXs = 2 on" in d.verdict.text()
+    # the plot: the quantity and its unit, a tick at each value, its points and rows chosen together
+    assert d.plot.getAxis("left").labelText == "the lowest bright exciton (eV)"
+    assert d.plot.getAxis("bottom").labelText == "NGsBlkXs (Ry)"
+    assert d.plot.getAxis("bottom")._tickLevels[0] == [(1.0, "1"), (2.0, "2"), (3.0, "3")]
+    d.table.selectRow(1)
+    assert d.plot.chosen == 1
+    spot = d.plot.dots.points()[2]
+    d.plot._clicked(d.plot.dots, [spot])
+    assert d.table.selectionModel().selectedRows()[0].row() == 2 and d.plot.chosen == 2
     d.quantity.setCurrentIndex(d.quantity.findData("bse-peak"))
     assert d.tolerance.value() == pytest.approx(0.1)
     d.quantity.setCurrentIndex(d.quantity.findData("bse-bright"))

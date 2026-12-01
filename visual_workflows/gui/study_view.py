@@ -5,77 +5,110 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+import pyqtgraph as pg
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
-                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
-from ..core.studies import (ORDER, QUANTITIES, RESOURCES, SUGGESTED, TOLERANCE_EV, StudyError, add_study,
-                            change_study, kind_of, next_in_order, remove_study, speed_lines, studies,
-                            study_for, study_results, tolerance_of)
+from ..core.studies import (BAND_BLOCKS, ORDER, QUANTITIES, RESOURCES, SUGGESTED, TOLERANCE_EV, StudyError,
+                            add_study, change_study, kind_of, next_in_order, remove_study, speed_lines,
+                            studies, study_for, study_results, tolerance_of)
 from ..core.timing import duration
 
 
-class XYPlot(QWidget):
-    """Points joined in order; the band of ±tolerance around the last one."""
+class StudyPlot(pg.PlotWidget):
+    """A study's results against its values: the points joined in order, a
+    tick at each value (labelled as typed: 20, 1:8, 4x4), the y axis named
+    with its unit, the tolerance shaded around the last result. A click on
+    a point says which (pointClicked, its row in the table); highlight()
+    marks one."""
+
+    pointClicked = Signal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.points: list[tuple[float, float]] = []
-        self.tolerance = 0.0
-        self.x_label = ""
-        self.setMinimumSize(400, 220)
+        self.setMinimumSize(400, 240)
+        self.rows: list[int] = []                # each point's row in the table
+        self.xy: list[tuple[float, float]] = []
+        self.chosen: int | None = None
+        self.message = pg.TextItem("No results yet", anchor=(0.5, 0.5))
+        self.band = pg.LinearRegionItem(orientation="horizontal", movable=False, pen=pg.mkPen(None))
+        self.line = pg.PlotDataItem()
+        self.dots = pg.ScatterPlotItem(size=9, hoverable=True)
+        self.dots.sigClicked.connect(self._clicked)
+        for item in (self.band, self.line, self.dots):
+            self.addItem(item)
+        self.addItem(self.message, ignoreBounds=True)
+        self.showGrid(x=True, y=True, alpha=0.15)
+        self.setMouseEnabled(x=False, y=False)
+        self.hideButtons()
+        self._style()
 
-    def set_points(self, points, tolerance: float, x_label: str):
-        self.points = [(x, y) for x, y in points if not math.isnan(x)]
-        self.tolerance, self.x_label = tolerance, x_label
-        self.update()
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
+    def _style(self):
         pal = self.palette()
-        left, right, top, bottom = 60, 15, 10, 30
-        w, h = self.width() - left - right, self.height() - top - bottom
-        if len(self.points) < 1 or w <= 0 or h <= 0:
-            p.setPen(pal.text().color())
-            p.drawText(self.rect(), Qt.AlignCenter, "No results yet")
+        self.setBackground(pal.color(QPalette.Base))
+        text = pal.color(QPalette.Text)
+        for name in ("left", "bottom"):
+            axis = self.getAxis(name)
+            axis.setPen(pg.mkPen(text))
+            axis.setTextPen(pg.mkPen(text))
+        band = QColor(pal.color(QPalette.Highlight))
+        band.setAlpha(55)               # faint over a light or a dark background alike
+        self.band.setBrush(band)
+        self.line.setPen(pg.mkPen(text, width=1.5))
+        self.message.setColor(text)
+
+    def set_points(self, points, tolerance: float, x_label: str, y_label: str = "", ticks=()):
+        """`points`: [(x, y, row)]; `ticks`: [(x, label)] for each value."""
+        points = [(x, y, r) for x, y, r in points if not math.isnan(x)]
+        self.xy = [(x, y) for x, y, _ in points]
+        self.rows = [r for _, _, r in points]
+        self.chosen = None
+        self.setLabel("bottom", x_label)
+        self.setLabel("left", y_label)
+        self.getAxis("bottom").setTicks([[(x, label) for x, label in ticks if not math.isnan(x)], []])
+        self.message.setVisible(not points)
+        if not points:
+            self.line.setData([], [])
+            self.dots.setData([])
+            self.band.setVisible(False)
+            self.message.setPos(0.5, 0.5)
+            self.setRange(xRange=(0, 1), yRange=(0, 1))
             return
-        xs, ys = [x for x, _ in self.points], [y for _, y in self.points]
+        xs, ys = [x for x, _ in self.xy], [y for _, y in self.xy]
+        self.line.setData(xs, ys)
         last = ys[-1]
-        y0, y1 = min(ys + [last - self.tolerance]), max(ys + [last + self.tolerance])
-        x0, x1 = min(xs), max(xs)
-        if x1 == x0:
-            x0, x1 = x0 - 1, x1 + 1
-        pad = (y1 - y0) * 0.1 or 0.1
-        y0, y1 = y0 - pad, y1 + pad
+        self.band.setVisible(tolerance > 0)
+        self.band.setRegion((last - tolerance, last + tolerance))
+        self._draw_dots()
+        tick_xs = [x for x, _ in ticks if not math.isnan(x)] or xs
+        lo, hi = min(ys + ([last - tolerance] if tolerance > 0 else [])), max(ys + ([last + tolerance] if tolerance > 0 else []))
+        pad = (hi - lo) * 0.1 or 0.1
+        span = (max(tick_xs) - min(tick_xs)) or 1.0
+        self.setRange(xRange=(min(tick_xs) - 0.05 * span, max(tick_xs) + 0.05 * span),
+                      yRange=(lo - pad, hi + pad), padding=0)
 
-        def at(x, y):
-            return QPointF(left + (x - x0) / (x1 - x0) * w, top + h - (y - y0) / (y1 - y0) * h)
+    def _draw_dots(self):
+        pal = self.palette()
+        text, mark = pal.color(QPalette.Text), pal.color(QPalette.Highlight)
+        self.dots.setData([{"pos": (x, y), "data": i, "size": 13 if i == self.chosen else 9,
+                            "brush": pg.mkBrush(mark if i == self.chosen else text),
+                            "pen": pg.mkPen(mark if i == self.chosen else text)}
+                           for i, (x, y) in enumerate(self.xy)])
 
-        band_top, band_bottom = at(x0, last + self.tolerance), at(x1, last - self.tolerance)
-        # the tolerance: the highlight colour, translucent, so that it stays faint
-        # over a light or a dark background alike
-        band = QColor(pal.highlight().color())
-        band.setAlpha(55)
-        p.fillRect(int(band_top.x()), int(band_top.y()), int(band_bottom.x() - band_top.x()),
-                   int(band_bottom.y() - band_top.y()), band)
-        p.setPen(QPen(pal.mid().color(), 1))
-        p.drawLine(int(left), int(top + h), int(left + w), int(top + h))
-        p.drawLine(int(left), int(top), int(left), int(top + h))
-        path = QPainterPath(at(*self.points[0]))
-        for x, y in self.points[1:]:
-            path.lineTo(at(x, y))
-        p.setPen(QPen(pal.text().color(), 1.5))
-        p.drawPath(path)
-        for x, y in self.points:
-            p.drawEllipse(at(x, y), 3, 3)
-        p.drawText(5, top + 10, f"{y1:.2f}")
-        p.drawText(5, top + h, f"{y0:.2f}")
-        p.drawText(left, self.height() - 5, f"{x0:g}")
-        p.drawText(left + w - 30, self.height() - 5, f"{x1:g}")
-        p.drawText(left + w // 2 - 40, self.height() - 5, self.x_label)
+    def highlight(self, row: int | None):
+        """Mark the point of this table row (None: none)."""
+        self.chosen = self.rows.index(row) if row in self.rows else None
+        self._draw_dots()
+
+    def _clicked(self, _item, spots, *_):
+        if spots:
+            i = spots[0].data()
+            self.chosen = i
+            self._draw_dots()
+            self.pointClicked.emit(self.rows[i])
 
 
 class NewStudyDialog(QDialog):
@@ -202,8 +235,14 @@ class StudiesDialog(QDialog):
         self.table.setHorizontalHeaderLabels(["Value", "Step", "State", "Result (eV)", "Change (eV)"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         layout.addWidget(self.table)
-        self.plot = XYPlot()
-        layout.addWidget(self.plot)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SingleSelection)
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.plot = StudyPlot()
+        layout.addWidget(self.plot, 1)
+        # a row and its point, chosen in either
+        self.table.itemSelectionChanged.connect(self._row_chosen)
+        self.plot.pointClicked.connect(self.table.selectRow)
         self.verdict = QLabel(wordWrap=True)
         layout.addWidget(self.verdict)
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
@@ -211,6 +250,10 @@ class StudiesDialog(QDialog):
         layout.addWidget(buttons)
         self.resize(800, 700)
         self.reload()
+
+    def _row_chosen(self):
+        rows = self.table.selectionModel().selectedRows()
+        self.plot.highlight(rows[0].row() if rows else None)
 
     def quantity_changed(self, *_):
         """The tolerance set to the quantity's (0.05 eV, 0.1 eV for a peak)."""
@@ -325,8 +368,11 @@ class StudiesDialog(QDialog):
                          "" if p.change is None else f"{p.change:+.3f}"]
             for c, text in enumerate(cells):
                 self.table.setItem(r, c, QTableWidgetItem(text))
-        self.plot.set_points([(p.x, p.result) for p in sr.points if p.result is not None],
-                             sr.tolerance, s.variable + (f" ({s.unit})" if s.unit else ""))
+        x_unit = (s.unit or {"threads": "per MPI task", "tasks": "per node", "layout": "MPI tasks × threads"}.get(
+            s.variable, "the last band" if s.variable.lower() in BAND_BLOCKS else ""))
+        self.plot.set_points([(p.x, p.result, row) for row, p in enumerate(sr.points) if p.result is not None],
+                             sr.tolerance, s.variable + (f" ({x_unit})" if x_unit else ""),
+                             QUANTITIES[sr.quantity][0], [(p.x, p.value) for p in sr.points])
         unit = "s" if sr.quantity == "time" else "eV"
         self.table.setHorizontalHeaderLabels(["Value", "Step", "State", f"Result ({unit})", f"Change ({unit})"])
         have = sum(p.result is not None for p in sr.points)
