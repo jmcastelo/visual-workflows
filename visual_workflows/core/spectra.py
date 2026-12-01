@@ -240,12 +240,13 @@ def summary(s: Spectrum, broadening: float = BROADENING_EV) -> Summary:
 
 def table(spectra, broadening: float = BROADENING_EV) -> list[str]:
     """One line per spectrum (see `summary`)."""
-    lines = [f"{'spectrum':<44} {'excitons':>8} {'lowest bright':>13} {'below direct':>12}  strongest peaks"]
+    width = max([len("spectrum")] + [len(s.label) for s in spectra])        # long labels kept in line
+    lines = [f"{'spectrum':<{width}} {'excitons':>8} {'lowest bright':>13} {'below direct':>12}  strongest peaks"]
     for s in spectra:
         m = summary(s, broadening)
         lowest = f"{m.lowest_bright:.2f} eV" if m.lowest_bright is not None else "-"
         below = f"{m.below_direct:.2f} eV" if m.below_direct is not None else "-"
-        lines.append(f"{s.label:<44} {m.excitons:>8} {lowest:>13} {below:>12}  "
+        lines.append(f"{s.label:<{width}} {m.excitons:>8} {lowest:>13} {below:>12}  "
                      + ", ".join(f"{p.energy:.2f} eV" for p in m.peaks))
     return lines
 

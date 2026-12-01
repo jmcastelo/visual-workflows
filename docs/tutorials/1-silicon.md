@@ -535,6 +535,8 @@ k-grid](#the-bses-k-grid-what-changes-with-it), below.
    fast (Haydock's spectrum and SLEPc's lowest excitons) gives what this
    comparison reads in a fraction of the time on the dense grids, but no
    exciton for Visual Excitons ([Projects](../projects.md#the-bses-solver-full-or-fast)).
+   On 12 × 12 × 12 the fast one took 4 minutes against 28, with the same
+   lowest exciton and peaks within 0.02 eV: for this comparison, choose it.
 5. **5. Resources** as before; for 12 × 12 × 12, give the GW and BSE steps
    32G and 2:00:00: its BSE has 15552 transitions, its matrix and
    eigenvectors alone some 8 GB. On Lynx the BSEs took 11 s (6 × 6 × 6),
