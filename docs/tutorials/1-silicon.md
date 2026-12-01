@@ -23,10 +23,10 @@ The tutorial's parts:
 | [1. The question](#1-the-question) | What experiment says about silicon, and what to compute | reading |
 | [2. The project and the structure](#2-the-project-and-the-structure) | A project, the crystal, the scf input | minutes |
 | [3. The chain](#3-the-chain) | The steps from the scf to the BSE, made in one go | minutes |
-| [4. Submitting and following the jobs](#4-submitting-and-following-the-jobs) | The jobs on the cluster | about an hour, mostly in the queue |
+| [4. Submitting and following the jobs](#4-submitting-and-following-the-jobs) | The jobs on the cluster | 2 minutes of computing, plus the queue |
 | [5. The results](#5-the-results) | The DFT bands, the GW gap, the excitons and the spectrum | minutes |
-| [6. Convergence](#6-convergence) | Which settings to raise, and how far the numbers can be trusted | a few hours |
-| [7. The excitons' dispersion](#7-the-excitons-dispersion) | The excitons with momentum: the lowest of all | minutes, once it starts |
+| [6. Convergence](#6-convergence) | Which settings to raise, and how far the numbers can be trusted | about 1½ hours of computing (1 hour with the fast solver), plus the queue |
+| [7. The excitons' dispersion](#7-the-excitons-dispersion) | The excitons with momentum: the lowest of all | under a minute of computing |
 | [8. Against experiment](#8-against-experiment) | The converged numbers set against experiment's | reading |
 | [9. All the commands](#9-all-the-commands) | Parts 2–5 on the command line, in one place | |
 
@@ -516,7 +516,10 @@ other and can run at the same time; the BSE's other settings come last.
 `k6-04-gw` starts generous where that is cheap: all the exchange's plane
 waves (yambo's default), 100 bands for both sums (all the nscf computed),
 and a 3 Ry screening. Each copy took 1 to 6 minutes on 1 task × 16
-threads (on Lynx), more for the larger screening and more bands. What these settings are: [what the GW sums
+threads (on Lynx), more for the larger screening and more bands. A
+study's copies run side by side, so each study took 2½ to 6 minutes
+(EXXRLvcs 2½, NGsBlkXp and BndsRnXp 6, GbndRnge 4): the four, one after
+another, under 20 minutes of computing. What these settings are: [what the GW sums
 over](#what-the-gw-sums-over), below.
 
 #### The BSE's k-grid: one chain per grid
@@ -975,7 +978,7 @@ its run: set `BSEQptR` to `1 | 16` (every irreducible Q of the grid: on an
 unshifted grid, the Q-points are the k-points). Save, and **Submit again**.
 Its input changed, so it starts afresh (its `bse/` on the cluster deleted
 first); each Q is a BSE of its own, so the step takes about 16 times as long
-as before: a few minutes for silicon on 6 × 6 × 6.
+as before: under a minute for silicon on 6 × 6 × 6 (49 s on 24 threads).
 
 **On the command line**, change the block in `k6-05-bse/bse.in` by hand:
 

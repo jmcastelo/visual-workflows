@@ -24,9 +24,11 @@ Do them in order: each one builds on the one before it.
   modules** ([Clusters](../clusters.md)). The tutorials use Lynx's `magma`
   partition; on another cluster, use your own partition and memory and keep
   the rest.
-- **About an hour of compute time** for silicon's first part, and a few
-  hours more for its convergence studies. The jobs are small (one node,
-  16 GB) and mostly wait in the queue.
+- **Little compute time:** silicon's first part computes in 2 minutes on
+  Lynx, its convergence studies in about an hour and a half (an hour with
+  the fast BSE solver for the k-grids), its dispersion in under a minute.
+  The jobs are small (one node, 16 GB); waiting in the queue, which
+  depends on the cluster's load, can take longer than the computing.
 
 The physics explanations are written for newcomers to QE and Yambo, and are
 being reviewed by experts. Each block ends with where to read more.
