@@ -769,8 +769,39 @@ cluster first (`gw/`, `bse/`) and says so in its status line: yambo would
 otherwise stop, unable to write a larger screening over the earlier one.
 **Results** for `k6-04-gw` then shows bands 1 to 8, and the converged gap.
 
-<!-- TO FILL: the converged GW. From the studies, the gap on the grid
-should come out near 1.26 eV. -->
+Our converged run, against the first:
+
+```text
+GW (plasmon pole, Newton solver): bands 1–8 at 16 k-points
+  The correction E_QP − E_KS of each band: its mean over the k-points (from the lowest to the highest)
+    band 1, valence:    -0.28 eV (-0.42 to -0.13)
+    band 2, valence:    -0.49 eV (-0.53 to -0.41)
+    band 3, valence:    -0.53 eV (-0.57 to -0.49)
+    band 4, valence:    -0.53 eV (-0.56 to -0.49)
+    band 5, conduction: +0.10 eV (+0.05 to +0.18)
+    band 6, conduction: +0.13 eV (+0.06 to +0.19)
+    band 7, conduction: +0.14 eV (-0.03 to +0.19)
+    band 8, conduction: +0.10 eV (-0.15 to +0.20)
+  Quasiparticle weight Z: 0.61–0.79 (1: a particle that keeps its whole weight; 0.7–0.8 is usual)
+  Gap on the grid: 0.71 eV (DFT) → 1.26 eV (GW), Γ → X
+  Lowest direct transition: 2.56 → 3.19 eV, at Γ
+```
+
+| | First run | Converged |
+|---|---|---|
+| GW gap on the grid (Γ → X) | 1.09 eV | 1.26 eV |
+| GW lowest direct transition (Γ) | 3.06 eV | 3.19 eV |
+| Lowest exciton (BSE, bright) | 2.95 eV | 3.08 eV |
+| Binding energy | 0.11 eV | 0.11 eV |
+| E₁, E₂ peaks | 3.15, 3.93 eV | 3.22, 4.03 eV |
+
+The converged settings open the gap by 0.17 eV: as large as GW's own
+uncertainties, and the reason to converge. The gap on the grid is Γ → X;
+the true conduction minimum lies at 85 % of ΓX, where DFT puts it 0.14 eV
+lower (part 5), so the GW gap there is about 1.26 − 0.14 ≈ **1.12 eV**,
+against experiment's 1.17 eV. The binding does not move: on this grid it
+is set by the k-points, not by the GW (the k-grid study below). The peaks
+are still about 0.2 eV below experiment's; part of that is the grid.
 
 #### The BSE's k-grid: what changes with it
 
