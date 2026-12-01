@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFileDialog, QHBoxL
 from ..core.monitor import LogFollower
 from ..core.runner import expand_remote_path
 from ..core.transfer import choose, fetch, human, plan, scan
-from .asyncqt import launch, show_error
+from .asyncqt import launch, ongoing, show_error
 
 PREVIEW_BYTES = 64 * 1024
 FOLLOW_INTERVAL_MS = 10_000
@@ -212,6 +212,10 @@ class FilesView(QWidget):
         if not sel:
             raise ValueError("Select files or folders to download first.")
         transport, _ = await self.session.ready()
+        with ongoing("download", f"Downloading into {target}"):
+            await self._download(transport, sel, target)
+
+    async def _download(self, transport, sel, target):
         total = 0
         for path, is_dir, size in sel:
             name = PurePosixPath(path).name

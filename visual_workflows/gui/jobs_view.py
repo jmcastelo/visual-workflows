@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeade
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from ..core.monitor import DEFAULT_INTERVAL
-from .asyncqt import confirm, launch
+from .asyncqt import confirm, launch, ongoing
 
 COLUMNS = ["Job", "Name", "Partition", "State", "Reason", "Nodes", "CPUs", "Started", "Result"]
 
@@ -116,5 +116,6 @@ class JobsView(QWidget):
         if not await confirm(self, "Cancel jobs", f"Cancel job(s) {', '.join(ids)}?"):
             return
         _, slurm = await self.session.ready()
-        await slurm.cancel(ids)
+        with ongoing("finish", f"Cancelling job(s) {', '.join(ids)}"):
+            await slurm.cancel(ids)
         await self.refresh()

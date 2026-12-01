@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import traceback
+from contextlib import contextmanager
 
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
@@ -54,6 +55,28 @@ async def confirm(parent, title: str, text: str) -> bool:
 
 # Running tasks, kept so they are not garbage-collected mid-way
 _tasks: set[asyncio.Task] = set()
+
+
+# Work that closing the window must not cut short, by task: ("finish", what)
+# for submitting or cancelling jobs (cut short, a job could run unrecorded),
+# ("download", what) for downloads (cut short, they resume next time: asked)
+_ongoing: dict = {}
+
+
+@contextmanager
+def ongoing(kind: str, text: str):
+    """Mark the running task's work for the window's closing (see _ongoing)."""
+    task = asyncio.current_task()
+    _ongoing[task] = (kind, text)
+    try:
+        yield
+    finally:
+        _ongoing.pop(task, None)
+
+
+def ongoing_work() -> list[tuple[asyncio.Task, str, str]]:
+    """(task, kind, what) of the marked work still running."""
+    return [(t, kind, text) for t, (kind, text) in list(_ongoing.items()) if not t.done()]
 
 
 def launch(parent: QWidget | None, coro, what: str = "") -> asyncio.Task:

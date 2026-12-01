@@ -10,6 +10,26 @@ from PySide6.QtWidgets import QApplication
 from ..identity import APP_NAME, ORG_NAME, SETTINGS_NAME
 
 
+CLOSE_SECONDS = 15.0
+
+
+def _shutdown_report() -> str:
+    """Where a stuck shutdown is written: the program's cache folder."""
+    from PySide6.QtCore import QStandardPaths
+    folder = QStandardPaths.writableLocation(QStandardPaths.CacheLocation) or "~/.cache/visual-workflows"
+    return f"{folder}/shutdown.txt"
+
+
+async def _cancel_pending(seconds: float = 3.0):
+    """The tasks launched from the window (asyncqt.launch), cancelled."""
+    from .asyncqt import _tasks
+    pending = [t for t in list(_tasks) if not t.done()]
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.wait(pending, timeout=seconds)
+
+
 def _warm_imports():
     import importlib
     try:
@@ -47,7 +67,17 @@ def main() -> int:
     app.aboutToQuit.connect(closed.set)      # other ways out (the desktop session ending)
     with loop:
         loop.run_until_complete(closed.wait())
-        loop.run_until_complete(window.close_sessions())
+        # The window is closed: the program must end. Whatever still runs
+        # (a refresh, a log followed, a download) is cancelled, the
+        # connections closed (each given seconds, then dropped), and should
+        # anything still hold the program, a watchdog ends it and writes where
+        from .freezes import watch_shutdown
+        watch_shutdown(_shutdown_report(), loop=loop)
+        loop.run_until_complete(_cancel_pending())
+        try:
+            loop.run_until_complete(asyncio.wait_for(window.close_sessions(), CLOSE_SECONDS))
+        except asyncio.TimeoutError:
+            print("The connections did not close in time: left to end with the program.", file=sys.stderr)
     if recorder is not None:
         recorder.stop()
     return 0

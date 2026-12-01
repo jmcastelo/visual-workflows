@@ -67,3 +67,47 @@ class FreezeRecorder:
 def start_from_environment() -> FreezeRecorder | None:
     path = os.environ.get("VWF_FREEZES")
     return FreezeRecorder(path) if path else None
+
+
+SHUTDOWN_SECONDS = 20
+
+
+def _all_stacks(loop=None) -> str:
+    """Every thread's stack, and the event loop's pending tasks (read from
+    another thread: a best effort, for a report)."""
+    import asyncio
+    names = {t.ident: t.name for t in threading.enumerate()}
+    parts = []
+    for ident, frame in sys._current_frames().items():
+        parts.append(f"## Thread {names.get(ident, ident)}\n" + "".join(traceback.format_stack(frame)))
+    try:
+        tasks = list(asyncio.all_tasks(loop)) if loop is not None else []
+    except Exception:                                  # noqa: BLE001 - changed meanwhile: none listed
+        tasks = []
+    for task in tasks:
+        frames = task.get_stack()
+        parts.append(f"## Task {task.get_name()}: {task!r}\n"
+                     + "".join(traceback.format_list(traceback.StackSummary.extract(
+                         (f, f.f_lineno) for f in frames))))
+    return "\n".join(parts)
+
+
+def watch_shutdown(path, seconds: float = SHUTDOWN_SECONDS, loop=None) -> threading.Thread:
+    """Once the window has closed, the program must end: if it has not within
+    `seconds` (a connection or a task that will not finish), every thread's
+    stack goes to `path`, for a report, and the process ends."""
+    def watch():
+        time.sleep(seconds)
+        try:
+            p = Path(path).expanduser()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            with open(p, "a", encoding="utf-8") as f:
+                f.write(f"# Visual Workflows still running {seconds:g} s after its window closed, "
+                        f"{time.strftime('%Y-%m-%d %H:%M:%S')}: ended. Where it was:\n{_all_stacks(loop)}\n")
+            print(f"Visual Workflows did not end {seconds:g} s after its window closed: ended; where it "
+                  f"was stuck is in {p}", file=sys.stderr)
+        finally:
+            os._exit(0)
+    thread = threading.Thread(target=watch, name="shutdown-watchdog", daemon=True)
+    thread.start()
+    return thread

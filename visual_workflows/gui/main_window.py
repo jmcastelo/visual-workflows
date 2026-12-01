@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from pathlib import Path
 
 from PySide6.QtCore import QTimer, Signal
@@ -257,11 +259,54 @@ class MainWindow(QMainWindow):
         self.store.delete(profile)
         self.reload_profiles()
 
+    async def _close_when_done(self):
+        """Close once the work that must not be cut short is done: jobs being
+        submitted or cancelled are waited for; downloads, as asked."""
+        from .asyncqt import ask, ongoing_work
+        try:
+            work = ongoing_work()
+            downloads = [(t, what) for t, kind, what in work if kind == "download"]
+            if downloads:
+                box = QMessageBox(QMessageBox.Question, "Close",
+                                  "Downloading: " + "; ".join(what for _, what in downloads) + ".", parent=self)
+                box.setInformativeText("Wait for it to end, or close now: a download cut short resumes "
+                                       "where it stopped the next time you get the results.")
+                wait = box.addButton("Wait, then close", QMessageBox.AcceptRole)
+                now = box.addButton("Close now", QMessageBox.DestructiveRole)
+                box.addButton(QMessageBox.Cancel)
+                box.setDefaultButton(wait)
+                await ask(box)
+                if box.clickedButton() is now:
+                    for task, _ in downloads:
+                        task.cancel()
+                elif box.clickedButton() is not wait:
+                    return                                       # keep the window open
+            while True:
+                left = ongoing_work()
+                if not left:
+                    break
+                self.statusBar().showMessage(
+                    "; ".join(what for _, _, what in left) + "… the program closes when it is done.")
+                await asyncio.wait([t for t, _, _ in left], return_when=asyncio.FIRST_COMPLETED)
+            self._may_close = True
+            self.close()
+        finally:
+            self._closing = False
+
     async def close_sessions(self):
         for s in list(self.sessions.values()):
             await s.close()
 
     def closeEvent(self, event):
+        # Work that must not be cut short: the window closes once it is done
+        # (submitting, cancelling), or as asked (a download: wait, or resume later)
+        from .asyncqt import ongoing_work
+        if not getattr(self, "_may_close", False) and ongoing_work():
+            event.ignore()
+            if not getattr(self, "_closing", False):
+                self._closing = True
+                launch(self, self._close_when_done(), "Close")
+            return
         # Timers of the tabs (a log followed, a project watched) stop with the
         # window: firing later, they would start work with nothing to run it
         for timer in self.findChildren(QTimer):

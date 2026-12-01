@@ -37,6 +37,20 @@ Either you did not tick **Remember**, or there is no usable system keyring
 GNOME Keyring or KWallet is needed. An SSH key with the ssh-agent avoids
 passwords altogether.
 
+### The program does not end when its window closes
+
+Closing the window never touches your jobs on the cluster. Of the
+program's own work still running: jobs being submitted or cancelled are
+waited for (cut short, a job could run unrecorded), the status bar saying
+the program closes when done; a download asks, **Wait, then close** or
+**Close now** (it resumes the next time you get the results); a refresh or
+a log followed is cancelled. Then the connections close, each given 5 s to
+be confirmed by the cluster, then dropped. If anything still holds the program 20 s after
+the window closed, it ends anyway, and writes where it was stuck (every
+thread's stack, the tasks pending) to `shutdown.txt` in its cache folder
+(`~/.cache/visual-suite/visual-workflows/` on Linux). Send that file with
+a report.
+
 ### The window freezes
 
 Start the program with a file to record freezes in:

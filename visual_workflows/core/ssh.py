@@ -64,6 +64,10 @@ def _owner(attrs, longname) -> str:
     return str(uid) if uid is not None else ""
 
 
+# Seconds a closing connection waits for the server, then is dropped
+CLOSE_TIMEOUT = 5.0
+
+
 @dataclass
 class ConnectionSettings:
     host: str                       # a host name or a ~/.ssh/config alias
@@ -350,7 +354,10 @@ class SSHTransport(Transport):
         if self._conn is not None:
             self._conn.close()
             try:
-                await self._conn.wait_closed()
+                # the server confirms, or the connection is dropped: never waited on for ever
+                await asyncio.wait_for(self._conn.wait_closed(), CLOSE_TIMEOUT)
+            except asyncio.TimeoutError:
+                self._conn.abort()
             except Exception:
                 pass
             self._conn = None

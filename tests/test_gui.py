@@ -776,6 +776,76 @@ def test_closing_the_window_stops_the_tabs_timers(window):
     assert not any(t.isActive() for t in (pv.log_timer, pv.watch_timer, window.files.timer))
 
 
+def test_closing_waits_for_a_submission(window, loop):
+    """Closed while jobs are being submitted: cut short, a job could run on
+    the cluster unrecorded. The window waits for it, then closes."""
+    from visual_workflows.gui.asyncqt import launch, ongoing
+    app = QApplication.instance()
+    app.setQuitOnLastWindowClosed(False)                 # as main() does: the loop goes on
+    window.show()
+    closed = []
+    window.closed.connect(lambda: closed.append(True))
+    release = asyncio.Event()
+
+    async def submitting():
+        with ongoing("finish", "Submitting k6-04-gw"):
+            await release.wait()
+
+    async def scenario():
+        task = launch(window, submitting(), "Submit")
+        await asyncio.sleep(0)
+        window.close()
+        await asyncio.sleep(0.05)
+        assert window.isVisible() and not closed
+        assert "Submitting k6-04-gw… the program closes when it is done" in window.statusBar().currentMessage()
+        window.close()                                   # closed again meanwhile: still waiting
+        release.set()
+        await task
+        for _ in range(20):
+            await asyncio.sleep(0.02)
+            if closed:
+                break
+    run(loop, scenario())
+    app.setQuitOnLastWindowClosed(True)
+    assert closed and not window.isVisible()
+
+
+@pytest.mark.parametrize("answer, closes", [("Close now", True), ("Cancel", False)])
+def test_closing_during_a_download_asks(window, loop, monkeypatch, answer, closes):
+    from visual_workflows.gui import asyncqt
+    from visual_workflows.gui.asyncqt import launch, ongoing
+    app = QApplication.instance()
+    app.setQuitOnLastWindowClosed(False)                 # as main() does: the loop goes on
+    window.show()
+    closed = []
+    window.closed.connect(lambda: closed.append(True))
+
+    async def click(box):
+        assert "Downloading: Getting results (2.0 GB)" in box.text()
+        next(b for b in box.buttons() if b.text().replace("&", "") == answer).click()
+    monkeypatch.setattr(asyncqt, "ask", click)
+
+    async def downloading():
+        with ongoing("download", "Getting results (2.0 GB)"):
+            await asyncio.sleep(3600)
+
+    async def scenario():
+        task = launch(window, downloading(), "Get results")
+        await asyncio.sleep(0)
+        window.close()
+        for _ in range(20):
+            await asyncio.sleep(0.02)
+            if closed:
+                break
+        return task
+    task = run(loop, scenario())
+    app.setQuitOnLastWindowClosed(True)
+    assert bool(closed) == closes and window.isVisible() != closes
+    assert task.cancelled() == closes
+    if not closes:
+        task.cancel()
+
+
 def test_yambo_editor(loop, qtbot):
     """A yambo input: presets, the form, the table, the checks, the refresh."""
     from visual_workflows.core.yambo_refresh import compare

@@ -22,7 +22,7 @@ from ..core.project import OUTPUTS_DIR, Project, folder_name
 from ..core.runner import Runner, ScriptEdited, SubmitRefused
 from ..core.scheduler import JobState
 from ..core.transfer import choose, fetch, human, plan, scan
-from .asyncqt import ask, confirm, launch, settings, show_error
+from .asyncqt import ask, confirm, launch, ongoing, settings, show_error
 from .jobs_view import result_text, when
 from .step_editor import StepEditor
 from .theme import colour
@@ -1279,7 +1279,9 @@ class ProjectView(QWidget):
         check = True
         while True:
             try:
-                submitted = await runner.submit(steps, check=check, fresh=fresh)
+                names = ", ".join(s.id for s in steps) if steps else "the steps not done"
+                with ongoing("finish", f"Submitting {names}"):
+                    submitted = await runner.submit(steps, check=check, fresh=fresh)
                 break
             except ScriptEdited as e:
                 choice = await self._ask_about_edits(e)
@@ -1369,7 +1371,8 @@ class ProjectView(QWidget):
         what = ", ".join(keys) if keys else "every running step"
         if not await confirm(self, "Cancel", f"Cancel the jobs of {what}?"):
             return
-        ids = await (await self.runner()).cancel(steps)
+        with ongoing("finish", f"Cancelling the jobs of {what}"):
+            ids = await (await self.runner()).cancel(steps)
         await self.refresh()
         self.status.setText("Cancelled " + " ".join(ids) if ids else "Nothing running.")
 
@@ -1494,6 +1497,10 @@ class ProjectView(QWidget):
                                            + f"\n\nDownload {count} files ({human(total)}) into "
                                              f"each step's {OUTPUTS_DIR}/ folder?"):
             return
+        with ongoing("download", f"Getting results ({human(total)})"):
+            await self._fetch_all(runner, plans, total)
+
+    async def _fetch_all(self, runner, plans, total):
         done = 0
         for step, remote, items in plans:
             for item in items:
