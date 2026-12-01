@@ -909,7 +909,24 @@ direct transition is 3.19 eV, 0.11 eV above the first GW's, so everything
 should move up by about that: the lowest exciton near 3.15 eV, E₁ near
 3.31 eV and E₂ near 4.09 eV.
 
-<!-- TO FILL: the final BSE. -->
+Our final BSE (`k12-04-bse`, the scissor refitted: +0.65 eV, stretches
+1.0031 and 0.9951):
+
+```text
+Time: yambo ran 28 min 18 s: 95 % diagonalising the BSE matrix (26 min 59 s)
+BSE at Q = 0, bands 2–7, on DFT energies with a scissor (+0.6458 eV)
+  15552 excitons (one per transition: 3 valence × 3 conduction bands × 1728 k-points): 80 bright, 15472 weak or dark (under 5% of the strongest)
+  Lowest exciton: 3.14 eV, bright
+  Binding energy: 0.06 eV, the lowest exciton below the lowest direct transition (3.20 eV)
+  Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
+    3.30 eV (0.79), 3.63 eV (0.75), 4.08 eV (1.00), 4.72 eV (0.31), 5.02 eV (0.44), 5.99 eV (0.11)
+```
+
+As predicted to within 0.01 eV: the lowest exciton at 3.14 eV, E₁ at 3.30
+eV and E₂ at 4.08 eV, with heights 38 and 49 in Im ε (experiment: about
+35 and 47). The peak at 3.63 eV between them is the grid's, as the k-grid
+comparison showed. Its BSE database came back read in part (its excitons
+without their 4 GB of eigenvectors: [Projects](../projects.md#getting-results)).
 
 #### The BSE's other settings
 
@@ -960,13 +977,34 @@ at Q = 0. Visual Excitons shows the dispersion.
 
 ## 8. Against experiment
 
-<!-- TO FILL: the converged numbers. -->
-
 | | DFT (PBE) | GW | BSE | Experiment |
 |---|---|---|---|---|
-| Indirect gap | | | | 1.17 eV |
-| Direct gap at Γ | | | | 3.4 eV |
-| E₁, E₂ peaks | | | | 3.4, 4.25 eV |
+| Indirect gap | 0.57 eV (path) | 1.12 eV (1.26 on the grid, less DFT's 0.14 to the true minimum) | | 1.17 eV |
+| Direct gap at Γ | 2.56 eV | 3.19 eV | | 3.4 eV |
+| Lowest exciton (Q = 0) | | | 3.14 eV, bound by 0.06 eV | bound by about 15 meV |
+| E₁, E₂ peaks | | | 3.30, 4.08 eV | 3.4, 4.25 eV |
+| E₁, E₂ heights (Im ε) | | | 38, 49 | about 35, 47 |
+
+*(Experiment: the gaps at low temperature; the peaks and heights from
+ellipsometry at room temperature, D. E. Aspnes and A. A. Studna, Phys.
+Rev. B 27, 985 (1983); Lautenschlager et al., Phys. Rev. B 36, 4821
+(1987).)*
+
+What each method brings:
+
+- **DFT** gives the bands' shapes, but gaps about half of experiment's.
+- **GW** opens the indirect gap to within 0.05 eV of experiment. The direct
+  gap at Γ stays 0.2 eV low: a known limit of a one-shot GW starting from
+  PBE (G₀W₀@PBE) for silicon's direct transitions.
+- **The BSE** turns the transitions into the measured spectrum's shape:
+  without the electron–hole attraction E₁ would be far too weak, and here
+  its height is within 10 % of experiment's. Its peaks sit 0.1–0.17 eV low,
+  mostly the GW's direct gap carried over.
+- **What is left**: the binding (0.06 eV, still shrinking with the grid
+  towards a few meV, part 6), the spectrum's shape between E₁ and E₂
+  (more k-points), and the direct gap (beyond one-shot GW: self-consistent
+  GW, or a starting point other than PBE). Temperature also shifts the
+  measured peaks by some tens of meV.
 
 ## 9. All the commands
 
