@@ -128,6 +128,11 @@ class ClusterProfile:
     qos: str = ""
     work_root: str = DEFAULT_REMOTE_WORK_ROOT
     scratch: str = ""
+    # A folder on each compute node's own disk ($TMPDIR, /tmp): yambo's
+    # databases are written there during a one-node run and copied back at
+    # its end (writing them on an NFS home with several MPI tasks waits on
+    # locks); empty: in the step's folder
+    node_scratch: str = ""
     pseudos: str = ""               # a library of pseudopotentials on the cluster
     # Module directories to add (`module use`) before listing or loading
     # modules, e.g. Spack's; written into every job script
@@ -268,6 +273,7 @@ class ClusterProfile:
             qos=r.get(sched, "scheduler.qos", str, ""),
             work_root=r.get(paths, "paths.work_root", str, DEFAULT_REMOTE_WORK_ROOT),
             scratch=r.get(paths, "paths.scratch", str, ""),
+            node_scratch=r.get(paths, "paths.node_scratch", str, ""),
             pseudos=r.get(paths, "paths.pseudos", str, ""),
             module_use=r.strings(modules, "modules.use"),
             partitions=partitions,
@@ -292,7 +298,8 @@ class ClusterProfile:
         if c.port is None:
             conn.pop("port", None)
         _update(data, "scheduler", type=self.scheduler, account=self.account, qos=self.qos)
-        _update(data, "paths", work_root=self.work_root, scratch=self.scratch, pseudos=self.pseudos)
+        _update(data, "paths", work_root=self.work_root, scratch=self.scratch, pseudos=self.pseudos,
+                node_scratch=self.node_scratch)
         _update(data, "modules", use=list(self.module_use))
         data["partitions"] = {
             name: {**_old(self._raw, "partitions", name),

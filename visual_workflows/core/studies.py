@@ -44,7 +44,18 @@ QUANTITIES = {
     # and E2), a jump that is no change; the first strong one follows one peak
     "bse-first-peak": ("the first strong absorption peak (eV): the lowest at least half the highest",
                        lambda r: _first_strong_peak(r.bse[0].peaks) if r.bse else None),
+    # From the job's record, not from downloaded results: any study's cost, a
+    # resources study's answer
+    "time": ("the run time (s)", None),
 }
+# A resources study's variables: the job's, not the input's; its copies
+# differ in them only, and the time each took is read back
+RESOURCES = {"threads": ("cpus_per_task", "OpenMP threads per MPI task"),
+             "tasks": ("tasks_per_node", "MPI tasks per node"),
+             # the same cores shared out differently: TASKSxTHREADS (4x4)
+             "layout": (None, "MPI tasks per node × threads per task (TASKSxTHREADS)")}
+# Within this of the fastest, more cores are not worth taking from other jobs
+SPEED_TOLERANCE = 0.10
 FIRST_PEAK_SHARE = 0.5
 
 
@@ -56,7 +67,7 @@ def _first_strong_peak(peaks) -> float | None:
 
 # Changes this small count as converged, by quantity (decision 7): energies to
 # 0.05 eV, a peak's position, which its broadening blurs, to 0.1 eV
-TOLERANCES_EV = {"gw-gap": 0.05, "gw-direct": 0.05, "bse-lowest": 0.05, "bse-bright": 0.05, "bse-peak": 0.1,
+TOLERANCES_EV = {"time": 0.0, "gw-gap": 0.05, "gw-direct": 0.05, "bse-lowest": 0.05, "bse-bright": 0.05, "bse-peak": 0.1,
                  "bse-first-peak": 0.1}
 TOLERANCE_EV = 0.05                  # for a quantity not listed
 
@@ -221,6 +232,8 @@ def add_study(project, base: str, variable: str, values: list[str], name: str | 
     step = project.step(base)
     if step.job is None:
         raise StudyError(f"{step.id} runs its own script: a study copies a job description")
+    if variable.strip().lower() in RESOURCES:
+        return _add_resources_study(project, step, variable.strip().lower(), values, name, profile)
     _, run = _yambo_run(step)
     spelled = canonical_name(variable, version)
     if spelled is None:
@@ -310,10 +323,79 @@ def study_for(project, base: str, variable: str, name: str | None = None) -> tup
             return candidate, s
 
 
+def _add_resources_study(project, step, variable: str, values, name, profile) -> Study:
+    """Copies of a step that differ only in their job's threads or tasks."""
+    from dataclasses import replace
+    values = [str(v).strip() for v in values if str(v).strip()]
+    named = name is not None
+    name, existing = study_for(project, step.id, variable, name)
+    if len(values) < (1 if existing else 2):
+        raise StudyError("a study needs at least two values" if not existing else "no values")
+    if len(set(values)) != len(values):
+        raise StudyError("the values repeat")
+    for v in values:
+        pattern = r"[1-9]\d*x[1-9]\d*" if variable == "layout" else r"[1-9]\d*"
+        if not re.fullmatch(pattern, v):
+            raise StudyError(f"{v!r} is not a number of {RESOURCES[variable][1]}"
+                             if variable != "layout" else f"{v!r} is not TASKSxTHREADS (4x4)")
+    if existing is not None:
+        again = [v for v in values if v in existing.values]
+        if again:
+            raise StudyError(f"the study {name!r} has {', '.join(again)} already")
+        if named and edited_since(project, existing):
+            raise StudyError(f"{existing.base} has been edited since the study {name!r} was made "
+                             "(another name)")
+    in_chain = project.chain_of(step.id)
+    chain = in_chain.tag if in_chain else None
+    field_name = RESOURCES[variable][0]
+    made = []
+    try:
+        for v in values:
+            if variable == "layout":
+                tasks, threads = (int(x) for x in v.split("x"))
+                job = replace(step.job, tasks_per_node=tasks, cpus_per_task=threads)
+            else:
+                job = replace(step.job, **{field_name: int(v)})
+            copy = project.add_job_step(f"{_unprefixed(name, chain)}-{v}", job,
+                                        [step.folder / f for f in step.inputs() if f.as_posix() != step.script],
+                                        after=list(step.after), chain=chain)
+            if profile is not None:
+                copy.write_script(profile)
+            made.append(copy.id)
+    except Exception:
+        _remove_steps(project, made)
+        raise
+    if existing is None:
+        s = Study(name, step.id, variable, values, "", made)
+        project._raw.setdefault("studies", []).append(s.to_table())
+    else:
+        pairs = sorted(zip(existing.values + values, existing.steps + made), key=lambda p: _x(p[0]))
+        s = Study(name, step.id, variable, [v for v, _ in pairs], "", [i for _, i in pairs])
+        table = next(d for d in project._raw["studies"] if d.get("name") == name)
+        table.update(values=s.values, steps=s.steps)
+    project.save()
+    s.added = made
+    return s
+
+
 def edited_since(project, s: Study) -> bool:
     """Whether the study's base has been edited since its copies were made:
     a copy's input is no longer the base's with the variable set (copies
-    since removed are skipped)."""
+    since removed are skipped); for a resources study, no longer the base's."""
+    if s.variable in RESOURCES:
+        try:
+            base = project.step(s.base)
+        except ProjectError:
+            return True
+        for sid in s.steps:
+            try:
+                copy = project.step(sid)
+            except ProjectError:
+                continue
+            names = [f for f in base.inputs() if f.as_posix() != base.script]
+            return any(not (copy.folder / f).is_file()
+                       or (copy.folder / f).read_bytes() != (base.folder / f).read_bytes() for f in names)
+        return False
     try:
         base = project.step(s.base)
         _, run = _yambo_run(base)
@@ -410,6 +492,8 @@ def default_quantity(results_by_step: dict) -> str:
 
 
 def _x(value: str) -> float:
+    if re.fullmatch(r"\d+x\d+", value.strip()):        # a layout, TASKSxTHREADS: by its tasks
+        return float(value.split("x")[0])
     numbers = re.findall(r"[0-9.eE+-]+", value)
     try:
         return float(numbers[-1]) if numbers else float("nan")
@@ -430,6 +514,8 @@ def study_results(project, s: Study, quantity: str | None = None,
         found, errors = {}, [str(e)]
     else:
         errors = [e for r in found.values() for e in r.errors]
+    if quantity is None and s.variable in RESOURCES:
+        quantity = "time"
     if quantity is None:                                # by the step copied, not by what is downloaded
         try:
             kind = kind_of(project.step(s.base))
@@ -444,7 +530,12 @@ def study_results(project, s: Study, quantity: str | None = None,
     points, previous = [], None
     for value, step in zip(s.values, steps):
         r = found.get(step.id)
-        y = read(r) if r is not None else None
+        if quantity == "time":
+            from .timing import job_seconds
+            done = step.latest is not None and step.latest.state.value == "completed"
+            y = job_seconds(step) if done else None
+        else:
+            y = read(r) if r is not None else None
         state = step.latest.state.value if step.latest else "not run"
         p = Point(value, _x(value), step.id, state, y)
         if y is not None and previous is not None:
@@ -452,7 +543,37 @@ def study_results(project, s: Study, quantity: str | None = None,
         if y is not None:
             previous = y
         points.append(p)
-    return StudyResults(s, quantity, points, converged_from(points, tolerance), tolerance, errors)
+    converged = None if quantity == "time" else converged_from(points, tolerance)
+    return StudyResults(s, quantity, points, converged, tolerance, errors)
+
+
+def speed_lines(sr: StudyResults) -> list[str]:
+    """For run times: each value's speed-up over the first and its
+    efficiency (the speed-up per core added), the fastest, and from which
+    value more cores gain little (within SPEED_TOLERANCE of the fastest)."""
+    timed = [p for p in sr.points if p.result]
+    if len(timed) < 2:
+        return []
+    from .timing import duration
+    first, fastest = timed[0], min(timed, key=lambda p: p.result)
+    lines = []
+    for p in timed[1:]:
+        speedup = first.result / p.result
+        if sr.study.variable == "layout":            # the same cores: the speed-up says it all
+            lines.append(f"  {sr.study.variable} = {p.value}: {speedup:.2f}× as fast as {first.value}")
+            continue
+        efficiency = speedup / (p.x / first.x) if first.x else float("nan")
+        lines.append(f"  {sr.study.variable} = {p.value}: {speedup:.2f}× as fast as {first.value}, "
+                     f"{100 * efficiency:.0f} % of what its cores would give")
+    if sr.study.variable == "layout":
+        lines.append(f"  Fastest: {sr.study.variable} = {fastest.value} (MPI tasks × threads), "
+                     f"{duration(fastest.result)}.")
+        return lines
+    enough = next(p for p in timed if p.result <= fastest.result * (1 + SPEED_TOLERANCE))
+    lines.append(f"  Fastest: {sr.study.variable} = {fastest.value}, {duration(fastest.result)}; within "
+                 f"{100 * SPEED_TOLERANCE:.0f} % of it from {sr.study.variable} = {enough.value} on: "
+                 "more cores gain little there, and are free for other jobs.")
+    return lines
 
 
 def converged_from(points, tolerance: float) -> str | None:
@@ -481,7 +602,11 @@ def report(sr: StudyResults) -> list[str]:
         change = f"{p.change:+8.3f}" if p.change is not None else ""
         lines.append(f"  {p.value:>8}  {p.step:<28} {p.state:<12} {result} {change}")
     have = sum(p.result is not None for p in sr.points)
-    if have < 2:
+    if sr.quantity == "time":
+        if have < 2:
+            lines.append("  Not enough run times yet: submit the steps, and let them complete.")
+        lines += speed_lines(sr)
+    elif have < 2:
         lines.append("  Not enough results yet: submit the steps, then vwf project get --for-excitons.")
     elif sr.converged_at is not None:
         lines.append(f"  Within {sr.tolerance:g} eV of the last result from {s.variable} = "

@@ -11,9 +11,10 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
                                QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-from ..core.studies import (ORDER, QUANTITIES, SUGGESTED, TOLERANCE_EV, StudyError, add_study, change_study,
-                            kind_of, next_in_order, remove_study, studies, study_for, study_results,
-                            tolerance_of)
+from ..core.studies import (ORDER, QUANTITIES, RESOURCES, SUGGESTED, TOLERANCE_EV, StudyError, add_study,
+                            change_study, kind_of, next_in_order, remove_study, speed_lines, studies,
+                            study_for, study_results, tolerance_of)
+from ..core.timing import duration
 
 
 class XYPlot(QWidget):
@@ -85,8 +86,7 @@ class NewStudyDialog(QDialog):
         form = QFormLayout(self)
         self.base = QComboBox()
         for step in project.steps:
-            if step.job and any(r.program == "yambo" and r.executable == "yambo" and r.input
-                                for r in step.job.runs):
+            if step.job:                             # any for threads and tasks; yambo's for its variables
                 self.base.addItem(step.id)
         self.project = project
         if base and self.base.findText(base) >= 0:
@@ -119,7 +119,8 @@ class NewStudyDialog(QDialog):
         """A study of this step and variable takes the new values: say so."""
         from ..yambopy_ext.io.yambo_variables import canonical_name
         base, variable = self.base.currentText(), self.variable.currentText().strip()
-        spelled = canonical_name(variable) if variable else None
+        spelled = (variable.lower() if variable.lower() in RESOURCES else canonical_name(variable)) \
+            if variable else None
         if not base or spelled is None:
             self.existing.setVisible(False)
             return
@@ -144,7 +145,10 @@ class NewStudyDialog(QDialog):
         kind = kind_of(step) if step is not None else None
         ordered = [v for v, _ in ORDER[kind] if v != "k-grid"] if kind else []
         self.variable.clear()
-        self.variable.addItems(ordered + [v for v in SUGGESTED if v not in ordered])
+        yambo = step is not None and step.job is not None and any(
+            r.program == "yambo" and r.executable == "yambo" and r.input for r in step.job.runs)
+        self.variable.addItems((ordered + [v for v in SUGGESTED if v not in ordered] if yambo else [])
+                               + list(RESOURCES))
         after = next_in_order(self.project, base) if kind else None
         if after:
             self.variable.setCurrentText(after[0])
@@ -313,13 +317,24 @@ class StudiesDialog(QDialog):
         for p in sr.points:
             r = self.table.rowCount()
             self.table.insertRow(r)
-            cells = [p.value, p.step, p.state, "" if p.result is None else f"{p.result:.3f}",
-                     "" if p.change is None else f"{p.change:+.3f}"]
+            if sr.quantity == "time":
+                cells = [p.value, p.step, p.state, "" if p.result is None else duration(p.result),
+                         "" if p.change is None else f"{p.change:+.0f} s"]
+            else:
+                cells = [p.value, p.step, p.state, "" if p.result is None else f"{p.result:.3f}",
+                         "" if p.change is None else f"{p.change:+.3f}"]
             for c, text in enumerate(cells):
                 self.table.setItem(r, c, QTableWidgetItem(text))
         self.plot.set_points([(p.x, p.result) for p in sr.points if p.result is not None],
                              sr.tolerance, s.variable + (f" ({s.unit})" if s.unit else ""))
+        unit = "s" if sr.quantity == "time" else "eV"
+        self.table.setHorizontalHeaderLabels(["Value", "Step", "State", f"Result ({unit})", f"Change ({unit})"])
         have = sum(p.result is not None for p in sr.points)
+        if sr.quantity == "time":
+            text = (" ".join(line.strip() for line in speed_lines(sr)) if have >= 2 else
+                    "Not enough run times yet: submit the study's steps, and let them complete.")
+            self.verdict.setText(f"Read back: {QUANTITIES[sr.quantity][0]}, from each job's record. " + text)
+            return
         if have < 2:
             text = "Not enough results yet: submit the study's steps, then Get results… for Visual Excitons."
         elif sr.converged_at is not None:

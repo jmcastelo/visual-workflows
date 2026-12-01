@@ -475,6 +475,31 @@ vwf project get --for-excitons
 vwf project studies k6-bse-NGsBlkXs               # the results against the values (named with the chain's tag)
 ```
 
+**Resources studies: how fast, not how converged.** The variable `threads`
+(OpenMP threads per MPI task) or `tasks` (MPI tasks per node) makes copies
+of any step with a job description that differ only in that: the same
+inputs, the same everything else. What is read back is each copy's run
+time, from its job's record (nothing to download), with each value's
+speed-up over the first, its efficiency (the speed-up per core added) and
+from which value the time is within 10 % of the fastest: more cores gain
+little there, and are better left to other jobs.
+
+```bash
+vwf project add-study k6-04-gw threads 8 16 24 48
+vwf project submit …                  # as printed
+vwf project studies k6-gw-threads
+  threads = 16: 1.82× as fast as 8, 91 % of what its cores would give
+  …
+  Fastest: threads = 48, 8 min 30 s; within 10 % of it from threads = 24 on: …
+```
+
+`layout` shares the same cores out differently: values TASKSxTHREADS
+(`1x16 4x4 16x1`), the speed-up of each over the first; whether MPI tasks
+or OpenMP threads use them better.
+
+The quantity `time` (the run time) can also be read back from any study:
+what a converged value costs.
+
 **Changing or removing a study.** A study whose copies have not run can
 take other values: **Change values…** in **Studies** (or right-click the
 study's group in the steps; `vwf project change-study NAME VALUE…`) makes
@@ -659,6 +684,28 @@ curve at an energy. The table gives each one's lowest bright exciton, how
 far below the lowest direct transition it lies, and its two strongest
 peaks. **Save image…** (PNG, SVG) and **Save data…** (CSV).
 
+### The BSE's solver: full or fast
+
+A BSE can be solved two ways (**BSE solver** in the chain window,
+`--bse-solver` on `add-qe-chain` and `yambo-input`):
+
+- **Full** (`BSSmod = "d"`, `WRbsWF`, the default): every exciton by
+  diagonalising the BSE matrix, with their wave functions: what Visual
+  Excitons reads. It costs the cube of the transitions: silicon's
+  12×12×12 (15552 transitions) took 27 minutes on 16 threads, 96 % of it
+  diagonalising.
+- **Fast** (`BSSmod = "hs"`, `BSSNEig = 50`, `BEnSteps = 1001`): the
+  spectrum by Haydock's recursion (a point every 0.01 eV), and the lowest
+  50 excitons by SLEPc, without wave functions: a fraction of the time,
+  for k-grid checks, where the spectrum and the binding are what is
+  compared.
+
+A fast BSE's Results take the lowest excitons (and the binding) from
+SLEPc's and the peaks from Haydock's spectrum; Spectra draws Haydock's
+spectrum as yambo computed it (in Im ε, with yambo's broadening, `BDmRange`:
+the window's broadening does not change it), labelled "Haydock". Not run on
+a cluster yet (2026-12-01): a first run will tell its times.
+
 ### A scissor from a GW
 
 A BSE can take its quasiparticle energies from a GW (`KfnQPdb`), or shift
@@ -703,6 +750,17 @@ nothing run on the cluster, and says what each step's databases hold:
   BSE was given (QP, or DFT with a scissor, from its input), and the peaks
   of the absorption rebuilt from the excitons (`--broadening`, 0.1 eV by
   default; yambo's own spectrum is its `o-*` file).
+
+Each step's report starts with where its time went, read from the
+programs' own reports (yambo's "Timing Overview", pw.x's routines table):
+
+```
+k12-04-bse:
+  Time: yambo ran 26 min 43 s: 96 % diagonalising the BSE matrix (25 min 32 s)
+```
+
+so what to speed up is plain: here the BSE's solver, or more threads for
+it (a resources study, below).
 
 Each number says what it is. For bulk silicon on a 6×6×6 grid (bands 2–7):
 

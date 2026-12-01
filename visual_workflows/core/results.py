@@ -404,6 +404,9 @@ class StepResults:
     errors: list = field(default_factory=list)       # databases that could not be read
     occupied: int | None = None                      # of the SAVE behind it (a GW or BSE step's)
     k_names: list | None = None                      # its irreducible k-points' names (Γ, X, k3…)
+    timings: list = field(default_factory=list)      # its runs' (core/timing.py): where the time went
+    bse_mode: str = ""                               # the BSE's solvers (BSSmod): "d", "hs"…
+    haydock: Path | None = None                      # its Haydock spectrum, if it has one
 
 
 def local_path(project, step, remote_relative: str) -> Path | None:
@@ -443,6 +446,43 @@ def bse_energies(project, step) -> tuple[str, float | None, Path | None]:
             return "DFT + scissor", float(block.rows[0][0]), None
         return "DFT", None, None
     return "DFT", None, None
+
+
+def bse_mode(step) -> str:
+    """A BSE step's solvers (yambo's BSSmod, lower case: d, s, h, hs…); "" if it says none."""
+    from ..yambopy_ext.io.yambo_input import read_yambo_input
+    for run in step.job.runs if step.job else []:
+        path = step.folder / run.input if run.program == "yambo" and run.input else None
+        if path is None or not path.is_file():
+            continue
+        inp = read_yambo_input(path.read_text(encoding="utf-8"))
+        if {f.lower() for f in inp.flags} & {"bss", "bse"}:
+            return str(inp.get("BSSmod", "") or "").strip().strip('"').lower()
+    return ""
+
+
+def haydock_spectrum(outputs: Path) -> Path | None:
+    """The newest Haydock spectrum at Q = 0 in a step's outputs (o-*.eps_q1_haydock_bse)."""
+    found = [p for p in _found(outputs, "o-*.eps_q1_haydock*") if p.is_file()]
+    return max(found, key=lambda p: p.stat().st_mtime) if found else None
+
+
+def read_eps(path) -> tuple[np.ndarray, np.ndarray, float | None]:
+    """Yambo's o-*.eps_q1_* file: (ω in eV, Im ε, its damping η in eV, if
+    it says, the mean of its range)."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8", errors="replace")
+    eta = None
+    m = re.search(r"^#\s*\|?\s*([0-9.Ee+-]+)\s*\|\s*([0-9.Ee+-]+)\s*\|.*Damping range", text, re.M)
+    if m:
+        eta = (float(m.group(1)) + float(m.group(2))) / 2
+    try:
+        data = np.loadtxt(path, comments="#", ndmin=2)
+    except ValueError as e:
+        raise ResultsError(f"{path}: {e}") from None
+    if data.shape[1] < 2 or not len(data):
+        raise ResultsError(f"{path}: no spectrum in it")
+    return data[:, 0], data[:, 1], eta
 
 
 def _q_number(path: Path) -> tuple:
@@ -499,6 +539,9 @@ def project_results(project, steps=None, broadening: float = BROADENING_EV) -> l
             except ResultsError as e:
                 r.errors.append(str(e))
         bse_dbs = bse_databases(outputs)
+        r.haydock = haydock_spectrum(outputs)
+        if bse_dbs or r.haydock is not None:
+            r.bse_mode = bse_mode(step)
         if bse_dbs:
             r.energies_from, r.scissor, qp_path = bse_energies(project, step)
             qp = None
@@ -525,7 +568,9 @@ def project_results(project, steps=None, broadening: float = BROADENING_EV) -> l
                 if bse.q_index == 1:
                     r.findings += check_bse(bse, r.transition, r.energies_from, dft_transition,
                                             _with_slab_cutoff(step))
-        if r.save or r.qp or r.bse or r.errors:
+        from .timing import step_timings
+        r.timings = step_timings(step)
+        if r.save or r.qp or r.bse or r.errors or r.timings or r.haydock:
             out.append(r)
     return out
 
@@ -606,6 +651,8 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
     lines = []
     for r in results:
         lines.append(f"{r.step}:")
+        for t in r.timings:
+            lines.append(f"  Time: {t.text()}")
         names = r.k_names
         occupied = r.save.occupied if r.save else r.occupied
         if r.save:
@@ -650,7 +697,11 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
             lines.append(f"  BSE at {q}{bands}{', ' + energies if energies else ''}")
             n = len(bse.energies)
             made = ""
-            if bse.bands and occupied and bse.bands[0] <= occupied < bse.bands[1]:
+            lowest_only = "s" in r.bse_mode and "d" not in r.bse_mode
+            if lowest_only:
+                made = " (the lowest, by SLEPc; the spectrum is Haydock's)" if r.haydock else \
+                    " (the lowest, by SLEPc)"
+            elif bse.bands and occupied and bse.bands[0] <= occupied < bse.bands[1]:
                 nv, nc = occupied - bse.bands[0] + 1, bse.bands[1] - occupied
                 if n % (nv * nc) == 0:
                     made = (f" (one per transition: {nv} valence × {nc} conduction bands × "
@@ -667,7 +718,20 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
             if b is not None:
                 lines.append(f"    Binding energy: {b:.2f} eV, the lowest exciton below the lowest direct "
                              f"transition ({r.transition:.2f} eV)")
-            if bse.peaks:
+            haydock_peaks = None
+            if r.haydock is not None and bse.q_index == 1:
+                try:
+                    w, im, eta = read_eps(r.haydock)
+                    haydock_peaks = find_peaks(w, im, 0.02)
+                except ResultsError:
+                    haydock_peaks = None
+            if haydock_peaks:
+                shown = sorted(sorted(haydock_peaks, key=lambda p: -p.height)[:peaks], key=lambda p: p.energy)
+                lines.append("    Absorption peaks, with their heights relative to the highest (Haydock's "
+                             f"spectrum, {eta:g} eV broadening):" if eta else
+                             "    Absorption peaks, with their heights relative to the highest (Haydock's spectrum):")
+                lines.append("      " + ", ".join(f"{p.energy:.2f} eV ({p.height:.2f})" for p in shown))
+            elif bse.peaks and not lowest_only:
                 shown = sorted(sorted(bse.peaks, key=lambda p: -p.height)[:peaks], key=lambda p: p.energy)
                 lines.append("    Absorption peaks, with their heights relative to the highest (the spectrum "
                              f"rebuilt from the excitons, {bse.broadening:g} eV broadening):")

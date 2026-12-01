@@ -223,3 +223,65 @@ def test_the_first_strong_peak_does_not_swap(tmp_path):
     first = study_results(p, s, "bse-first-peak")
     assert [round(x.result, 2) for x in first.points] == [3.14, 3.14] and first.converged_at == "2"
     assert first.tolerance == pytest.approx(0.1)
+
+
+def test_a_resources_study(tmp_path, capsys):
+    """Copies that differ only in threads; their run times from the jobs'
+    records, the speed-ups, and from where more cores gain little."""
+    from datetime import datetime, timedelta, timezone
+
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.studies import RESOURCES, speed_lines
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "k6-05-bse", "threads", ["8", "16", "24", "48"])
+    assert s.name == "k6-bse-threads" and s.variable == "threads" and set(RESOURCES) == {"threads", "tasks", "layout"}
+    base = p.step("k6-05-bse")
+    copies = [p.step(i) for i in s.steps]
+    assert [c.job.cpus_per_task for c in copies] == [8, 16, 24, 48]
+    assert all(c.job.tasks_per_node == base.job.tasks_per_node and c.job.runs == base.job.runs for c in copies)
+    assert all((c.folder / "bse.in").read_text() == (base.folder / "bse.in").read_text() for c in copies)
+    with pytest.raises(StudyError, match="not a number of OpenMP threads"):
+        add_study(p, "k6-05-bse", "threads", ["4", "x"], name="other")
+    assert add_study(p, "k6-01-scf", "tasks", ["4", "8"]).name == "k6-scf-tasks"    # any step with a job
+    sr = study_results(p, s)
+    assert sr.quantity == "time" and "Not enough run times" in "\n".join(report(sr))
+    start = datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    for copy, minutes in zip(copies[:3] + copies[3:], (20, 11, 9, 8.5)):
+        copy.jobs.append(JobRecord("1", start, JobState.COMPLETED, final=True, started=start,
+                                   ended=start + timedelta(minutes=minutes)))
+        copy.save()
+    sr = study_results(Project.load(p.path), s)
+    assert [round(x.result) for x in sr.points] == [1200, 660, 540, 510] and sr.converged_at is None
+    lines = speed_lines(sr)
+    assert "threads = 16: 1.82× as fast as 8, 91 %" in lines[0]
+    assert "threads = 48: 2.35× as fast as 8, 39 %" in lines[2]
+    assert "Fastest: threads = 48, 8 min 30 s; within 10 % of it from threads = 24 on" in lines[3]
+    # edited since: new values make another study
+    (base.folder / "bse.in").write_text((base.folder / "bse.in").read_text() + "\n# edited\n")
+    assert add_study(p, "k6-05-bse", "threads", ["32", "40"]).name == "k6-bse-threads-2"
+    assert cli.main(["project", "studies", "k6-bse-threads", "-C", str(p.path)]) == 0
+    assert "Fastest: threads = 48" in capsys.readouterr().out
+
+
+def test_a_layout_study_shares_the_same_cores_out(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.studies import speed_lines
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "k6-04-gw", "layout", ["1x16", "4x4", "16x1"])
+    assert [(p.step(i).job.tasks_per_node, p.step(i).job.cpus_per_task) for i in s.steps] == \
+        [(1, 16), (4, 4), (16, 1)]
+    with pytest.raises(StudyError, match="not TASKSxTHREADS"):
+        add_study(p, "k6-04-gw", "layout", ["4", "2x8"], name="x")
+    start = datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    for sid, minutes in zip(s.steps, (7.5, 3, 4)):
+        step = p.step(sid)
+        step.jobs.append(JobRecord("1", start, JobState.COMPLETED, final=True, started=start,
+                                   ended=start + timedelta(minutes=minutes)))
+        step.save()
+    lines = speed_lines(study_results(Project.load(p.path), s))
+    assert lines[0] == "  layout = 4x4: 2.50× as fast as 1x16"
+    assert lines[-1] == "  Fastest: layout = 4x4 (MPI tasks × threads), 3 min 00 s."

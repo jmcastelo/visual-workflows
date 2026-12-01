@@ -642,7 +642,7 @@ def check_for_visual_excitons(inp: YamboInput, where: str = "") -> list[Problem]
         return [Problem(f"BSSmod = {inp.get('BSSmod')!r} writes no ndb.BS_diago_Q*: Visual "
                         "Excitons needs a diagonalising solver (d, or s for SLEPc).", where,
                         error=False)]
-    if not inp.has_flag("WRbsWF"):
+    if not inp.has_flag("WRbsWF") and "h" not in mode:      # with Haydock: a spectrum run, chosen so
         return [Problem("no WRbsWF: the excitons' eigenvectors are not written, and Visual "
                         "Excitons needs them.", where, error=False)]
     return []

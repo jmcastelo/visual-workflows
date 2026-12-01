@@ -165,6 +165,15 @@ class QeChainDialog(QDialog):
         srow.addWidget(self.scissor_from_label, 1)
         y.addRow("Scissor", srow)
         y.addRow(self.bse_rim_w)
+        self.bse_solver = QComboBox()
+        self.bse_solver.addItem("Full diagonalisation: every exciton, for Visual Excitons", "full")
+        self.bse_solver.addItem("Fast: the spectrum (Haydock) and the lowest excitons (SLEPc), for k-grid "
+                                "checks", "fast")
+        self.bse_solver.setToolTip("A full diagonalisation costs the cube of the transitions (27 min for "
+                                   "silicon's 12×12×12 on 16 threads); Haydock's recursion gives the "
+                                   "spectrum and SLEPc the lowest excitons in a fraction of it, without "
+                                   "their wave functions")
+        y.addRow("BSE solver", self.bse_solver)
         y.addRow(self.bse_all_q)
         y.addRow("Bands", wrow)
         y.addRow(self.window_note)
@@ -459,7 +468,8 @@ class QeChainDialog(QDialog):
                                 if all(b.value() for b in self.window) else None),   # None: from the occupied bands
                 "bse_rim_w": bool(bse) and self.bse_rim_w.isChecked(),
                 "gw_terminator": gw and self.gw_terminator.isChecked(),
-                "bse_all_q": bool(bse) and self.bse_all_q.isChecked()}
+                "bse_all_q": bool(bse) and self.bse_all_q.isChecked(),
+                "bse_solver": self.bse_solver.currentData() if bse else "full"}
 
     def _show_window(self):
         """Which of the GW and BSE bands are valence and which conduction."""
@@ -499,6 +509,7 @@ class QeChainDialog(QDialog):
         self.yambo_resources.setEnabled(bool(self._yambo_choices().get("gw")
                                              or self._yambo_choices().get("bse")))
         self.bse_all_q.setEnabled(self.bse.currentData() is not None)
+        self.bse_solver.setEnabled(self.bse.currentData() is not None)
         self.gw_terminator.setEnabled(self.gw.isChecked())
         text = "Steps: " + " → ".join(folders.values())
         if self.scf_text and self.nscf.isChecked():

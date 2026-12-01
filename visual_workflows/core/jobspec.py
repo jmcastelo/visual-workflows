@@ -621,6 +621,7 @@ def render(spec: JobSpec, profile: ClusterProfile, name: str, espresso_pseudo: s
             "    grep -h '\\[ERROR\\]' $found | sort -u >&2",
             "    return 1",
             "}", ""]
+    lines += _node_scratch(spec, profile)
     lines += [f"export OMP_NUM_THREADS={spec.cpus_per_task}" if per_core > 1 else
               "export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK"]
     if spec.cpus_per_task > 1:
@@ -710,6 +711,49 @@ def _launcher(program: Program) -> str:
         return f"srun{options} "
     count = "-n" if program.mpi_launcher == "mpiexec" else "-np"
     return f"{program.mpi_launcher} {count} $SLURM_NTASKS{options} "
+
+
+def own_job_folders(run) -> list[str]:
+    """A yambo run's -J folders inside its step's folder (not another step's,
+    ../k6-04-gw/gw, which it only reads)."""
+    out = []
+    for name in run.jobs or []:
+        for part in str(name).split(","):
+            part = part.strip().rstrip("/")
+            if part and "/" not in part and part not in (".", ".."):
+                out.append(part)
+    return out
+
+
+def _node_scratch(spec: JobSpec, profile) -> list[str]:
+    """Lines moving the yambo runs' own databases folders to the node's disk
+    for the run, and back at its end (the profile's node_scratch; one node)."""
+    where = getattr(profile, "node_scratch", "") or ""
+    folders = list(dict.fromkeys(f for run in spec.runs if run.yambo_style and run.executable == "yambo"
+                                 for f in own_job_folders(run)))
+    if not where or not folders or spec.nodes != 1:
+        return []
+    names = " ".join(quote(f) for f in folders)
+    return [
+        "# yambo's databases (" + ", ".join(f + "/" for f in folders) + ") on the node's own disk during",
+        "# the run, copied back at its end (cluster profile: node scratch): several MPI",
+        "# tasks writing them on an NFS home wait on locks",
+        f'_vwf_node="{_double_quoted(where)}/vwf-${{SLURM_JOB_ID:-$$}}"',
+        'mkdir -p "$_vwf_node"',
+        f"for _d in {names}; do",
+        '    if [ -d "$_d" ] && [ ! -L "$_d" ]; then cp -a "$_d" "$_vwf_node/" && rm -rf "$_d"; fi',
+        '    mkdir -p "$_vwf_node/$_d" && ln -sfn "$_vwf_node/$_d" "$_d"',
+        "done",
+        "_vwf_back() {",
+        "    local rc=$?",
+        f"    for _d in {names}; do",
+        '        if [ -L "$_d" ]; then rm -f "$_d"; cp -a "$_vwf_node/$_d" "$_d"; fi',
+        "    done",
+        '    rm -rf "$_vwf_node"',
+        "    # then the job's status, which this trap replaces, with the run's exit code",
+        "    if declare -F _vwf_exit >/dev/null; then (exit $rc); _vwf_exit; fi",
+        "}",
+        "trap _vwf_back EXIT", ""]
 
 
 def _walltime(run: Run) -> bool:

@@ -1231,7 +1231,7 @@ def cmd_project_add_qe_chain(args):
                     scissor_from=str(args.scissor_from) if args.scissor_from else None,
                     yambo_bands=tuple(args.yambo_bands) if args.yambo_bands else None,
                     bse_rim_w=args.bse_rim_w, gw_terminator=args.gw_terminator,
-                    bse_all_q=args.bse_all_q, tag=args.tag, title=args.name,
+                    bse_all_q=args.bse_all_q, bse_solver=args.bse_solver, tag=args.tag, title=args.name,
                     yambo_job=(replace(job, tasks_per_node=args.yambo_tasks_per_node or job.tasks_per_node,
                                        cpus_per_task=args.yambo_cpus_per_task or 1)
                                if args.yambo_tasks_per_node or args.yambo_cpus_per_task else None))
@@ -1337,7 +1337,11 @@ def cmd_project_add_study(args):
           f"vwf project studies {s.name}.")
     from .core.studies import ORDER, kind_of, next_in_order
     kind = kind_of(project.step(s.base))
-    if kind:
+    from .core.studies import RESOURCES
+    if s.variable in RESOURCES:
+        print(f"A resources study: each copy runs the same with another number of {RESOURCES[s.variable][1]}; "
+              f"vwf project studies {s.name} gives their times and speed-ups.")
+    elif kind:
         order = [v for v, _ in ORDER[kind]]
         if s.variable in order:
             after = next_in_order(project, s.base)
@@ -1529,7 +1533,7 @@ def cmd_yambo_input(args):
             made = bse_input(save, qp_db=args.qp_db, scissor_ev=args.scissor, bands=bands,
                              scissor_from=args.scissor_from,
                              tasks=args.tasks, version=args.yambo_version, rim_w=args.rim_w is not False,
-                             all_q=args.all_q)
+                             all_q=args.all_q, solver=args.bse_solver)
     except (ValueError, ResultsError) as e:
         raise UserError(f"{e}" + (" (--bands FIRST LAST)" if "bands yourself" in str(e) else "")) from None
     sys.stdout.write(made.text(args.yambo_version))
@@ -1809,6 +1813,10 @@ def parser() -> argparse.ArgumentParser:
                     help="QPkrange's and BSEBands' bands (default: 2 below and 2 above the gap)")
     qc.add_argument("--gw-terminator", action="store_true",
                     help="the GW with the Bruneval–Gonze terminator (GTermKind \"BG\"): fewer bands needed")
+    qc.add_argument("--bse-solver", choices=["full", "fast"], default="full",
+                    help="full: every exciton, with their wave functions (Visual Excitons); fast: the "
+                         "spectrum by Haydock and the lowest excitons by SLEPc, far faster on dense grids "
+                         "(k-grid checks)")
     qc.add_argument("--bse-all-q", action="store_true",
                     help="the BSE at every transferred momentum Q (the excitons' dispersion): "
                          "as many BSEs as irreducible k-points")
@@ -1876,6 +1884,9 @@ def parser() -> argparse.ArgumentParser:
     yi.add_argument("--scissor-from", type=Path, metavar="PATH",
                     help="or a scissor fitted to a GW's ndb.QP (shift and stretches, on the BSE's bands)")
     yi.add_argument("--tasks", type=int, default=1, help="MPI tasks: the parallel roles for them")
+    yi.add_argument("--bse-solver", choices=["full", "fast"], default="full",
+                    help="full: every exciton (Visual Excitons); fast: Haydock's spectrum and SLEPc's "
+                         "lowest excitons")
     yi.add_argument("--all-q", action="store_true",
                     help="BSE: at every transferred momentum Q (BSEQptR), the excitons' dispersion")
     yi.add_argument("--terminator", action="store_true",

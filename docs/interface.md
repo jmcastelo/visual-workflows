@@ -179,7 +179,9 @@ The windows the actions open:
   time); the GW and BSE steps get the same, or MPI tasks and threads per task
   of their own (one task with threads, on Lynx); each step can be changed afterwards with **Edit…**. With
   **Yambo, after p2y**: a GW step (plasmon pole) and a BSE on its QP
-  energies, or a BSE on DFT energies with a scissor shift, for the bands
+  energies, or a BSE on DFT energies with a scissor shift (**BSE solver**:
+  full, every exciton for Visual Excitons, or fast, Haydock's spectrum and
+  SLEPc's lowest excitons, for k-grid checks), for the bands
   around the gap (2 below and 2 above by default; the line under them says
   which are valence and which conduction, and why degenerate sets are kept
   whole); p2y's step then also runs
@@ -236,7 +238,9 @@ The windows the actions open:
   over several values of one variable (offered in the recommended order,
   the next one for the step chosen); a study's results show as a table and
   a plot against its values, with the tolerance shaded (0.05 eV for
-  energies, 0.1 eV for a peak, as the quantity read back). **Change
+  energies, 0.1 eV for a peak, as the quantity read back). **Variable**
+  `threads`, `tasks` or `layout` (TASKSxTHREADS), for any step, makes a resources study: its run
+  times, speed-ups and from where more cores gain little. **Change
   values…** (while none of its copies has run) and **Remove study…**, also
   from the study's group in the steps (right-click).
 - **Spectra:** the absorption of several BSE steps on one plot, in

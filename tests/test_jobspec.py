@@ -454,3 +454,39 @@ def test_a_yambo_stop_fails_the_job(tmp_path, report, code):
         assert "Stopped on an error" in r.stderr and "Trying to overwrite variable" in r.stderr
         assert "from an earlier run" not in r.stderr
     assert not (work / ".vwf-yambo-start").exists()
+
+
+@pytest.mark.parametrize("code", [0, 3])
+def test_yambo_databases_on_the_node_scratch(tmp_path, code):
+    """With the profile's node scratch, yambo writes its -J folder on the
+    node's disk; it is copied back at the end, failed or not, and the job's
+    status is still written (the trap is chained)."""
+    fake = tmp_path / "fake-yambo"
+    fake.write_text("#!/bin/bash\necho db > gw/ndb.QP\nreadlink gw > where.txt\n"
+                    f"echo ok > r-gw_ppa\nexit {code}\n")
+    fake.chmod(0o755)
+    node = tmp_path / "node"
+    node.mkdir()
+    profile = ClusterProfile(name="Local", connection=ConnectionSettings(host="localhost"),
+                             partitions={"cpu": Partition("", cores_per_node=4)},
+                             programs={"yambo": Program([], executables={"yambo": str(fake)})},
+                             node_scratch=str(node))
+    spec = JobSpec(partition="cpu", nodes=1, tasks_per_node=1, cpus_per_task=1, memory="1G", time="",
+                   runs=[Run("yambo", "yambo", "gw.in", jobs=["gw", "../k6-03-p2y/x"], mpi=False)])
+    script = render(spec, profile, "k6-04-gw")
+    assert "on the node's own disk" in script and "for _d in gw;" in script     # not the other step's
+    assert "node's own disk" not in render(JobSpec(**{**spec.__dict__, "nodes": 2}), profile, "x")
+    work = tmp_path / "step"
+    (work / "gw").mkdir(parents=True)
+    (work / "gw" / "ndb.pp").write_text("an earlier run's")
+    (work / "job.sh").write_text(jobstatus.add_status_lines(script))
+    r = subprocess.run(["bash", "job.sh"], cwd=work, capture_output=True, text=True,
+                       env={**os.environ, "SLURM_JOB_ID": "77", "SLURM_SUBMIT_DIR": str(work)})
+    assert r.returncode == code, r.stderr
+    assert (work / "where.txt").read_text().strip() == f"{node}/vwf-77/gw"        # written there
+    gw = work / "gw"
+    assert gw.is_dir() and not gw.is_symlink()                                      # back, a folder
+    assert (gw / "ndb.QP").read_text() == "db\n" and (gw / "ndb.pp").read_text() == "an earlier run's"
+    assert not (node / "vwf-77").exists()
+    status = (work / ".vwf" / "job-77.status").read_text()
+    assert f"ended " in status and status.strip().endswith(f" {code}")

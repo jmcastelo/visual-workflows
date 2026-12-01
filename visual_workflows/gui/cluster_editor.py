@@ -129,6 +129,11 @@ class ClusterEditor(QWidget):
                                                  "(for the Files tab)")
         self.pseudos = QLineEdit(placeholderText="a folder of pseudopotentials on the cluster "
                                                  "(for projects without their own)")
+        self.node_scratch = QLineEdit(placeholderText="e.g. $TMPDIR or /tmp: yambo's databases on the "
+                                                      "node's own disk during a run (one node)")
+        self.node_scratch.setToolTip("Written there during a one-node yambo run and copied back into the "
+                                     "step at its end: no NFS locks with several MPI tasks. Empty: in "
+                                     "the step's folder")
         self.python = QLineEdit()
         self.account = QLineEdit(placeholderText="only if the cluster needs one")
         self.qos = QLineEdit()
@@ -136,7 +141,7 @@ class ClusterEditor(QWidget):
                                                          "(e.g. Spack's)")
         self.module_use.setMaximumHeight(70)
         for label, w in (("Projects folder", self.work_root), ("Scratch", self.scratch),
-                         ("Pseudopotentials", self.pseudos),
+                         ("Node scratch", self.node_scratch), ("Pseudopotentials", self.pseudos),
                          ("Python", self.python), ("Account", self.account), ("QOS", self.qos),
                          ("Module folders", self.module_use)):
             g.addRow(label, w)
@@ -213,6 +218,7 @@ class ClusterEditor(QWidget):
         self.key_file.setText(c.key_file)
         self.work_root.setText(profile.work_root)
         self.scratch.setText(profile.scratch)
+        self.node_scratch.setText(profile.node_scratch)
         self.pseudos.setText(profile.pseudos)
         self.python.setText(profile.python)
         self.account.setText(profile.account)
@@ -274,6 +280,7 @@ class ClusterEditor(QWidget):
             connect_timeout=self.profile.connection.connect_timeout)
         p.work_root = self.work_root.text().strip()
         p.scratch = self.scratch.text().strip()
+        p.node_scratch = self.node_scratch.text().strip()
         p.pseudos = self.pseudos.text().strip()
         p.python = self.python.text().strip() or "python3"
         p.account = self.account.text().strip()

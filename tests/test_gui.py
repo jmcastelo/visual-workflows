@@ -903,6 +903,10 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     c.bse_rim_w.setChecked(False)
     assert c._yambo_choices()["bse_rim_w"] is False
     c.bse_rim_w.setChecked(True)
+    assert c._yambo_choices()["bse_solver"] == "full" and c.bse_solver.isEnabled()
+    c.bse_solver.setCurrentIndex(c.bse_solver.findData("fast"))
+    assert c._yambo_choices()["bse_solver"] == "fast" and c.chain().bse_solver == "fast"
+    c.bse_solver.setCurrentIndex(c.bse_solver.findData("full"))
     assert c._yambo_choices()["bse_all_q"] is False
     c.bse_all_q.setChecked(True)
     assert c._yambo_choices()["bse_all_q"] is True
@@ -1100,7 +1104,10 @@ def test_studies_window(window, tmp_path):
     d = pv.studies_dialog
     assert "No study yet" in d.verdict.text()
     form = NewStudyDialog(pv.project, "k6-05-bse", d)
-    assert form.base.currentText() == "k6-05-bse" and form.base.findText("k6-01-scf") < 0
+    assert form.base.currentText() == "k6-05-bse"
+    form.base.setCurrentText("k6-01-scf")                        # a pw.x step: its resources only
+    assert [form.variable.itemText(i) for i in range(form.variable.count())] == ["threads", "tasks", "layout"]
+    form.base.setCurrentText("k6-05-bse")
     assert form.variable.currentText() == "BSENGexx" and "Next here: <b>BSENGexx</b>" in form.order.text()
     form.base.setCurrentText("k6-04-gw")
     assert form.variable.currentText() == "EXXRLvcs" and "GW step" in form.order.text()
@@ -1314,6 +1321,36 @@ def test_submitting_a_failed_yambo_step_again_asks_whether_afresh(window, loop, 
     pv.select_steps(["k6-01-scf"])
     run(loop, pv.submit())
     assert asked[-1] == set()
+
+
+def test_a_resources_study_in_the_window(window, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    from test_results import chain
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.studies import add_study
+    from visual_workflows.gui.study_view import NewStudyDialog
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "k6-04-gw", "threads", ["8", "16"])
+    start = datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    for sid, minutes in zip(s.steps, (10, 6)):
+        step = p.step(sid)
+        step.jobs.append(JobRecord("1", start, JobState.COMPLETED, final=True, started=start,
+                                   ended=start + timedelta(minutes=minutes)))
+        step.save()
+    pv.open_project(p.path)
+    pv.show_studies()
+    d = pv.studies_dialog
+    assert d.table.horizontalHeaderItem(3).text() == "Result (s)"
+    assert [d.table.item(i, 3).text() for i in range(2)] == ["10 min 00 s", "6 min 00 s"]
+    assert "1.67× as fast as 8" in d.verdict.text() and "Fastest: threads = 16" in d.verdict.text()
+    form = NewStudyDialog(pv.project, "k6-04-gw", d)
+    assert "threads" in [form.variable.itemText(i) for i in range(form.variable.count())]
+    form.variable.setCurrentText("threads")
+    assert "k6-gw-threads has 8, 16" in form.existing.text()
+    d.close()
 
 
 def test_chains_in_the_tree(window, tmp_path):

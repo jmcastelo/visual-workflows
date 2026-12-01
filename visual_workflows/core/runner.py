@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
 from . import jobspec, jobstatus, pseudos
+from .jobspec import own_job_folders  # noqa: F401 - also used from here
 from .modules import Modules
 from .profile import ClusterProfile
 from .project import JobRecord, Project, ProjectError, Step, done
@@ -63,18 +64,6 @@ async def expand_remote_path(transport: Transport, path: str) -> str:
     r = await transport.run(f'printf "%s" "{escaped}"')
     r.check()
     return r.stdout
-
-
-def own_job_folders(run) -> list[str]:
-    """A yambo run's -J folders inside its step's folder (not another step's,
-    ../k6-04-gw/gw, which it only reads)."""
-    out = []
-    for name in run.jobs or []:
-        for part in str(name).split(","):
-            part = part.strip().rstrip("/")
-            if part and "/" not in part and part not in (".", ".."):
-                out.append(part)
-    return out
 
 
 class Runner:

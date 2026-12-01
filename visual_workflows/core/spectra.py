@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .results import (BROADENING_EV, HARTREE_EV, ResultsError, StepResults, _array, _complex, _dataset,
-                      _q_number, bse_databases, project_results)
+                      _q_number, bse_databases, bse_mode, haydock_spectrum, project_results, read_eps)
 
 # The fit to yambo's ε₂ is kept when it is this close, at worst, relative to the highest point
 FIT_TOLERANCE = 0.02
@@ -53,14 +53,19 @@ class Spectrum:
     eps: Path | None = None          # yambo's ε₂ file, if downloaded
     results: StepResults | None = None
     notes: list = field(default_factory=list)
+    haydock: tuple | None = None     # (ω, Im ε) of yambo's Haydock spectrum: drawn as it is
 
     @property
     def absolute(self) -> bool:
-        return self.scale is not None
+        return self.scale is not None or self.haydock is not None
 
     def curve(self, w, broadening: float = BROADENING_EV) -> np.ndarray:
         """Im ε on the energies `w` (eV): yambo's units if fitted, else
-        rebuilt and not scaled (see `relative`)."""
+        rebuilt and not scaled (see `relative`). A Haydock spectrum as yambo
+        computed it, with its own broadening."""
+        if self.haydock is not None:
+            hw, him = self.haydock
+            return np.interp(np.asarray(w, float), hw, him, left=0.0, right=0.0)
         return lorentzians(self.excitons, np.asarray(w, float), broadening) * (self.scale or 1.0)
 
 
@@ -83,24 +88,6 @@ def read_excitons(path) -> Excitons:
         right = _complex(_array(ds, "BS_right_Residuals", path))
     order = np.argsort(energies)
     return Excitons(energies[order], np.abs(left * right)[order])
-
-
-def read_eps(path) -> tuple[np.ndarray, np.ndarray, float | None]:
-    """Yambo's o-*.eps_q1_* file: (ω in eV, Im ε, its damping η in eV, if
-    it says, the mean of its range)."""
-    path = Path(path)
-    text = path.read_text(encoding="utf-8", errors="replace")
-    eta = None
-    m = re.search(r"^#\s*\|?\s*([0-9.Ee+-]+)\s*\|\s*([0-9.Ee+-]+)\s*\|.*Damping range", text, re.M)
-    if m:
-        eta = (float(m.group(1)) + float(m.group(2))) / 2
-    try:
-        data = np.loadtxt(path, comments="#", ndmin=2)
-    except ValueError as e:
-        raise SpectrumError(f"{path}: {e}") from None
-    if data.shape[1] < 2 or not len(data):
-        raise SpectrumError(f"{path}: no spectrum in it")
-    return data[:, 0], data[:, 1], eta
 
 
 def fit_scale(ex: Excitons, w, im, eta: float) -> tuple[float, float]:
@@ -154,10 +141,12 @@ def _label(step_id: str, grid, r: StepResults | None) -> str:
 
 
 def bse_steps(project) -> list:
-    """The steps with a downloaded BSE at Q = 0, in the project's order."""
+    """The steps with a downloaded BSE at Q = 0 (its excitons, or a Haydock
+    spectrum), in the project's order."""
     from .project import OUTPUTS_DIR
     return [s for s in project.steps
-            if any(_q_number(p)[1] == 1 for p in bse_databases(s.folder / OUTPUTS_DIR))]
+            if any(_q_number(p)[1] == 1 for p in bse_databases(s.folder / OUTPUTS_DIR))
+            or haydock_spectrum(s.folder / OUTPUTS_DIR) is not None]
 
 
 def step_spectrum(project, step) -> Spectrum:
@@ -165,14 +154,25 @@ def step_spectrum(project, step) -> Spectrum:
     from .project import OUTPUTS_DIR
     outputs = step.folder / OUTPUTS_DIR
     dbs = [p for p in bse_databases(outputs) if _q_number(p)[1] == 1]
-    if not dbs:
+    hay = haydock_spectrum(outputs)
+    if not dbs and hay is None:
         raise SpectrumError(f"{step.id}: no BSE downloaded (Get results, once it has run)")
-    ex = read_excitons(dbs[0])
+    ex = read_excitons(dbs[0]) if dbs else Excitons(np.zeros(0), np.zeros(0))
     try:
         r = next(iter(project_results(project, [step])), None)
     except ResultsError:
         r = None
+    mode = bse_mode(step)
     s = Spectrum(step.id, _label(step.id, nscf_grid(project, step), r), ex, results=r)
+    if hay is not None and (not dbs or ("s" in mode and "d" not in mode)):
+        # only the lowest excitons (SLEPc), or none: the spectrum is Haydock's
+        w, im, eta = read_eps(hay)
+        s.haydock, s.eps = (w, im), hay
+        s.label += " · Haydock"
+        s.notes.append("Haydock's spectrum, with yambo's broadening"
+                       + (f" ({eta:g} eV)" if eta else "") + ": the window's broadening does not change it"
+                       + (f"; the lowest {len(ex.energies)} excitons by SLEPc" if len(ex.energies) else ""))
+        return s
     eps = sorted(outputs.glob("o-*.eps_q1_*"))
     if not eps:
         s.notes.append("yambo's ε₂ not downloaded: drawn relative to its highest point")
@@ -197,9 +197,18 @@ def energy_grid(spectra, broadening: float = BROADENING_EV, low: float | None = 
                 high: float | None = None, points: int = POINTS) -> np.ndarray:
     """Energies covering the spectra's excitons."""
     if low is None or high is None:
-        e = np.concatenate([s.excitons.energies for s in spectra]) if spectra else np.array([0.0, 10.0])
-        low = max(0.0, float(e.min()) - 5 * broadening) if low is None else low
-        high = float(e.max()) + 5 * broadening if high is None else high
+        ends = []
+        for s in spectra:
+            if s.haydock is not None:               # where yambo's spectrum is not nothing
+                hw, him = s.haydock
+                seen = hw[him > 0.01 * him.max()] if him.max() > 0 else hw
+                ends += [float(seen.min()), float(seen.max())]
+            elif len(s.excitons.energies):
+                ends += [float(s.excitons.energies.min()) - 5 * broadening,
+                         float(s.excitons.energies.max()) + 5 * broadening]
+        ends = ends or [0.0, 10.0]
+        low = max(0.0, min(ends)) if low is None else low
+        high = max(ends) if high is None else high
     return np.linspace(low, high, points)
 
 
@@ -220,7 +229,10 @@ def summary(s: Spectrum, broadening: float = BROADENING_EV) -> Summary:
     bright = e[st >= BRIGHT_SHARE * top] if top > 0 else e[:0]
     lowest = float(bright[0]) if len(bright) else None
     transition = s.results.transition if s.results is not None else None
-    peaks = find_peaks(*absorption(e, st / top, broadening)) if top > 0 else []
+    if s.haydock is not None:
+        peaks = find_peaks(*s.haydock)
+    else:
+        peaks = find_peaks(*absorption(e, st / top, broadening)) if top > 0 else []
     strongest = sorted(sorted(peaks, key=lambda p: -p.height)[:2], key=lambda p: p.energy)
     return Summary(len(e), lowest, transition - lowest if transition is not None and lowest is not None
                    else None, strongest)
