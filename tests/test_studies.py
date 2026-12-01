@@ -263,7 +263,8 @@ def test_a_resources_study(tmp_path, capsys):
     (base.folder / "bse.in").write_text((base.folder / "bse.in").read_text() + "\n# edited\n")
     assert add_study(p, "k6-05-bse", "threads", ["32", "40"]).name == "k6-bse-threads-2"
     assert cli.main(["project", "studies", "k6-bse-threads", "-C", str(p.path)]) == 0
-    assert "Fastest: threads = 48" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Fastest: threads = 48" in out and "20 min 00 s" in out
 
 
 def test_a_layout_study_shares_the_same_cores_out(tmp_path):

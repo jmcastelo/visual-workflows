@@ -599,9 +599,14 @@ def report(sr: StudyResults) -> list[str]:
     lines = [f"{s.name}: {s.variable}{unit} over {', '.join(s.values)}, from {s.base}; "
              f"{QUANTITIES[sr.quantity][0]}"]
     lines.append(f"  {'value':>8}  {'step':<28} {'state':<12} {'result':>9} {'change':>8}")
+    from .timing import duration
     for p in sr.points:
-        result = f"{p.result:9.3f}" if p.result is not None else "        -"
-        change = f"{p.change:+8.3f}" if p.change is not None else ""
+        if sr.quantity == "time":                       # run times as times, not seconds to 3 decimals
+            result = f"{duration(p.result):>13}" if p.result is not None else f"{'-':>13}"
+            change = f"{p.change:+6.0f} s" if p.change is not None else ""
+        else:
+            result = f"{p.result:9.3f}" if p.result is not None else "        -"
+            change = f"{p.change:+8.3f}" if p.change is not None else ""
         lines.append(f"  {p.value:>8}  {p.step:<28} {p.state:<12} {result} {change}")
     have = sum(p.result is not None for p in sr.points)
     if sr.quantity == "time":
