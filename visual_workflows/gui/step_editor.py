@@ -144,15 +144,16 @@ class StepEditor(QDialog):
         time_row = QHBoxLayout()
         time_row.addWidget(self.time)
         time_row.addWidget(self.unlimited)
+        # what is changed most first, in view without scrolling; the rest after
         r.addRow("Partition", self.partition)
-        r.addRow("QOS", self.qos)
-        r.addRow("", self.limits)
         r.addRow("Nodes", self.nodes)
-        r.addRow("Nodes to use", self.node_list)
         r.addRow("MPI tasks per node", self.tasks)
         r.addRow("Threads per task", self.cpus)
         r.addRow("Memory", self.memory)
         r.addRow("Time", time_row)
+        r.addRow("", self.limits)
+        r.addRow("Nodes to use", self.node_list)
+        r.addRow("QOS", self.qos)
         r.addRow("Account", self.account)
         # Runs
         runs = QGroupBox("Runs (in order)")
@@ -168,7 +169,7 @@ class StepEditor(QDialog):
             header.setSectionResizeMode(column, mode)
         self.runs.setColumnWidth(0, 130)
         self.runs.setColumnWidth(1, 100)
-        self.runs.setMinimumHeight(140)
+        self.runs.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         rl.addWidget(self.runs)
         row = QHBoxLayout()
         for label, slot in (("Add run", lambda: self.add_run(None)), ("Remove", self._remove_run),
@@ -320,7 +321,16 @@ class StepEditor(QDialog):
         args.textChanged.connect(self.schedule)
         jobs.textChanged.connect(self.schedule)
         mpi.toggled.connect(self.schedule)
+        self._fit_runs()
         self.schedule()
+
+    def _fit_runs(self):
+        """The runs table as tall as its runs and one more row: a step has one
+        or two, and the resources below then show without scrolling."""
+        rows = self.runs.rowCount()
+        row = self.runs.verticalHeader().defaultSectionSize()
+        height = self.runs.horizontalHeader().height() + (min(rows, 6) + 1) * row + 2 * self.runs.frameWidth()
+        self.runs.setFixedHeight(max(height, 2 * row + self.runs.horizontalHeader().height()))
 
     def _run_at(self, r: int) -> Run:
         program, executable = self.runs.cellWidget(r, 0).currentData()
@@ -439,6 +449,7 @@ class StepEditor(QDialog):
     def _remove_run(self):
         for r in sorted({i.row() for i in self.runs.selectedIndexes()}, reverse=True):
             self.runs.removeRow(r)
+        self._fit_runs()
         self.schedule()
 
     def _move_run(self, delta: int):

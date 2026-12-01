@@ -385,6 +385,14 @@ def test_step_editor(window, loop, tmp_path, monkeypatch):
 
     e = StepEditor(pv, pv.project, profile)
     assert e.partition.currentText() == "magma"
+    # the runs table as tall as its runs (and one more row): the resources below show without scrolling
+    one = e.runs.height()
+    e.add_run(None), e.add_run(None)
+    assert e.runs.height() > one
+    e.runs.selectAll()
+    e._remove_run()
+    e.add_run(None)
+    assert e.runs.height() == one
     assert "48 cores per node (96 CPUs: 2 threads per core); nodes of 119.2–178.1 GB" in e.limits.text()
     e.name.setText("scf")
     e.tasks.setValue(48)
