@@ -66,3 +66,30 @@ def test_a_pw_output(tmp_path):
 def test_durations():
     assert [duration(x) for x in (4.75, 22, 433, 1603, 7500)] == ["4.8 s", "22 s", "7 min 13 s",
                                                                "26 min 43 s", "2 h 05 min"]
+
+
+def test_only_the_latest_jobs_report_counts(tmp_path):
+    """A report left by an earlier job told another run's time (7 s for a
+    16-Q BSE that took 49 s): only one written during the latest job counts."""
+    import os
+    from datetime import datetime, timedelta, timezone
+
+    from test_results import chain
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.timing import step_timings
+    p = chain(tmp_path, gw=True, bse="gw")
+    step = p.step("k6-05-bse")
+    out = step.folder / "outputs"
+    out.mkdir(parents=True)
+    report = out / "r-bse_optics_bse"
+    report.write_text(YAMBO_REPORT)
+    start = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+    os.utime(report, (start.timestamp() - 7200,) * 2)                     # two hours before the job
+    step.jobs.append(JobRecord("2", start, JobState.COMPLETED, final=True, started=start,
+                               ended=start + timedelta(seconds=49)))
+    [t] = step_timings(step)
+    assert t.text() == "the job ran 49 s; its report not downloaded (Get results brings it)"
+    os.utime(report, (start.timestamp() + 40,) * 2)                       # written during it
+    [t] = step_timings(step)
+    assert t.program == "yambo" and t.total == 26 * 60 + 43

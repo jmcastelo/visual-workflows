@@ -29,8 +29,9 @@ absorption, the excitons' dispersion), failed jobs diagnosed, the bands
 chosen by sight, convergence studies, a scissor fitted to a GW, 2D
 materials with Yambo's Coulomb cutoff, and the results opened in Visual
 Excitons (tried on bulk silicon and an hBN layer). The
-[tutorials](docs/tutorials/README.md) are being written (see the
-[design](docs/design.md#11-phases)). "Visual Workflows" is a working
+[tutorials](docs/tutorials/README.md) are being written: silicon's is
+complete, from its own run, and waits for the experts' review; hBN and MoS₂
+come next (see the [design](docs/design.md#11-phases)). "Visual Workflows" is a working
 name: it forms a suite with Visual Excitons, whose name may change.
 
 ## Scope and limits

@@ -48,8 +48,11 @@ class RunTiming:
     source: Path
     total: float                     # seconds
     sections: list = field(default_factory=list)   # [(name in words, seconds)], largest first
+    note: str = ""
 
     def text(self) -> str:
+        if self.note:
+            return f"{self.program} ran {duration(self.total)}; {self.note}"
         parts = [f"{share(s, self.total)} {name} ({duration(s)})" for name, s in self.sections[:SHOWN]
                  if self.total > 0 and s / self.total >= LEAST_SHARE]
         return f"{self.program} ran {duration(self.total)}" + (": " + ", ".join(parts) if parts else "")
@@ -141,32 +144,56 @@ def read_pw_output(path) -> RunTiming | None:
     return RunTiming("pw.x", path, total, sorted(sections, key=lambda x: -x[1]))
 
 
+# A report counts as the latest job's when written between its start and end
+# (downloads keep the cluster's file times), within this slack
+CLOCK_SLACK = 120
+
+
+def _of_latest_job(step, path: Path) -> bool:
+    j = step.latest
+    if j is None or j.started is None or j.ended is None:
+        return True                              # nothing to tell by: take it
+    t = path.stat().st_mtime
+    return j.started.timestamp() - CLOCK_SLACK <= t <= j.ended.timestamp() + CLOCK_SLACK
+
+
 def step_timings(step) -> list[RunTiming]:
     """The timings of a step's runs, from its downloaded outputs: each yambo
-    run's newest report, each pw.x run's output file."""
+    run's report, each pw.x run's output file, written by the step's latest
+    job (an earlier job's, still there, would tell another run's time). When
+    the latest job's are not downloaded: its run time from its record, the
+    sections unknown."""
     from .project import OUTPUTS_DIR
     outputs = step.folder / OUTPUTS_DIR
     if step.job is None or not outputs.is_dir():
         return []
     found = []
+    missing = False
     for run in step.job.runs:
         if run.program == "qe" and run.executable == "pw":
             out = run.output_file or (Path(run.input).stem + ".out" if run.input else "")
             candidates = [outputs / out] if out else []
             candidates += sorted(outputs.glob("*.out"), key=lambda p: p.stat().st_mtime, reverse=True)
             for c in candidates:
-                t = read_pw_output(c) if c.is_file() else None
+                t = read_pw_output(c) if c.is_file() and _of_latest_job(step, c) else None
                 if t is not None:
                     found.append(t)
                     break
+            else:
+                missing = missing or bool(candidates)
         elif run.yambo_style and run.executable == "yambo":
             stem = f"r-{Path(run.jobs[0]).name}_" if run.jobs else "r_"
             reports = sorted(outputs.glob(f"{stem}*"), key=lambda p: p.stat().st_mtime, reverse=True)
             for r in reports:
-                t = read_yambo_report(r)
+                t = read_yambo_report(r) if _of_latest_job(step, r) else None
                 if t is not None:
                     found.append(t)
                     break
+            else:
+                missing = missing or bool(reports)
+    if missing and not found and job_seconds(step) is not None:
+        found.append(RunTiming("the job", outputs, job_seconds(step), [],
+                               note="its report not downloaded (Get results brings it)"))
     return found
 
 

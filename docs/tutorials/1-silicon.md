@@ -2,8 +2,10 @@
 
 [← Tutorials](README.md)
 
-<!-- DRAFT. The numbers come from the tutorial's own run; "TO FILL" marks
-what is still running. -->
+<!-- DRAFT, complete: every number comes from the tutorial's own run on Lynx
+(2026-11-30 to 2026-12-01). Waiting for the experts' review
+(docs/expert-questions.md), and for the node-scratch test (README's advice
+for Lynx). -->
 
 Silicon is the standard first test for GW and BSE: a simple crystal, well
 measured, and cheap to compute. In this tutorial you take it from its
@@ -24,7 +26,7 @@ The tutorial's parts:
 | [4. Submitting and following the jobs](#4-submitting-and-following-the-jobs) | The jobs on the cluster | about an hour, mostly in the queue |
 | [5. The results](#5-the-results) | The DFT bands, the GW gap, the excitons and the spectrum | minutes |
 | [6. Convergence](#6-convergence) | Which settings to raise, and how far the numbers can be trusted | a few hours |
-| [7. The excitons' dispersion](#7-the-excitons-dispersion) | The excitons with momentum: the lowest of all | under an hour |
+| [7. The excitons' dispersion](#7-the-excitons-dispersion) | The excitons with momentum: the lowest of all | minutes, once it starts |
 | [8. Against experiment](#8-against-experiment) | The converged numbers set against experiment's | reading |
 | [9. All the commands](#9-all-the-commands) | Parts 2–5 on the command line, in one place | |
 
@@ -986,11 +988,45 @@ as before: a few minutes for silicon on 6 × 6 × 6.
 then `vwf project submit k6-05-bse`, and `vwf project get k6-05-bse` once it has
 ended. `vwf project results k6-05-bse` lists the lowest exciton at each Q.
 
-Earlier run: the lowest exciton at Q13 (the X point), **0.86 eV**, bound by
-about 0.11 eV below the GW's indirect gap on the grid, the same binding as
-at Q = 0. Visual Excitons shows the dispersion.
+Our run (on the converged GW, 24 threads: 49 s for the 16 BSEs):
 
-<!-- TO FILL: a plot of the lowest exciton against Q. -->
+```text
+Exciton dispersion (16 Q-points; the lowest exciton at each, eV, in yambo's q-point list):
+  Q1 (Γ) 3.08, Q2 2.62, Q3 2.19, Q4 (L) 2.03, Q5 2.18, Q6 1.61
+  Q7 1.74, Q8 2.09, Q9 1.75, Q10 1.16, Q11 1.50, Q12 1.72
+  Q13 (X) 1.15, Q14 1.73, Q15 2.09, Q16 1.75
+  lowest of all: 1.15 eV at Q13 (X), 1.93 eV below Q = 0's: an indirect exciton (light alone cannot make it; with a phonon it can)
+```
+
+![The lowest exciton at each Q-point of the 6×6×6 grid](images/si-dispersion.png)
+
+*The lowest exciton at each irreducible Q-point, the special ones and
+those on the line from Γ to X named: Q5 is a third of the way to X, Q10
+two thirds.*
+
+How to read it:
+
+- **The lowest exciton of all is at X**, 1.15 eV: an electron near the
+  conduction bands' bottom, a hole at the valence top (Γ), the pair
+  carrying the momentum between them. It lies 0.11 eV below the GW's gap
+  on the grid from Γ to X (1.26 eV): the same binding as the excitons at
+  Q = 0, as expected on the same grid.
+- **Q10, two thirds of the way to X, is nearly as low** (1.16 eV): the
+  conduction bands' true bottom lies between them, at 85 % of ΓX, so the
+  lowest exciton of a finer grid would sit there, slightly lower still.
+- **At Q = 0 the lowest is 1.93 eV higher** (3.08 eV): light, which
+  carries almost no momentum, makes only those. The excitons at X are
+  made only with a phonon's help: silicon's weak absorption below
+  3.4 eV.
+- **Against experiment:** silicon's lowest (indirect) exciton is measured
+  at about 1.155 eV, 15 meV below its 1.17 eV gap. Our 1.15 eV agrees, but
+  partly by luck: our GW gap at X is above the true minimum's (by about
+  0.14 eV, part 5), and our binding too large (0.11 eV against 15 meV,
+  the coarse grid's, part 6); the two errors nearly cancel.
+
+**Visual Excitons** (with `k6-05-bse` selected, after **Get results ▾ ›
+For Visual Excitons**) draws the dispersion along a path, and shows each
+exciton's electron and hole in the Brillouin zone.
 
 ## 8. Against experiment
 

@@ -239,3 +239,15 @@ def test_report_says_what_each_number_is():
     assert "8 excitons (one per transition: 2 valence × 2 conduction bands × 2 k-points): 3 bright" in text
     assert "Lowest exciton: 1.00 eV, dark; the lowest bright one 1.20 eV, 0.20 eV above it" in text
     assert "Binding energy: 0.25 eV" in text
+
+
+def test_the_dispersion_names_its_q_points():
+    """On an unshifted grid the Q-points are the k-points: Γ, X by name."""
+    from pathlib import Path
+
+    from visual_workflows.core.results import BseSummary, dispersion_lines
+    bses = [BseSummary(Path("x"), q, (2, 7), np.array([e]), np.array([1.0])) for q, e in ((1, 3.08), (2, 2.6), (3, 1.15))]
+    lines = dispersion_lines(bses, ["Γ", "k2", "X"])
+    assert lines[1] == "    Q1 (Γ) 3.08, Q2 2.60, Q3 (X) 1.15"
+    assert lines[2].startswith("    lowest of all: 1.15 eV at Q3 (X), 1.93 eV below Q = 0's")
+    assert dispersion_lines(bses)[1] == "    Q1 3.08, Q2 2.60, Q3 1.15"        # no names: numbers

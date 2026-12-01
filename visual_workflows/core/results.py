@@ -622,14 +622,18 @@ def _gap_text(gap: Gap, names: list | None = None) -> str:
     return f"{gap.value:.2f} eV ({where})"
 
 
-def dispersion_lines(bses: list) -> list[str]:
+def dispersion_lines(bses: list, names: list | None = None) -> list[str]:
     """The lowest exciton at each Q-point (yambo's list of irreducible
-    q-points, which its report gives), and the lowest of all."""
+    q-points, which its report gives), and the lowest of all. On an
+    unshifted grid the Q-points are the k-points: named as they are (Γ, X)."""
+    def q(i):
+        name = names[i - 1] if names and 0 < i <= len(names) else ""
+        return f"Q{i} ({name})" if name and not re.fullmatch(r"k\d+", name) else f"Q{i}"
     lines = [f"  Exciton dispersion ({len(bses)} Q-points; the lowest exciton at each, eV, "
              "in yambo's q-point list):"]
     row = []
     for b in bses:
-        row.append(f"Q{b.q_index} {b.lowest:.2f}")
+        row.append(f"{q(b.q_index)} {b.lowest:.2f}")
         if len(row) == 6:
             lines.append("    " + ", ".join(row))
             row = []
@@ -637,7 +641,7 @@ def dispersion_lines(bses: list) -> list[str]:
         lines.append("    " + ", ".join(row))
     low = min(bses, key=lambda b: b.lowest)
     at_zero = next((b for b in bses if b.q_index == 1), None)
-    text = f"    lowest of all: {low.lowest:.2f} eV at Q{low.q_index}"
+    text = f"    lowest of all: {low.lowest:.2f} eV at {q(low.q_index)}"
     if at_zero is not None and low.q_index != 1:
         text += (f", {at_zero.lowest - low.lowest:.2f} eV below Q = 0's: an indirect exciton (light alone "
                  "cannot make it; with a phonon it can)")
@@ -737,7 +741,7 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
                              f"rebuilt from the excitons, {bse.broadening:g} eV broadening):")
                 lines.append("      " + ", ".join(f"{p.energy:.2f} eV ({p.height:.2f})" for p in shown))
         if len(r.bse) > 1:
-            lines += dispersion_lines(r.bse)
+            lines += dispersion_lines(r.bse, names)
         for f in r.findings:
             lines.append(f"  {'Warning' if f.level == 'warning' else 'Note'}: {f.text}")
         for e in r.errors:
