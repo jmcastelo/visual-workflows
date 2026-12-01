@@ -39,6 +39,8 @@ Installed with it:
 | [qasync](https://github.com/CabbageDevelopment/qasync) | running the connection code inside Qt's event loop, so the window never freezes |
 | [keyring](https://github.com/jaraco/keyring) | remembering passwords and key passphrases in the system's keyring |
 | [tomli-w](https://github.com/hukkin/tomli-w) | writing cluster profiles and projects (TOML) |
+| [netCDF4](https://unidata.github.io/netcdf4-python) | reading yambo's databases |
+| [h5py](https://www.h5py.org) | reading a big BSE database's excitons in place on the cluster, without its eigenvectors |
 
 ## The system keyring
 

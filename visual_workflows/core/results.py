@@ -32,6 +32,8 @@ HARTREE_EV = 27.211386245988
 
 # An exciton counts as bright above this share of the strongest one
 BRIGHT_SHARE = 0.05
+# The Q-point of a BSE database: ndb.BS_diago_Q3, or read in part excitons_Q3.vwf.nc
+Q_NUMBER = r"_Q(\d+)(?:\.vwf\.nc)?$"
 # Broadening of the absorption rebuilt from the residuals (yambo's BDmRange default)
 BROADENING_EV = 0.1
 # Two energies closer than this are one level (degenerate states)
@@ -284,7 +286,7 @@ def read_bse(path, broadening: float = BROADENING_EV) -> BseSummary:
     path = Path(path)
     if not path.is_file():
         raise ResultsError(f"no {path}")
-    m = re.search(r"_Q(\d+)$", path.name)
+    m = re.search(Q_NUMBER, path.name)
     with _dataset(path) as ds:
         energies = _complex(_array(ds, "BS_Energies", path)).real * HARTREE_EV
         left = _complex(_array(ds, "BS_left_Residuals", path))
@@ -445,8 +447,18 @@ def bse_energies(project, step) -> tuple[str, float | None, Path | None]:
 
 def _q_number(path: Path) -> tuple:
     """ndb.BS_diago_Q<n> in Q's order (Q2 before Q10)."""
-    m = re.search(r"_Q(\d+)$", path.name)
+    m = re.search(Q_NUMBER, path.name)
     return (str(path.parent), int(m.group(1)) if m else 0)
+
+
+def bse_databases(folder: Path) -> list[Path]:
+    """A folder's BSE databases (ndb.BS_diago_Q*), in Q's order: each the
+    whole one, else its excitons read in part (excitons_Q*.vwf.nc,
+    core/bse_light.py)."""
+    whole = _found(folder, "ndb.BS_diago_Q*")
+    have = {(p.parent, _q_number(p)[1]) for p in whole}
+    light = [p for p in _found(folder, "excitons_Q*.vwf.nc") if (p.parent, _q_number(p)[1]) not in have]
+    return sorted(whole + light, key=_q_number)
 
 
 def _found(folder: Path, pattern: str) -> list[Path]:
@@ -486,7 +498,7 @@ def project_results(project, steps=None, broadening: float = BROADENING_EV) -> l
                 r.findings += check_qp(r.qp, occupied)
             except ResultsError as e:
                 r.errors.append(str(e))
-        bse_dbs = sorted(_found(outputs, "ndb.BS_diago_Q*"), key=_q_number)
+        bse_dbs = bse_databases(outputs)
         if bse_dbs:
             r.energies_from, r.scissor, qp_path = bse_energies(project, step)
             qp = None

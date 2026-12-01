@@ -176,6 +176,11 @@ def opening(project, step=None) -> Opening:
                                "Visual Excitons opens it without them.")
     elif qp:
         o.qp = qp[0]
+    if not bse and _folders_with(outputs, "excitons_Q*.vwf.nc"):
+        # only the excitons read in part (Results, Spectra): not for Visual Excitons
+        raise ExcitonsError(f"Only {step.id}'s excitons were brought back (for Results and Spectra), "
+                            "not its BSE database: Get results ▸ For Visual Excitons (vwf project get "
+                            f"{step.id} --for-excitons) brings it.")
     if o.save is None:
         if not (o.bse or o.qp):
             raise ExcitonsError(f"{step.id} has nothing downloaded for Visual Excitons: "

@@ -929,7 +929,7 @@ async def cmd_project_get(args):
                              args.exclude or [], max_size)
             items = plan(choices, step.folder / OUTPUTS_DIR)
             todo = [i for i in items if not i.have]
-            size = sum(i.file.size - i.offset for i in todo)
+            size = sum(i.to_get for i in todo)
             print(f"{step.id}: {len(todo)} files to get ({human(size)}), "
                   f"{len(items) - len(todo)} up to date")
             skipped: dict[str, list] = {}
@@ -940,12 +940,14 @@ async def cmd_project_get(args):
             for reason, sizes in skipped.items():
                 print(f"  skipped, {reason}: {len(sizes)} files ({human(sum(sizes))})")
             for item in todo:
+                light = (f": its excitons only, into {item.local.name} (the eigenvectors, for Visual "
+                         "Excitons, with --for-excitons)") if item.light else ""
                 if args.dry_run:
-                    print(f"  {item.file.path} ({human(item.file.size)})"
+                    print(f"  {item.file.path} ({human(item.file.size)})" + light
                           + (f", resuming at {human(item.offset)}" if item.offset else ""))
                     continue
                 await fetch(transport, remote, item)
-                print(f"  {item.file.path} ({human(item.file.size)})")
+                print(f"  {item.file.path} ({human(item.file.size)})" + light)
         if steps and not args.dry_run:
             print(f"Into each step's {OUTPUTS_DIR}/ folder.")
         if any_skipped:

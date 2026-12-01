@@ -1449,9 +1449,14 @@ class ProjectView(QWidget):
             choices = choose(await scan(runner.transport, remote), mode)
             planned = plan(choices, step.folder / OUTPUTS_DIR)
             items = [i for i in planned if not i.have]
-            size = sum(i.file.size - i.offset for i in items)
+            size = sum(i.to_get for i in items)
             skipped = [c for c in choices if c.reason]
             parts = [f"{len(items)} to get ({human(size)})"]
+            light = [i for i in items if i.light]
+            if light:
+                parts.append(f"of which {len(light)} BSE database{'s' if len(light) > 1 else ''} "
+                             f"({human(sum(i.file.size for i in light))}) read in part: the excitons, not "
+                             "their eigenvectors (For Visual Excitons brings those)")
             if len(planned) > len(items):
                 parts.append(f"{len(planned) - len(items)} already here")
             if skipped:
@@ -1481,13 +1486,15 @@ class ProjectView(QWidget):
                     now = time.monotonic()
                     if now - shown >= 0.5:
                         shown = now
+                        of = "its excitons" if item.light else human(item.file.size)
                         self.status.setText(
                             f"{step.id}: {item.file.path} ({human(item.offset + got)} of "
-                            f"{human(item.file.size)}) · {human(done + got)} of {human(total)}")
-                self.status.setText(f"{step.id}: {item.file.path} ({human(item.file.size)}) · "
+                            f"{of}) · {human(done + got)} of {human(total)}")
+                what = "its excitons, not their eigenvectors" if item.light else human(item.file.size)
+                self.status.setText(f"{step.id}: {item.file.path} ({what}) · "
                                     f"{human(done)} of {human(total)}")
                 await fetch(runner.transport, remote, item, progress)
-                done += item.file.size - item.offset
+                done += item.to_get
         self.status.setText(f"Downloaded {human(done)}.")
 
     def output_folder(self, key: str) -> Path:

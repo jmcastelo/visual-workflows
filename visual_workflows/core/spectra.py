@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .results import (BROADENING_EV, HARTREE_EV, ResultsError, StepResults, _array, _complex, _dataset,
-                      project_results)
+                      _q_number, bse_databases, project_results)
 
 # The fit to yambo's ε₂ is kept when it is this close, at worst, relative to the highest point
 FIT_TOLERANCE = 0.02
@@ -157,14 +157,14 @@ def bse_steps(project) -> list:
     """The steps with a downloaded BSE at Q = 0, in the project's order."""
     from .project import OUTPUTS_DIR
     return [s for s in project.steps
-            if (s.folder / OUTPUTS_DIR).is_dir() and any((s.folder / OUTPUTS_DIR).rglob("ndb.BS_diago_Q1"))]
+            if any(_q_number(p)[1] == 1 for p in bse_databases(s.folder / OUTPUTS_DIR))]
 
 
 def step_spectrum(project, step) -> Spectrum:
     """A BSE step's spectrum, fitted to its ε₂ file when downloaded."""
     from .project import OUTPUTS_DIR
     outputs = step.folder / OUTPUTS_DIR
-    dbs = sorted(outputs.rglob("ndb.BS_diago_Q1")) if outputs.is_dir() else []
+    dbs = [p for p in bse_databases(outputs) if _q_number(p)[1] == 1]
     if not dbs:
         raise SpectrumError(f"{step.id}: no BSE downloaded (Get results, once it has run)")
     ex = read_excitons(dbs[0])

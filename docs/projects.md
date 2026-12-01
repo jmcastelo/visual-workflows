@@ -359,9 +359,21 @@ the cluster's folder structure and file times.
 
 | Choice | Command | What comes |
 |---|---|---|
-| Results | `vwf project get` | everything but wave functions (QE's `*.save/wfc*`, `*.wfc<n>`; Yambo's `SAVE/ns.wf*`) and files over 1 GB (`--max-size` to change) |
+| Results | `vwf project get` | everything but wave functions (QE's `*.save/wfc*`, `*.wfc<n>`; Yambo's `SAVE/ns.wf*`) and files over 1 GB (`--max-size` to change); a BSE database over 16 MB read in part (below) |
 | For Visual Excitons | `--for-excitons` | `SAVE/ns.db1`, `SAVE/ns.wf*` (for its real-space views), `ndb.BS_diago_Q*`, every `ndb.QP*` |
 | Everything | `--all` | every file |
+
+**A big BSE database is read in part.** A BSE's `ndb.BS_diago_Q*` holds
+the excitons' energies and strengths, a few hundred kB, and their
+eigenvectors, which Visual Excitons' real-space views need: hundreds of MB
+on 10×10×10, GB beyond (silicon's 12×12×12: about 4 GB). Results, Studies
+and Spectra read only the first. So **Results** reads those variables in
+place on the cluster, by byte ranges (the file is HDF5, each variable in
+one piece): half a MB of 650 for 10×10×10. They go into a small file
+beside where the database would be, `excitons_Q1.vwf.nc`, which those
+windows read when the database itself is not here; Visual Excitons is
+never given it. **For Visual Excitons** (`--for-excitons`) brings the whole
+database; `--include 'ndb.BS_diago_Q*'` too.
 
 For Visual Excitons, a chosen step also brings what it reads from other
 steps: a BSE step's SAVE (from the p2y step it links) and its QP database

@@ -7,7 +7,11 @@ renamed when complete, so an interrupted download resumes and a partial file
 is never taken for a finished one.
 
 Modes:
-  default    everything except wave functions and files over 1 GB
+  default    everything except wave functions and files over 1 GB; a BSE
+             database over 16 MB (its excitons' eigenvectors, for Visual
+             Excitons) is read in part instead: the excitons' energies and
+             strengths, what Results, Studies and Spectra read
+             (core/bse_light.py), into excitons_Q<n>.vwf.nc beside it
   all        everything
   excitons   what Visual Excitons reads: SAVE/ns.db1 and SAVE/ns.wf* (for the
              real-space views), ndb.BS_diago_Q*, every ndb.QP* (QP databases
@@ -23,6 +27,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from .bse_light import LIGHT_ESTIMATE, LIGHT_OVER, light_name, read_remote, write_light
 from .shell import quote
 from .transport import Transport, TransportError
 
@@ -71,6 +76,10 @@ def matches(path: str, patterns) -> bool:
 class Choice:
     file: RemoteFile
     reason: str = ""             # why it is skipped; empty when chosen
+    light: bool = False          # a BSE database read in part (its excitons, no eigenvectors)
+
+
+BSE_DATABASES = ("ndb.BS_diago_Q*",)
 
 
 def choose(files: list[RemoteFile], mode: str = "default", include=(), exclude=(),
@@ -91,6 +100,9 @@ def choose(files: list[RemoteFile], mode: str = "default", include=(), exclude=(
         elif mode == "default":
             if matches(f.path, WAVEFUNCTIONS):
                 reason = "wave functions"
+            elif matches(f.path, BSE_DATABASES) and f.size > LIGHT_OVER:
+                out.append(Choice(f, "", light=True))
+                continue
             elif max_size is not None and f.size > max_size:
                 reason = f"over {human(max_size)}"
         out.append(Choice(f, reason))
@@ -103,6 +115,12 @@ class Item:
     local: Path
     offset: int = 0              # bytes already downloaded (resuming)
     have: bool = False           # already there, unchanged
+    light: bool = False          # read in part: `local` is the small file it makes
+
+    @property
+    def to_get(self) -> int:
+        """About how many bytes it takes."""
+        return LIGHT_ESTIMATE if self.light else self.file.size - self.offset
 
 
 def plan(choices: list[Choice], local_root: Path) -> list[Item]:
@@ -111,6 +129,16 @@ def plan(choices: list[Choice], local_root: Path) -> list[Item]:
         if c.reason:
             continue
         local = local_root / c.file.path
+        if c.light:
+            full = local
+            local = local.with_name(light_name(local.name))
+            item = Item(c.file, local, light=True)
+            for there in (full, local):                     # the whole database, or this
+                if there.is_file() and abs(there.stat().st_mtime - c.file.mtime) < 2 and \
+                        (there is local or there.stat().st_size == c.file.size):
+                    item.have = True
+            items.append(item)
+            continue
         item = Item(c.file, local)
         if local.is_file():
             st = local.stat()
@@ -127,7 +155,13 @@ def _part(local: Path) -> Path:
 
 
 async def fetch(transport: Transport, remote_root: str, item: Item, progress=None) -> None:
-    """Download one file (resuming a partial one), then give it the remote time."""
+    """Download one file (resuming a partial one), then give it the remote time;
+    a BSE database to read in part: its excitons, into their own small file."""
+    if item.light:
+        data, _ = await read_remote(transport, f"{remote_root}/{item.file.path}", item.file.size, progress)
+        write_light(item.local, data)
+        os.utime(item.local, (item.file.mtime, item.file.mtime))
+        return
     part = _part(item.local)
     await transport.download(f"{remote_root}/{item.file.path}", part, item.offset, progress)
     if part.stat().st_size != item.file.size:

@@ -37,6 +37,20 @@ Either you did not tick **Remember**, or there is no usable system keyring
 GNOME Keyring or KWallet is needed. An SSH key with the ssh-agent avoids
 passwords altogether.
 
+### The window freezes
+
+Start the program with a file to record freezes in:
+
+```bash
+VWF_FREEZES=~/freezes.txt visual-workflows
+```
+
+Whenever the window stops answering for more than half a second, the file
+gets where the program was (its stack) and, when it answers again, how
+long it lasted. Send the file with a report. Known and fixed (2026-12-01):
+YamboPy's first import (2 s, now done in the background at start), and a
+status line that did not move during a big download.
+
 ## Clusters
 
 ### A partition is missing
