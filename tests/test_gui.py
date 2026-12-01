@@ -904,8 +904,12 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     assert c._yambo_choices()["bse_rim_w"] is False
     c.bse_rim_w.setChecked(True)
     assert c._yambo_choices()["bse_solver"] == "full" and c.bse_solver.isEnabled()
+    assert not c.bse_excitons.isEnabled() and c._yambo_choices()["bse_excitons"] is None
     c.bse_solver.setCurrentIndex(c.bse_solver.findData("fast"))
     assert c._yambo_choices()["bse_solver"] == "fast" and c.chain().bse_solver == "fast"
+    assert c.bse_excitons.isEnabled() and c.bse_excitons.value() == 50
+    c.bse_excitons.setValue(120)
+    assert c.chain().bse_excitons == 120
     c.bse_solver.setCurrentIndex(c.bse_solver.findData("full"))
     assert c._yambo_choices()["bse_all_q"] is False
     c.bse_all_q.setChecked(True)

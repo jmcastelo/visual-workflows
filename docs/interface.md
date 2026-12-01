@@ -181,7 +181,8 @@ The windows the actions open:
   **Yambo, after p2y**: a GW step (plasmon pole) and a BSE on its QP
   energies, or a BSE on DFT energies with a scissor shift (**BSE solver**:
   full, every exciton for Visual Excitons, or fast, Haydock's spectrum and
-  SLEPc's lowest excitons, for k-grid checks), for the bands
+  SLEPc's lowest excitons, for k-grid checks, with how many: 50 by
+  default), for the bands
   around the gap (2 below and 2 above by default; the line under them says
   which are valence and which conduction, and why degenerate sets are kept
   whole); p2y's step then also runs

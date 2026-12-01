@@ -312,7 +312,8 @@ def gw_input(save: SaveInfo, *, qp_bands: tuple[int, int] | None = None,
 def bse_input(save: SaveInfo, *, qp_db: str | None = None, scissor_ev: float | None = None,
               bands: tuple[int, int] | None = None, block_ry: float = SCREENING_BLOCK_RY,
               exchange_ry: float = BSE_EXCHANGE_RY, tasks: int = 1, scissor_from=None,
-              cutoff=True, rim_w=True, version=None, all_q: bool = False, solver: str = "full") -> Made:
+              cutoff=True, rim_w=True, version=None, all_q: bool = False, solver: str = "full",
+              excitons: int = None) -> Made:
     """A BSE input for Visual Excitons: optics, the SEX kernel with its own
     static screening, diagonalisation, the excitons' wave functions written;
     QP energies from a GW (`qp_db`: the path of its ndb.QP, relative to where
@@ -327,7 +328,9 @@ def bse_input(save: SaveInfo, *, qp_db: str | None = None, scissor_ev: float | N
     exciton by diagonalisation with their wave functions written (what
     Visual Excitons reads), or "fast": the spectrum by Haydock's recursion
     and the lowest excitons by SLEPc (BSSmod = "hs"), no wave functions:
-    minutes instead of hours on dense grids, for k-grid checks."""
+    minutes instead of hours on dense grids, for k-grid checks; `excitons`:
+    how many SLEPc finds (default FAST_EIGENVALUES): enough to reach the first
+    bright one, which some materials have above many dark ones."""
     if solver not in BSE_SOLVERS:
         raise ValueError(f"no BSE solver {solver!r} (one of {', '.join(BSE_SOLVERS)})")
     if sum(x is not None for x in (qp_db, scissor_ev, scissor_from)) != 1:
@@ -343,11 +346,14 @@ def bse_input(save: SaveInfo, *, qp_db: str | None = None, scissor_ev: float | N
         inp.set_flag("WRbsWF")
         notes.append("BSSmod = d, WRbsWF: the exciton energies and wave functions Visual Excitons reads.")
     else:
+        n = FAST_EIGENVALUES if excitons is None else int(excitons)
+        if n < 1:
+            raise ValueError("the fast solver needs at least one exciton (BSSNEig)")
         inp.set("BSSmod", "hs")
-        inp.set("BSSNEig", FAST_EIGENVALUES)
+        inp.set("BSSNEig", n)
         inp.set("BEnSteps", HAYDOCK_STEPS)
         notes.append(f"BSSmod = hs: the spectrum by Haydock's recursion (BEnSteps = {HAYDOCK_STEPS}: a point "
-                     f"every 0.01 eV over yambo's 0–10 eV), and the lowest {FAST_EIGENVALUES} excitons by "
+                     f"every 0.01 eV over yambo's 0–10 eV), and the lowest {n} excitons by "
                      "SLEPc (BSSNEig): far faster than a full diagonalisation on a dense grid; no wave "
                      "functions, so not for Visual Excitons' real-space views.")
     inp.set_block("BSEBands", [[first, last]])

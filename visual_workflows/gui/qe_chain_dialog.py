@@ -19,6 +19,7 @@ from ..core.project import TAG_PATTERN, Project
 from ..core.qe_chain import (QeChain, chain_folders, chain_inputs, default_tag, default_title,
                               suggested_bands)
 from ..core.structure import Structure, StructureError
+from ..core.yambo_inputs import FAST_EIGENVALUES
 from ..yambopy_ext.qepy.pw_input import PwInputError, read_pw_input, write_pw_input
 from .asyncqt import ask, launch
 from .node_list import NodeListEdit
@@ -173,7 +174,16 @@ class QeChainDialog(QDialog):
                                    "silicon's 12×12×12 on 16 threads); Haydock's recursion gives the "
                                    "spectrum and SLEPc the lowest excitons in a fraction of it, without "
                                    "their wave functions")
-        y.addRow("BSE solver", self.bse_solver)
+        self.bse_excitons = QSpinBox(minimum=1, maximum=100000, value=FAST_EIGENVALUES)
+        self.bse_excitons.setToolTip("How many of the lowest excitons SLEPc finds (BSSNEig): enough to reach "
+                                     "the first bright one, which some materials have above many dark ones; "
+                                     "each one more costs time")
+        srow2 = QHBoxLayout()
+        srow2.addWidget(self.bse_solver, 1)
+        srow2.addWidget(QLabel("lowest excitons"))
+        srow2.addWidget(self.bse_excitons)
+        y.addRow("BSE solver", srow2)
+        self.bse_solver.currentIndexChanged.connect(self.update_summary)
         y.addRow(self.bse_all_q)
         y.addRow("Bands", wrow)
         y.addRow(self.window_note)
@@ -469,7 +479,9 @@ class QeChainDialog(QDialog):
                 "bse_rim_w": bool(bse) and self.bse_rim_w.isChecked(),
                 "gw_terminator": gw and self.gw_terminator.isChecked(),
                 "bse_all_q": bool(bse) and self.bse_all_q.isChecked(),
-                "bse_solver": self.bse_solver.currentData() if bse else "full"}
+                "bse_solver": self.bse_solver.currentData() if bse else "full",
+                "bse_excitons": self.bse_excitons.value()
+                if bse and self.bse_solver.currentData() == "fast" else None}
 
     def _show_window(self):
         """Which of the GW and BSE bands are valence and which conduction."""
@@ -510,6 +522,7 @@ class QeChainDialog(QDialog):
                                              or self._yambo_choices().get("bse")))
         self.bse_all_q.setEnabled(self.bse.currentData() is not None)
         self.bse_solver.setEnabled(self.bse.currentData() is not None)
+        self.bse_excitons.setEnabled(self.bse.currentData() is not None and self.bse_solver.currentData() == "fast")
         self.gw_terminator.setEnabled(self.gw.isChecked())
         text = "Steps: " + " → ".join(folders.values())
         if self.scf_text and self.nscf.isChecked():

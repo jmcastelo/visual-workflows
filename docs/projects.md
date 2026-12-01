@@ -701,7 +701,12 @@ A BSE can be solved two ways (**BSE solver** in the chain window,
   spectrum by Haydock's recursion (a point every 0.01 eV), and the lowest
   50 excitons by SLEPc, without wave functions: a fraction of the time,
   for k-grid checks, where the spectrum and the binding are what is
-  compared.
+  compared. How many excitons (**lowest excitons** beside the solver,
+  `--bse-excitons N`, or `BSSNEig` in the input): enough to reach the
+  first bright one. In silicon it is among the lowest few; materials with
+  many dark excitons below it (spin-forbidden ones in some layers) need
+  more. Each one more costs SLEPc time: 50 took 3 of the 4 minutes on
+  silicon's 12×12×12.
 
 A fast BSE's Results take the lowest excitons (and the binding) from
 SLEPc's and the peaks from Haydock's spectrum; Spectra draws Haydock's

@@ -31,6 +31,11 @@ def test_the_fast_solvers_input(tmp_path):
     from visual_workflows.core.chain import check_chain
     found = check_chain(fast)
     assert not any("WRbsWF" in str(x) for v in found.values() for x in v)    # chosen so: no warning
+    more = chain(tmp_path / "more", bse="scissor", scissor_ev=0.5, bse_solver="fast", bse_excitons=200)
+    assert read_yambo_input((more.step("k6-04-bse").folder / "bse.in").read_text()).get("BSSNEig") == 200
+    from visual_workflows.core.yambo_inputs import SaveInfo as _S, bse_input as _b
+    with pytest.raises(ValueError, match="at least one exciton"):
+        _b(_S(nbnd=24, occupied=4, nk_bz=216, nk_ibz=16), scissor_ev=0.5, solver="fast", excitons=0)
     with pytest.raises(ValueError, match="no BSE solver"):
         from visual_workflows.core.yambo_inputs import SaveInfo, bse_input
         bse_input(SaveInfo(nbnd=24, occupied=4, nk_bz=216, nk_ibz=16), scissor_ev=0.5, solver="slow")

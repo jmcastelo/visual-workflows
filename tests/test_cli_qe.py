@@ -158,6 +158,13 @@ def test_add_qe_chain_to_the_bse(vwf, tmp_path):
     bse = read_yambo_input((tmp_path / "Si" / "k4-05-bse" / "bse.in").read_text())
     assert bse.get("KfnQPdb") == "E < ../k4-04-gw/gw/ndb.QP"
     assert check_chain(Project.load(tmp_path / "Si")) == {}
+    # a fast one, its number of excitons chosen
+    code, out, err = vwf("project", "add-qe-chain", "scf.in", *resources, "--no-bands", "--bse", "scissor",
+                         "--scissor", "0.5", "--bse-solver", "fast", "--bse-excitons", "80", "--tag", "fast",
+                         "-C", "Si")
+    assert code == 0, err
+    fast = read_yambo_input((tmp_path / "Si" / "fast-04-bse" / "bse.in").read_text())
+    assert fast.get("BSSmod") == "hs" and fast.get("BSSNEig") == 80
 
 
 @pytest.mark.parametrize("extra, message", [
