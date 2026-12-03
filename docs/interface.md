@@ -127,8 +127,9 @@ A project shows as three parts:
   that fit it: **Edit…** (a step with a job description; double-click too),
   **Submit** (**Submit again** once it has run; for several steps selected, **Submit 3**, or **Submit 3 again** when all have run; a yambo step whose
 input or earlier step changed since its last job starts afresh, its
-databases on the cluster deleted first, and one that failed with the same
-input is asked about: **Start afresh** or **Keep them**), **Cancel job** while it runs or waits,
+databases on the cluster deleted first, and one run again with the same
+input is asked about: **Start afresh** or **Keep them**; kept after a
+completed job, yambo reads its results rather than computing them again), **Cancel job** while it runs or waits,
   **Check**, **Diagnose** when its job ended badly, **Get results** (the
   arrow chooses: results without wave functions and big files, what Visual
   Excitons reads, or everything), **Results** once something is downloaded,

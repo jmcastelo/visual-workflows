@@ -1375,7 +1375,7 @@ def test_submit_says_again_only_for_steps_that_ran(window, tmp_path):
     assert pv.submit_button.text() == "Submit"
 
 
-def test_submitting_a_failed_yambo_step_again_asks_whether_afresh(window, loop, tmp_path, monkeypatch):
+def test_submitting_a_yambo_step_again_asks_whether_afresh(window, loop, tmp_path, monkeypatch):
     from datetime import datetime, timezone
 
     from test_results import chain
@@ -1417,7 +1417,19 @@ def test_submitting_a_failed_yambo_step_again_asks_whether_afresh(window, loop, 
         else:
             assert asked[-1] == expected
     assert "Started afresh" not in pv.status.text()          # the last (kept) submission's
-    # a step that completed, or a pw.x step, is not asked about
+    # completed with the same input: asked too, yambo would read its results
+    # (a timing rerun of 28 s instead of 4 min)
+    gw.jobs[-1].state = JobState.COMPLETED
+    gw.save()
+    pv.reload_if_stale()
+    async def click(box):
+        assert "ended completed" in box.text() and "compute everything again" in box.informativeText()
+        next(b for b in box.buttons() if b.text().replace("&", "") == "Start afresh").click()
+    monkeypatch.setattr(project_view, "ask", click)
+    pv.select_steps(["k6-04-gw"])
+    run(loop, pv.submit())
+    assert asked[-1] == {"k6-04-gw"}
+    # a pw.x step is not asked about
     async def never(box):
         raise AssertionError("asked")
     monkeypatch.setattr(project_view, "ask", never)

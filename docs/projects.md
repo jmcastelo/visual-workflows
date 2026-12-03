@@ -228,10 +228,15 @@ script with the status lines) and submits it.
   again (a GW under a BSE). Its own databases folders on the cluster
   (`gw/`, `bse/`) are deleted first, and the status line (or `submit`'s
   output) says which: yambo would stop rather than rewrite a database of
-  other sizes. A step whose last job ended badly with the input it still
-  has is asked about: **Start afresh**, or **Keep them** for yambo to
-  continue where it stopped (after a time limit); `vwf project submit
-  --fresh STEP` starts afresh whatever changed.
+  other sizes. A step whose last job ended with the input it still has is
+  asked about: **Start afresh**, or **Keep them**. After a job that ended
+  badly, keeping them lets yambo continue where it stopped (after a time
+  limit). After a completed one, yambo would read its results from them
+  rather than compute them again: a rerun to time a step (on other
+  resources, say) must start afresh, or it takes seconds. `vwf project
+  submit --fresh STEP` starts afresh whatever changed; without it, a
+  completed step submitted again gets a warning that its databases are
+  kept.
 
 **Checks before submitting.** Steps with a job description are checked
 before anything is uploaded, and nothing is submitted if one has an error:

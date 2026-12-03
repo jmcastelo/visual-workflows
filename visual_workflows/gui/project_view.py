@@ -1270,7 +1270,7 @@ class ProjectView(QWidget):
         steps = [self.project.step(k) for k in keys] if keys else None
         fresh = set()
         for step in steps or []:
-            if await self._ended_badly_unchanged(runner, step):
+            if await self._rerun_unchanged(runner, step):
                 choice = await self._ask_fresh(step)
                 if choice is None:
                     return
@@ -1307,12 +1307,15 @@ class ProjectView(QWidget):
         self.status.setText(text + (f" ({len(warnings)} warnings)" if warnings else ""))
         self.status.setToolTip("\n".join(warnings))
 
-    async def _ended_badly_unchanged(self, runner, step) -> bool:
-        """A yambo step whose last job ended badly with the input it has: its
-        databases may be what stopped it, or what a restart needs."""
+    async def _rerun_unchanged(self, runner, step) -> bool:
+        """A yambo step run again with the input of its last job: its
+        databases are kept unless the user says otherwise. After a job that
+        ended badly they may be what stopped it, or what a restart needs;
+        after a completed one yambo would read its results instead of
+        computing them again (a rerun of seconds)."""
         from ..core.runner import own_job_folders
         j = step.latest
-        if step.job is None or j is None or not j.state.ended or j.state is JobState.COMPLETED:
+        if step.job is None or j is None or not j.state.ended:
             return False
         if not any(run.yambo_style and own_job_folders(run) for run in step.job.runs):
             return False
@@ -1325,9 +1328,14 @@ class ProjectView(QWidget):
         box = QMessageBox(QMessageBox.Question, "Submit",
                           f"{step.id}'s last job ended {step.latest.state.value}, with the input it has "
                           f"now. Its databases on the cluster ({folders}) are from that job.", parent=self)
-        box.setInformativeText("Start afresh, deleting them first (when yambo stopped on a database "
-                               "it could not write: Diagnose says so), or keep them, for yambo to "
-                               "continue where it stopped (after a time limit)?")
+        if step.latest.state is JobState.COMPLETED:
+            box.setInformativeText("Start afresh, deleting them first, for yambo to compute everything "
+                                   "again (to time a run, or on other resources), or keep them: yambo "
+                                   "then reads its results from them rather than computing them again?")
+        else:
+            box.setInformativeText("Start afresh, deleting them first (when yambo stopped on a database "
+                                   "it could not write: Diagnose says so), or keep them, for yambo to "
+                                   "continue where it stopped (after a time limit)?")
         fresh = box.addButton("Start afresh", QMessageBox.AcceptRole)
         keep = box.addButton("Keep them", QMessageBox.RejectRole)
         box.addButton(QMessageBox.Cancel)

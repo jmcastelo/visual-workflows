@@ -212,6 +212,15 @@ class Runner:
                     raise ProjectError(f"Step {step.id} needs {dep.id}, whose last job ended "
                                        f"{dep.latest.state.value}: run it again first")
             folders = await self.stale_databases(step)
+            if (not folders and step.id not in fresh and step.job is not None
+                    and step.latest is not None and step.latest.state is JobState.COMPLETED):
+                kept = [f for run in step.job.runs if run.yambo_style and run.executable == "yambo"
+                        for f in own_job_folders(run)]
+                if kept:
+                    self.warnings.setdefault(step.id, []).append(
+                        f"its last job completed with this input: its databases ({', '.join(f + '/' for f in dict.fromkeys(kept))}) "
+                        "are kept on the cluster, and yambo reads its results from them rather than "
+                        "computing them again (start it afresh to recompute it: --fresh on the command line)")
             if step.id in fresh and step.job is not None and step.latest is not None:
                 folders = list(dict.fromkeys(folders + [f for run in step.job.runs
                                                         if run.yambo_style for f in own_job_folders(run)]))

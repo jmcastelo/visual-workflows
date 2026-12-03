@@ -330,6 +330,7 @@ async def test_a_yambo_step_with_another_input_starts_afresh(tmp_path, cluster):
     assert await run() is JobState.COMPLETED and runner.cleared == {}
     (remote / "gw" / "marker").write_text("from the first job")
     assert await run() is JobState.COMPLETED and runner.cleared == {}       # the same input: kept
+    assert "yambo reads its results from them" in runner.warnings[step.id][-1]   # and said so
     assert (remote / "gw" / "marker").exists()
     (step.folder / "gw.in").write_text("NGsBlkXp = 8 Ry\n")                  # another input
     assert await runner.stale_databases(step) == ["gw"]
