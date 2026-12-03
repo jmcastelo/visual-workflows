@@ -127,6 +127,10 @@ class QeChainDialog(QDialog):
         self.gw_terminator = QCheckBox("Bruneval–Gonze terminator (fewer empty bands needed)")
         self.gw_terminator.setToolTip("GTermKind = \"BG\": stands in for the bands above GbndRnge; off by "
                                       "default until a study shows what it saves")
+        self.gw_rim = QCheckBox("RIM: the Coulomb divergence near q = 0 averaged (a bulk crystal; a layer "
+                                "has it with its cutoff)")
+        self.gw_rim.setToolTip("rim_cut, RandQpts = 1000000, RandGvec = 100 RL: the exchange converges faster "
+                               "with the k-grid; without it, yambo takes the q = 0 term at a small fixed q")
         self.bse = QComboBox()
         self.bse.addItem("No BSE", None)
         self.bse.addItem("BSE on the GW's QP energies", "gw")
@@ -159,6 +163,7 @@ class QeChainDialog(QDialog):
         self.window_note.setTextFormat(Qt.RichText)
         y.addRow(self.gw)
         y.addRow(self.gw_terminator)
+        y.addRow(self.gw_rim)
         y.addRow("BSE", self.bse)
         srow = QHBoxLayout()
         srow.addWidget(self.scissor)
@@ -303,6 +308,10 @@ class QeChainDialog(QDialog):
                        nscf_grid=Grid(tuple(b.value() for b in self.grid)) if self.nscf.isChecked() else None,
                        p2y=self.p2y.isChecked(), bands_path=True if self.bands.isChecked() else None,
                        gw=bool(choices.get("gw")), bse=choices.get("bse"))
+
+    def _is_layer(self) -> bool:
+        """A layer (vacuum along an axis): RIM comes with its Coulomb cutoff."""
+        return self.structure is not None and self.structure.slab_direction()[0] is not None
 
     def chain_tag(self) -> str:
         """The tag typed, else the grid's, free in the project."""
@@ -478,6 +487,7 @@ class QeChainDialog(QDialog):
                                 if all(b.value() for b in self.window) else None),   # None: from the occupied bands
                 "bse_rim_w": bool(bse) and self.bse_rim_w.isChecked(),
                 "gw_terminator": gw and self.gw_terminator.isChecked(),
+                "gw_rim": gw and self.gw_rim.isChecked(),
                 "bse_all_q": bool(bse) and self.bse_all_q.isChecked(),
                 "bse_solver": self.bse_solver.currentData() if bse else "full",
                 "bse_excitons": self.bse_excitons.value()
@@ -524,6 +534,7 @@ class QeChainDialog(QDialog):
         self.bse_solver.setEnabled(self.bse.currentData() is not None)
         self.bse_excitons.setEnabled(self.bse.currentData() is not None and self.bse_solver.currentData() == "fast")
         self.gw_terminator.setEnabled(self.gw.isChecked())
+        self.gw_rim.setEnabled(self.gw.isChecked() and not self._is_layer())
         text = "Steps: " + " → ".join(folders.values())
         if self.scf_text and self.nscf.isChecked():
             try:

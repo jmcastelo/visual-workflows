@@ -575,6 +575,18 @@ chain's p2y step indexes the SAVE (yambo's setup) before any of them.
 Studies are of yambo variables for now; the k-grid and the nscf's bands
 change the SAVE, so a study of them would repeat the chain below each value.
 
+### Bulk crystals: RIM, optional
+
+The bare Coulomb interaction diverges at q = 0; without RIM, yambo takes
+that term at a small fixed q (`q0_def_norm`), which converges slowly with
+the k-grid, in the exchange most. **RIM** (`rim_cut`, `RandQpts = 1000000`,
+`RandGvec = 100 RL`, Yambo's bulk tutorials) averages it over random points
+around each q-point. A bulk crystal's GW gets it with **RIM** in the chain
+window (`--gw-rim`; `yambo-input --rim`); off by default until a test says
+what it changes (silicon: to be run, 2026-12-01). A layer has it with its
+Coulomb cutoff, below. RIM-W, which averages the screened interaction too,
+exists for layers only (yambo refuses it without a slab cutoff).
+
 ### Layers: the Coulomb cutoff
 
 A 2D material is computed as a stack of layers far apart, the cell periodic

@@ -167,3 +167,10 @@ which converges faster.
     dark excitons below the first bright one)?
   - MPI on Lynx with yambo's databases on a node's own disk: to be tested
     (a layout study, 1x24 against 4x6 and 24x1).
+- [ ] RIM for a bulk crystal's GW: silicon's ran without (on 6×6×6, the GW's
+  k-grid never studied). A test is set: the converged GW on 6×6×6 with RIM
+  (`rim_cut`, `RandQpts = 1000000`, `RandGvec = 100 RL`), and on 8×8×8
+  without and with. Should a bulk GW use RIM by default, and with which
+  values? And should a tutorial study the GW's k-grid as it does the
+  BSE's?
+

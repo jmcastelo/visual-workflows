@@ -1003,6 +1003,10 @@ def test_new_qe_chain_to_the_bse(window, loop, qtbot, tmp_path, monkeypatch):
     c.bse_all_q.setChecked(False)
     c.gw.setChecked(True)
     c.bse.setCurrentIndex(1)
+    assert c.gw_rim.isEnabled() and c._yambo_choices()["gw_rim"] is False         # bulk silicon
+    c.gw_rim.setChecked(True)
+    assert c.chain().gw_rim is True
+    c.gw_rim.setChecked(False)
     assert c.yambo_resources.isEnabled() and c.chain().yambo_job is None   # as the pw.x steps
     c.yambo_tasks.setValue(1)
     c.yambo_threads.setValue(16)

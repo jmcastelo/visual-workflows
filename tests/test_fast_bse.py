@@ -66,3 +66,16 @@ def test_results_and_spectra_of_a_fast_bse(tmp_path):
     (out / "bse" / "ndb.BS_diago_Q1").unlink()
     s = step_spectrum(p, p.step("k6-04-bse"))
     assert s.haydock is not None and len(s.excitons.energies) == 0 and summary(s).lowest_bright is None
+
+
+def test_rim_for_a_bulk_gw(tmp_path):
+    """RIM for a bulk crystal's GW: rim_cut, RandQpts, RandGvec, no cutoff;
+    a layer has it with its cutoff already."""
+    from visual_workflows.core.chain import check_chain
+    p = chain(tmp_path, gw=True, gw_rim=True)
+    gw = read_yambo_input((p.step("k6-04-gw").folder / "gw.in").read_text())
+    assert gw.has_flag("rim_cut") and gw.get("RandQpts") == 1000000 and gw.get("RandGvec") == 100
+    assert gw.get("CUTGeo") is None
+    plain = chain(tmp_path / "plain", gw=True)
+    assert not read_yambo_input((plain.step("k6-04-gw").folder / "gw.in").read_text()).has_flag("rim_cut")
+    assert check_chain(p) == {}

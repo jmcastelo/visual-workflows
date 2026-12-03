@@ -55,6 +55,7 @@ class QeChain:
     yambo_bands: tuple | None = None  # QPkrange's and BSEBands' (default: 2 + 2 around the gap)
     bse_rim_w: bool = True           # a layer's BSE with RIM-W in its kernel, as its GW
     gw_terminator: bool = False      # the GW with the Bruneval–Gonze terminator (GTermKind "BG")
+    gw_rim: bool = False             # a bulk crystal's GW with RIM (a layer has it with its cutoff)
     bse_all_q: bool = False          # the BSE at every Q (BSEQptR), for the excitons' dispersion
     bse_solver: str = "full"         # "full" (every exciton, for Visual Excitons) or "fast" (Haydock + SLEPc)
     bse_excitons: int | None = None  # the fast solver's lowest excitons (BSSNEig; default 50)
@@ -244,7 +245,7 @@ def _yambo_inputs(project, chain: QeChain, folders: dict, inputs: dict, profile,
     out = {"setup": "setup\n"}
     if chain.gw:
         out["gw"] = gw_input(save, qp_bands=chain.yambo_bands, tasks=tasks, version=version,
-                             terminator=chain.gw_terminator).text(version)
+                             terminator=chain.gw_terminator, rim=chain.gw_rim).text(version)
     if chain.bse == "gw":
         qp = f"../{folders['gw']}/gw/ndb.QP"
         out["bse"] = bse_input(save, qp_db=qp, bands=chain.yambo_bands, tasks=tasks,

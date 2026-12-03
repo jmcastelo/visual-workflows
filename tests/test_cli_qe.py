@@ -165,6 +165,10 @@ def test_add_qe_chain_to_the_bse(vwf, tmp_path):
     assert code == 0, err
     fast = read_yambo_input((tmp_path / "Si" / "fast-04-bse" / "bse.in").read_text())
     assert fast.get("BSSmod") == "hs" and fast.get("BSSNEig") == 80
+    code, out, err = vwf("project", "add-qe-chain", "scf.in", *resources, "--no-bands", "--gw", "--gw-rim",
+                         "--tag", "rim", "-C", "Si")
+    assert code == 0, err
+    assert read_yambo_input((tmp_path / "Si" / "rim-04-gw" / "gw.in").read_text()).has_flag("rim_cut")
 
 
 @pytest.mark.parametrize("extra, message", [

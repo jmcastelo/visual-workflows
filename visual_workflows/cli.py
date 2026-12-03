@@ -1232,6 +1232,7 @@ def cmd_project_add_qe_chain(args):
                     yambo_bands=tuple(args.yambo_bands) if args.yambo_bands else None,
                     bse_rim_w=args.bse_rim_w, gw_terminator=args.gw_terminator,
                     bse_all_q=args.bse_all_q, bse_solver=args.bse_solver, bse_excitons=args.bse_excitons,
+                    gw_rim=args.gw_rim,
                     tag=args.tag, title=args.name,
                     yambo_job=(replace(job, tasks_per_node=args.yambo_tasks_per_node or job.tasks_per_node,
                                        cpus_per_task=args.yambo_cpus_per_task or 1)
@@ -1529,7 +1530,7 @@ def cmd_yambo_input(args):
     try:
         if args.kind == "gw":
             made = gw_input(save, qp_bands=bands, tasks=args.tasks, version=args.yambo_version,
-                            rim_w=args.rim_w is not False, terminator=args.terminator)
+                            rim_w=args.rim_w is not False, terminator=args.terminator, rim=args.rim)
         else:
             made = bse_input(save, qp_db=args.qp_db, scissor_ev=args.scissor, bands=bands,
                              scissor_from=args.scissor_from,
@@ -1819,6 +1820,9 @@ def parser() -> argparse.ArgumentParser:
                     help="full: every exciton, with their wave functions (Visual Excitons); fast: the "
                          "spectrum by Haydock and the lowest excitons by SLEPc, far faster on dense grids "
                          "(k-grid checks)")
+    qc.add_argument("--gw-rim", action="store_true",
+                    help="a bulk crystal's GW with RIM: the Coulomb divergence near q = 0 averaged "
+                         "(RandQpts 1000000, RandGvec 100 RL); a layer has it with its cutoff")
     qc.add_argument("--bse-excitons", type=int, metavar="N",
                     help="with --bse-solver fast: how many of the lowest excitons SLEPc finds (default 50; "
                          "more where many dark ones lie below the first bright one)")
@@ -1898,6 +1902,8 @@ def parser() -> argparse.ArgumentParser:
                     help="BSE: at every transferred momentum Q (BSEQptR), the excitons' dispersion")
     yi.add_argument("--terminator", action="store_true",
                     help="GW: the Bruneval–Gonze terminator (GTermKind \"BG\")")
+    yi.add_argument("--rim", action="store_true",
+                    help="GW of a bulk crystal: RIM, the Coulomb divergence near q = 0 averaged")
     yi.add_argument("--rim-w", action=argparse.BooleanOptionalAction, default=None,
                     help="a layer's RIM-W (default: on; yambo 5.2+)")
     yi.add_argument("--yambo-version", help="e.g. 5.3: the names of that version (default: the newest)")

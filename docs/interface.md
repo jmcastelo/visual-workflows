@@ -181,7 +181,9 @@ The windows the actions open:
   those nodes; inputs without `max_seconds` get one from the
   time); the GW and BSE steps get the same, or MPI tasks and threads per task
   of their own (one task with threads, on Lynx); each step can be changed afterwards with **Edit…**. With
-  **Yambo, after p2y**: a GW step (plasmon pole) and a BSE on its QP
+  **Yambo, after p2y**: a GW step (plasmon pole; **RIM** for a bulk crystal,
+  the Coulomb divergence near q = 0 averaged, greyed for a layer, which has
+  it with its cutoff) and a BSE on its QP
   energies, or a BSE on DFT energies with a scissor shift (**BSE solver**:
   full, every exciton for Visual Excitons, or fast, Haydock's spectrum and
   SLEPc's lowest excitons, for k-grid checks, with how many: 50 by

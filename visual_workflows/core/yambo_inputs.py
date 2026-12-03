@@ -102,6 +102,19 @@ def set_slab_cutoff(inp: YamboInput, direction: str, notes: list):
                  "feel its copies across the vacuum. The vacuum and the RIM values are still to converge.")
 
 
+def set_bulk_rim(inp: YamboInput, notes: list):
+    """RIM for a bulk crystal: the bare Coulomb interaction averaged over
+    random points around each q-point, for the q -> 0 divergence of the
+    exchange; without it yambo takes the term at a small fixed q
+    (q0_def_norm, coulomb/col_driver.F), which converges slowly with the
+    k-grid. Yambo's bulk tutorials' values; no cutoff."""
+    inp.set_flag("rim_cut")
+    inp.set("RandQpts", RIM_POINTS)
+    inp.set("RandGvec", RIM_GVECTORS, "RL")
+    notes.append(f"RIM (RandQpts = {RIM_POINTS}, RandGvec = {RIM_GVECTORS} RL): the Coulomb divergence near "
+                 "q = 0 averaged, so the exchange converges faster with the k-grid (no cutoff: a bulk crystal).")
+
+
 # RIM-W (yambo's rim_w runlevel, from 5.2; 5.1 had only an older flag): the
 # screened interaction W averaged around each q-point too, as RIM does the bare
 # one. In a layer, screening fades as q -> 0, which a coarse k-grid misses: on
@@ -269,14 +282,15 @@ def band_window(save: SaveInfo, valence: int | None = None, conduction: int | No
 
 def gw_input(save: SaveInfo, *, qp_bands: tuple[int, int] | None = None,
              block_ry: float = SCREENING_BLOCK_RY, tasks: int = 1, cutoff=True, rim_w=True,
-             version=None, terminator: bool = False) -> Made:
+             version=None, terminator: bool = False, rim: bool = False) -> Made:
     """A GW input: Hartree–Fock, plasmon-pole screening, the Dyson equation
     (Newton), for every irreducible k-point and the bands `qp_bands` (default:
     2 occupied and 2 empty bands around the gap, enough for a BSE on them).
     `cutoff`: a layer's Coulomb cutoff (True: when the SAVE is one; False:
     none; or a direction), with RIM-W (`rim_w`, unless `version`, the
     cluster's yambo, lacks it). `terminator`: the Bruneval–Gonze terminator
-    (decision 9: off by default)."""
+    (decision 9: off by default). `rim`: RIM for a bulk crystal, the
+    Coulomb divergence near q = 0 averaged (a layer gets it with its cutoff)."""
     inp, notes = YamboInput(), []
     for r in GW_RUNLEVELS:
         inp.set_flag(r)
@@ -305,6 +319,8 @@ def gw_input(save: SaveInfo, *, qp_bands: tuple[int, int] | None = None,
                      "with and without it.")
     _cutoff(inp, save, cutoff, notes, rim_w=rim_w, version=version, fields=("LongDrXp",),
             block="NGsBlkXp")
+    if rim and not inp.has_flag("rim_cut"):
+        set_bulk_rim(inp, notes)
     notes += _roles(inp, save, tasks, "gw", (first, last))
     return Made(inp, list(GW_RUNLEVELS), notes)
 
