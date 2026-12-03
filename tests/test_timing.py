@@ -97,7 +97,7 @@ def test_only_the_latest_jobs_report_counts(tmp_path):
 
 def test_a_report_of_several_mpi_tasks(tmp_path):
     """Several tasks: each section's max and min over them ("P2 [MAX]"):
-    the max read, the collection over MPI named."""
+    the max read, the gathering over MPI named."""
     report = tmp_path / "r-gw_ppa"
     report.write_text("""\
  [08] Timing Overview
@@ -115,4 +115,4 @@ def test_a_report_of_several_mpi_tasks(tmp_path):
     t = read_yambo_report(report)
     assert t.total == 3 * 60 + 47
     assert t.sections[0] == ("the GW self-energy (plasmon pole)", 199)
-    assert ("collecting GW over the MPI tasks", pytest.approx(44.1312)) in t.sections
+    assert ("gathering GW across the MPI tasks (waits included)", pytest.approx(44.1312)) in t.sections

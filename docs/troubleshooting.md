@@ -207,13 +207,16 @@ OpenMP threads instead (`--tasks-per-node 1 --cpus-per-task 16`, the input's
 `*_CPU` set to `"1.1.1"` or left out), as long as one process's memory is
 enough. Other clusters, with parallel filesystems, need no such change.
 
-**To be tested (2026-12-01): the node's own disk.** The locks are NFS's,
-so databases written on the node's disk should not wait. Set the cluster's
-**Node scratch** (`$TMPDIR` or `/tmp`, [Clusters](clusters.md)): a
-one-node yambo run then writes its `-J` folder there and copies it back at
-the end. A layout study tells whether MPI then pays: `vwf project
-add-study k6-04-gw layout 1x16 4x4 16x1`, the same 16 cores shared out as
-tasks × threads, each copy's run time and speed-up in `vwf project studies`.
+**The node's own disk (tested 2026-12-03).** The locks are NFS's, so
+databases written on the node's disk do not wait. Set the cluster's
+**Node scratch** (a folder on the node's own disk, [Clusters](clusters.md)):
+a one-node yambo run then writes its `-J` folder there and copies it back at
+the end. On Lynx only novas03 has such a disk. There, silicon's GW on 24
+MPI tasks took 3 min 47 s with node scratch and 4 min 10 s without (one
+30 s lock wait, in `io_X`), against 7 min 21 s on 1 task × 24 threads
+([the tutorials' advice](tutorials/README.md)). So for a GW, MPI tasks pay
+even on the NFS home; for a BSE, whose kernel is written in many pieces, a
+layout study with and without node scratch is still to be run.
 
 ## Downloads
 

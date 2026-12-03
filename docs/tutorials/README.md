@@ -53,5 +53,23 @@ solver** (Haydock's spectrum and SLEPc's lowest excitons) took 4 minutes
 where the full diagonalisation took 28, with the same results
 ([Projects](../projects.md#the-bses-solver-full-or-fast)).
 
-<!-- TO FILL: whether MPI pays with the databases on a node's own disk
-(the node scratch test on compute03). -->
+Whether MPI pays, tested on silicon's converged GW on one node (novas03,
+the only one with a disk of its own for node scratch), 24 cores shared out
+as tasks × threads (`vwf project add-study k6-04-gw layout 1x24 4x6 24x1`):
+
+| Layout | Node scratch | yambo's time |
+|---|---|---|
+| 1 task × 24 threads | yes | 7 min 21 s |
+| 4 tasks × 6 threads | yes | 4 min 17 s |
+| 24 tasks × 1 thread | yes | 3 min 47 s |
+| 24 tasks × 1 thread | no (the NFS home) | 4 min 10 s |
+
+The results are the same in all four (gap 1.26 eV, direct 3.19 eV). **For
+a GW, MPI tasks pay on Lynx, node scratch or not**: 24 tasks took about
+half the time of 24 threads. On the NFS home the screening's database waited
+once on a lock, 30 s (yambo's report: `io_X` 30.6 s against 1.5 s on the
+node's disk), which a GW of minutes hardly feels. A BSE writes its kernel
+in many pieces, each of which can wait so (minutes, in the earlier test):
+there one task with threads stays the advice, until a BSE layout study
+with node scratch says otherwise. (On compute05, 24 threads took 4 min 18
+s, against 7 min 21 s on novas03: compare layouts on one node only.)

@@ -165,8 +165,12 @@ which converges faster.
     0.02 eV. Are these settings sound defaults for k-grid checks, and is
     50 excitons a reasonable default for other materials (layers with
     dark excitons below the first bright one)?
-  - MPI on Lynx with yambo's databases on a node's own disk: to be tested
-    (a layout study, 1x24 against 4x6 and 24x1).
+  - MPI against OpenMP, the converged GW on one node (2026-12-03), 24
+    cores: 1 task × 24 threads 7:21, 4 × 6 4:17, 24 × 1 3:47 min (yambo's
+    databases on the node's disk), 24 × 1 4:10 on the NFS home (one 30 s
+    lock wait). Is MPI usually this much faster than OpenMP for yambo's
+    GW (the self-energy), and is 4 × 6 or 24 × 1 the better default when
+    memory allows? Would you expect the same for the BSE's kernel?
 - [ ] RIM for a bulk crystal's GW. Tested on silicon (2026-12-03, the
   converged GW): the GW correction to the gap +0.55 eV on 6×6×6 and on
   8×8×8 without RIM, +0.57 and +0.56 eV with it (`rim_cut`, `RandQpts =

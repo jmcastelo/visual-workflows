@@ -110,8 +110,9 @@ def read_yambo_report(path) -> RunTiming | None:
         if seconds is not None:
             name = sm.group(1)
             if name not in YAMBO_SECTIONS and name.endswith("(REDUX)"):
-                # the tasks' pieces collected over MPI, within the section named
-                name = f"collecting {name.removesuffix('(REDUX)').strip()} over the MPI tasks"
+                # the tasks' pieces gathered over MPI, within the section named: the
+                # slowest task's time, so waits for the others (a locked write) count
+                name = f"gathering {name.removesuffix('(REDUX)').strip()} across the MPI tasks (waits included)"
             sections.append((YAMBO_SECTIONS.get(name, name), seconds))
     merged: dict[str, float] = {}
     for name, seconds in sections:                       # two names for one thing
