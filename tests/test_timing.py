@@ -93,3 +93,26 @@ def test_only_the_latest_jobs_report_counts(tmp_path):
     os.utime(report, (start.timestamp() + 40,) * 2)                       # written during it
     [t] = step_timings(step)
     assert t.program == "yambo" and t.total == 26 * 60 + 43
+
+
+def test_a_report_of_several_mpi_tasks(tmp_path):
+    """Several tasks: each section's max and min over them ("P2 [MAX]"):
+    the max read, the collection over MPI named."""
+    report = tmp_path / "r-gw_ppa"
+    report.write_text("""\
+ [08] Timing Overview
+ ====================
+
+ Clock: global (MAX - min (if any spread is present) clocks)
+                                       GW(REDUX) :      44.1312s P2 [MAX]      0.0000s P1 [min]
+                                  Xo (procedure) :     11.2000s P1 ( 16 calls,   0.700 sec avg) [MAX]     10.9000s P2 [min]
+                                         GW(ppa) :      3m-19s P3 [MAX]      3m-10s P1 [min]
+
+ [09] Memory Overview
+
+ Timing   [Min/Max/Average]: 03m-45s/03m-47s/03m-46s
+""")
+    t = read_yambo_report(report)
+    assert t.total == 3 * 60 + 47
+    assert t.sections[0] == ("the GW self-energy (plasmon pole)", 199)
+    assert ("collecting GW over the MPI tasks", pytest.approx(44.1312)) in t.sections

@@ -102,12 +102,17 @@ def read_yambo_report(path) -> RunTiming | None:
     overview = re.search(r"Timing Overview.*?Clock: global(.*?)(?:\n\s*Clock:|\[\d+\] Memory Overview|\Z)",
                          text, re.S)
     for line in (overview.group(1).splitlines() if overview else []):
-        sm = re.match(r"\s*(.+?)\s*:\s*(\S+)\s+CPU", line)
+        # one task: "name : 25m-32s CPU"; several: "name : 6m-12s P2 [MAX] ... P1 [min]", the max first
+        sm = re.match(r"\s*(.+?)\s*:\s*(\S+)\s+(?:CPU|P\d+)", line)
         if not sm or sm.group(1) in UMBRELLAS:
             continue
         seconds = yambo_seconds(sm.group(2))
         if seconds is not None:
-            sections.append((YAMBO_SECTIONS.get(sm.group(1), sm.group(1)), seconds))
+            name = sm.group(1)
+            if name not in YAMBO_SECTIONS and name.endswith("(REDUX)"):
+                # the tasks' pieces collected over MPI, within the section named
+                name = f"collecting {name.removesuffix('(REDUX)').strip()} over the MPI tasks"
+            sections.append((YAMBO_SECTIONS.get(name, name), seconds))
     merged: dict[str, float] = {}
     for name, seconds in sections:                       # two names for one thing
         merged[name] = merged.get(name, 0.0) + seconds
