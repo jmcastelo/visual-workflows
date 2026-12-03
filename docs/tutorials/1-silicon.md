@@ -819,6 +819,39 @@ against experiment's 1.17 eV. The binding does not move: on this grid it
 is set by the k-points, not by the GW (the k-grid study below). The peaks
 are still about 0.2 eV below experiment's; part of that is the grid.
 
+#### The GW's own k-grid, and RIM
+
+The GW above ran on 6 × 6 × 6, and its k-grid was not studied: is the
+gap converged in it? And yambo treats the Coulomb interaction's divergence
+at q = 0 by taking its value at a small fixed q, unless **RIM** averages
+it over random points around each q-point, which can matter on a coarse
+grid. Three more chains settle both, each with only scf, nscf (100 bands),
+p2y and a GW, on the converged settings (`NGsBlkXp = 10 Ry`, bands 1–100,
+`QPkrange` bands 2–7), 1 task × 24 threads: `k6r` (6 × 6 × 6, **RIM**
+ticked under the GW in the chain window), `k8g` (8 × 8 × 8) and `k8r`
+(8 × 8 × 8, RIM). Run side by side, they took 13 minutes: the 8 × 8 × 8
+GWs have 29 irreducible k-points against 16.
+
+| GW | Grid | RIM | Gap on the grid | Its GW correction | Lowest direct transition |
+|---|---|---|---|---|---|
+| `k6-04-gw` | 6 × 6 × 6 | no | 0.71 → 1.26 eV (Γ → X) | +0.55 eV | 3.19 eV |
+| `k6r-04-gw` | 6 × 6 × 6 | yes | 0.71 → 1.28 eV (Γ → X) | +0.57 eV | 3.22 eV |
+| `k8g-04-gw` | 8 × 8 × 8 | no | 0.61 → 1.16 eV (Γ → k18) | +0.55 eV | 3.19 eV |
+| `k8r-04-gw` | 8 × 8 × 8 | yes | 0.61 → 1.17 eV (Γ → k18) | +0.56 eV | 3.21 eV |
+
+Compare the corrections, not the gaps: 8 × 8 × 8 has a point (k18)
+nearer the conduction bands' true bottom than X, so its DFT gap is smaller
+to begin with. From 6 × 6 × 6 to 8 × 8 × 8 the correction moves by less
+than 0.01 eV: **the GW is converged in its grid**. RIM moves the gaps by
+0.01–0.03 eV, within the tolerance, so silicon needs no RIM on these
+grids. It does move each band's correction by about −0.15 eV (band 4:
+−0.53 → −0.69 eV), all states alike, which is why the gaps barely notice:
+a single band's correction can move while the gap stays put.
+
+The 8 × 8 × 8 grid also checks part 5's estimate of the gap at the true
+minimum: DFT's 0.57 eV there, plus the correction, 0.55–0.56 eV, gives
+1.12–1.13 eV, against 1.17 eV measured.
+
 #### The BSE's k-grid: what changes with it
 
 The BSE builds each exciton out of transitions, from a valence band at a

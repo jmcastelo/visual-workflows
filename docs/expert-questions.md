@@ -167,10 +167,12 @@ which converges faster.
     dark excitons below the first bright one)?
   - MPI on Lynx with yambo's databases on a node's own disk: to be tested
     (a layout study, 1x24 against 4x6 and 24x1).
-- [ ] RIM for a bulk crystal's GW: silicon's ran without (on 6×6×6, the GW's
-  k-grid never studied). A test is set: the converged GW on 6×6×6 with RIM
-  (`rim_cut`, `RandQpts = 1000000`, `RandGvec = 100 RL`), and on 8×8×8
-  without and with. Should a bulk GW use RIM by default, and with which
-  values? And should a tutorial study the GW's k-grid as it does the
-  BSE's?
+- [ ] RIM for a bulk crystal's GW. Tested on silicon (2026-12-03, the
+  converged GW): the GW correction to the gap +0.55 eV on 6×6×6 and on
+  8×8×8 without RIM, +0.57 and +0.56 eV with it (`rim_cut`, `RandQpts =
+  1000000`, `RandGvec = 100 RL`); the direct gap at Γ 3.19 against
+  3.21–3.22 eV; each band's correction moved by about −0.15 eV with RIM,
+  all alike. So the GW is converged in its grid, and RIM changes little
+  here. Kept off by default for bulk: would you make it the default, for
+  materials converging more slowly with the k-grid?
 

@@ -582,8 +582,10 @@ that term at a small fixed q (`q0_def_norm`), which converges slowly with
 the k-grid, in the exchange most. **RIM** (`rim_cut`, `RandQpts = 1000000`,
 `RandGvec = 100 RL`, Yambo's bulk tutorials) averages it over random points
 around each q-point. A bulk crystal's GW gets it with **RIM** in the chain
-window (`--gw-rim`; `yambo-input --rim`); off by default until a test says
-what it changes (silicon: to be run, 2026-12-01). A layer has it with its
+window (`--gw-rim`; `yambo-input --rim`); off by default. On silicon
+(2026-12-03, 6×6×6 and 8×8×8, the converged GW) it moved the gaps by
+0.01–0.03 eV and each band's correction by about −0.15 eV, all alike: not
+needed there; a material converging more slowly with the k-grid may. A layer has it with its
 Coulomb cutoff, below. RIM-W, which averages the screened interaction too,
 exists for layers only (yambo refuses it without a slab cutoff).
 
