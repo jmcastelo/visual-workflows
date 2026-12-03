@@ -231,10 +231,53 @@ class BandPath:
         return "\n".join(lines) + "\n"
 
 
+def _in_plane_path(structure: Structure, BrillouinZone) -> str | None:
+    """A layer's standard path: the lattice's, kept to the special points in
+    the layer's plane (those with no component along the reciprocal vector
+    across the vacuum): hBN's Γ M K Γ, not the 3D Γ M K Γ A L H A…, whose
+    other points a single layer's bands do not tell apart. None for a bulk
+    crystal (the lattice's own), or when it cannot be told."""
+    try:
+        axis = structure.slab_direction()[0]
+    except Exception:                                   # noqa: BLE001 - not a layer then
+        axis = None
+    if axis is None:
+        return None
+    unit = np.eye(3)["xyz".index(axis)]
+    cell = np.asarray(structure.cell, float)
+    across = [i for i in range(3) if abs(abs(cell[i] @ unit) - np.linalg.norm(cell[i])) < 1e-6]
+    if len(across) != 1:
+        return None
+    i = across[0]
+    try:
+        bz = BrillouinZone(cell=structure.cell)
+        named = bz.high_symmetry_points
+        sections = bz.path_sections
+    except Exception:                                   # noqa: BLE001 - the lattice's own, then
+        return None
+    if any(len(label) != 1 for label in named):        # path strings are one letter per point
+        return None
+    runs = []
+    for labels in sections:
+        run = []
+        for label in labels:
+            k = np.asarray(named[label], float).reshape(-1, 3)[0] if label in named else np.full(3, np.nan)
+            if abs(k[i]) < 1e-8:
+                run.append(label)
+            else:
+                if len(run) > 1:
+                    runs.append(run)
+                run = []
+        if len(run) > 1:
+            runs.append(run)
+    return ",".join("".join(r) for r in runs) or None
+
+
 def band_path(structure: Structure, path: str | None = None, density: float = 20.0,
               npoints: int | None = None) -> BandPath:
     """The band path through the special points of the structure's Brillouin
-    zone: the lattice's standard one (Setyawan–Curtarolo), or `path` (e.g.
+    zone: the lattice's standard one (Setyawan–Curtarolo; a layer's kept to
+    its plane), or `path` (e.g.
     "GMKG", sections split by commas: "GXWKG,LUWLK"). About `density` points
     per Å⁻¹ (2π included), or `npoints` in all, shared by length."""
     try:
@@ -242,6 +285,8 @@ def band_path(structure: Structure, path: str | None = None, density: float = 20
     except ImportError as e:
         raise KPointsError(f"band paths need the YamboPy fork ({e})") from None
     sampling = {"npoints": npoints} if npoints else {"density": density * 2 * np.pi}   # the fork: no 2π
+    if path is None:
+        path = _in_plane_path(structure, BrillouinZone)
     try:
         bz = BrillouinZone(cell=structure.cell, path_string=path, **sampling)
     except ValueError as e:

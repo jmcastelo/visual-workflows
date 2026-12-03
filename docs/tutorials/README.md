@@ -10,8 +10,8 @@ numbers given are the ones we got; yours should agree with them closely.
 1. [Silicon](1-silicon.md): a bulk semiconductor. The whole path: DFT, GW,
    BSE, convergence studies and the excitons' dispersion. Complete, from
    its own run; under review.
-2. hBN monolayer (to come): a layer in vacuum, with the Coulomb cutoff and
-   RIM-W, and strongly bound excitons.
+2. [hBN monolayer](2-hbn.md): a layer in vacuum, with the Coulomb cutoff
+   and RIM-W, and a strongly bound exciton. A draft, to be followed.
 3. MoS₂ monolayer (to come): spin–orbit coupling and its A and B excitons.
 
 Do them in order: each one builds on the one before it.

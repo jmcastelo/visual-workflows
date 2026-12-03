@@ -418,8 +418,9 @@ class QeChainDialog(QDialog):
             self.path_info.setText(str(e))
             self.density_info.setText("")
             return
-        self.path_info.setText(" ".join(path.labels) + ("" if self.path.text().strip() else
-                                                        " (the lattice's standard path, Setyawan–Curtarolo)"))
+        standard = (" (the lattice's standard path, Setyawan–Curtarolo"
+                    + (", kept to the layer's plane)" if self._is_layer() else ")"))
+        self.path_info.setText(" ".join(path.labels) + ("" if self.path.text().strip() else standard))
         self.density_info.setText(f"<b>{path.size} k-points</b> along the path")
 
     def _show_bands(self):

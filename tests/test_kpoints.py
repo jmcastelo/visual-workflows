@@ -96,3 +96,16 @@ def test_no_band_path():
         band_path(monoclinic)
     with pytest.raises(KPointsError, match="no band path"):
         band_path(si(), "GQ")
+
+
+def test_a_layers_standard_path_stays_in_its_plane():
+    """A layer's bands do not change across it: the hexagonal lattice's
+    standard path, Γ M K Γ A L H A…, kept to Γ M K Γ; a typed path as given."""
+    from test_cutoff import HBN
+    layer = Structure.from_pw_input(HBN)
+    assert band_path(layer).labels == ["G", "M", "K", "G"]
+    assert band_path(layer, "GMKGA").labels == ["G", "M", "K", "G", "A"]
+    mos2 = Structure.from_atoms(mx2("MoS2", vacuum=10))
+    assert band_path(mos2).labels == ["G", "M", "K", "G"]
+    bulk_hex = Structure.from_atoms(bulk("Mg", "hcp", a=3.2, c=5.2))
+    assert "A" in band_path(bulk_hex).labels                        # a bulk crystal keeps its own

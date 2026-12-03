@@ -171,7 +171,7 @@ The windows the actions open:
   an nscf for Yambo (an unshifted grid, the scf's by default, and `nbnd`,
   4 × the occupied bands by default, at least 20 more, when the
   pseudopotentials in the project tell them); p2y; a band structure (a path
-  through the lattice's special points, the k-points it makes beside its
+  through the lattice's special points, a layer's kept to its plane (Γ M K Γ), the k-points it makes beside its
   density; under each `nbnd`, how many of the bands are occupied and how
   many empty). All share the scf's `prefix` and
   `outdir`; the nscf gets `force_symmorphic` only if the crystal needs it

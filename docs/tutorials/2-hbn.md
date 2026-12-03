@@ -1,0 +1,383 @@
+# Tutorial 2: an hBN monolayer
+
+[← Tutorials](README.md)
+
+<!-- DRAFT, to be followed on a fresh run: every "TO FILL" takes that run's
+numbers. Hints from the first hBN test (2026-11-25, 15×15×1, 20 Å, bands
+3–6, 24 bands) are given in comments; they are not results. -->
+
+A single layer of hexagonal boron nitride (hBN): boron and nitrogen atoms
+in a honeycomb, one atom thick. It is a wide-gap insulator whose
+absorption is dominated by one strongly bound exciton. Where silicon's
+excitons are bound by a few meV, hBN's lowest is bound by about 2 eV: in
+a single layer, little material surrounds the electron and the hole to
+screen their attraction.
+
+This tutorial assumes [silicon's](1-silicon.md): the project, the chain,
+submitting, studies, Spectra and Visual Excitons work the same way, and are
+only recalled here. It dwells on what a layer changes:
+
+- **the vacuum**: a layer is computed as a stack of layers far apart; how
+  far, and which results depend on it;
+- **the Coulomb cutoff and RIM-W**: what they correct, and that the
+  program sets them for you;
+- **the band window**: chosen from the bands once the SAVE is there,
+  before the GW and the BSE run;
+- **a strongly bound exciton**: how to recognise it, and how its binding
+  converges.
+
+| Part | What you do | Time |
+|---|---|---|
+| [1. The question](#1-the-question) | What is measured on a monolayer, and what to compute | reading |
+| [2. The structure](#2-the-structure) | A layer with vacuum, the scf input | minutes |
+| [3. The chain](#3-the-chain) | The steps, with the cutoff and RIM-W | minutes |
+| [4. The band window, then the rest](#4-the-band-window-then-the-rest) | Submit the SAVE first, fit the window, then the GW and BSE | <!-- TO FILL --> |
+| [5. The results](#5-the-results) | Bands, the vacuum state, the GW gap, the bright exciton | minutes |
+| [6. Convergence](#6-convergence) | The vacuum, the GW, the k-grid, the BSE | <!-- TO FILL --> |
+| [7. Against experiment](#7-against-experiment) | The numbers against measurements and other calculations | reading |
+| [8. All the commands](#8-all-the-commands) | Parts 2–4 on the command line | |
+
+## 1. The question
+
+Light falling on an hBN monolayer is barely absorbed below about 6 eV;
+there it meets a strong, sharp peak. That peak is not the band gap: it is
+an exciton, an electron and a hole bound to each other, lying well below
+the gap. Measured on monolayers, the peak is at about 6.1 eV
+(Elias et al., Nature Communications 10, 2639 (2019); the layers there lie
+on a substrate, which screens and so shifts it a little).
+<!-- TO CHECK: the reference and the value. -->
+
+Calculations of a free-standing monolayer (GW for the gap, the BSE for
+the excitons) put the gap at K at about 7.2–7.8 eV and the lowest exciton
+at about 5.3–5.7 eV, bound by about 2 eV.
+<!-- TO CHECK: these ranges are from memory of published G₀W₀ + BSE work,
+not from a specific paper; cite one, or say so in the text. -->
+
+The aim: compute the gap and the exciton, see the 2 eV of binding, and
+learn which settings a layer needs that a bulk crystal does not.
+
+## 2. The structure
+
+### The structure file
+
+Save this as `hBN.vasp`: the hexagonal cell, a = 2.504 Å, one boron and
+one nitrogen atom, and 20 Å along c, most of it vacuum:
+
+```text
+hBN monolayer
+1.0
+   2.504000000   0.000000000   0.000000000
+  -1.252000000   2.168527149   0.000000000
+   0.000000000   0.000000000  20.000000000
+B N
+1 1
+Direct
+   0.000000000   0.000000000   0.500000000
+   0.333333333   0.666666667   0.500000000
+```
+
+**On the command line**, `vwf structure hBN.vasp` tells what the program
+sees in it:
+
+```text
+BN (hBN.vasp): 2 atoms, 108.600 Å³
+Space group P-6m2 (187), point group -6m2, HEX lattice
+Vacuum along c: one k-point there; Yambo's Coulomb cutoff along z (CUTGeo = "slab z")
+k-points for 0.2 Å⁻¹: 15 15 1 0 0 0 (pw.x computes 27)
+```
+
+The third line is what matters: the program has found the vacuum, and
+from now on treats the structure as a layer.
+
+> **The physics: a layer in a periodic code.** pw.x and Yambo work with
+> crystals, repeated in all three directions. A layer is computed as a
+> stack of layers, far enough apart that they barely touch: the cell's
+> height (here 20 Å, 3.3 Å of which is the layer's own thickness) is the
+> distance between copies. Two things follow. One k-point across the layer
+> is enough (nothing changes along c), so the grids are 15 × 15 × 1. And
+> the copies still feel each other through the long-range Coulomb
+> interaction, unless it is cut off (part 3).
+
+### A new project and the scf input
+
+**In the window**, as for silicon: **New project…** `hBN-tutorial`; **Add ▾
+› QE chain to excitons…**; in **1. scf**, **Make the scf input…**:
+
+1. **Structure › Import structure…**: `hBN.vasp`. The editor shows space
+   group P-6m2 (187) and writes the cell as `ibrav = 4`.
+2. **Pseudopotentials › PseudoDojo…**: PBE, scalar relativistic, standard,
+   for B and N; then **Use suggested cutoffs**.
+   <!-- TO FILL: the cutoffs it suggests. -->
+3. **k-points › Grid from spacing**, 0.2 Å⁻¹: 15 × 15 × 1.
+4. **Settings**: `prefix` `hbn`.
+
+**On the command line:**
+
+```bash
+vwf project new hBN-tutorial --cluster Lynx
+cd hBN-tutorial
+vwf pseudos get --from ../hBN.vasp
+vwf structure ../hBN.vasp --input --prefix hbn > scf.in
+```
+
+> **Why 15 × 15 × 1, and why it matters that 15 is a multiple of 3.**
+> hBN's gap is at K, the corner of the hexagonal Brillouin zone, a third of
+> the way along each reciprocal vector. An unshifted n × n grid contains K
+> only when n is a multiple of 3: 12, 15, 18, 24, 30 do; 16 or 20 would
+> miss the very point where the gap and the exciton are. Every grid in
+> this tutorial is a multiple of 3.
+
+## 3. The chain
+
+**2. nscf and p2y:** Grid 15 × 15 × 1, **Bands (nbnd) 200**. The line below
+reads "4 occupied + 196 empty". hBN has 8 valence electrons per cell
+(boron 3, nitrogen 5), four bands' worth.
+
+> **Why 200 bands, against silicon's 100.** The GW sums over empty
+> bands. In a layer many of them are states of the vacuum, spread between
+> the layers; the sums need more bands to reach the same energy above the
+> gap. Part 6's band studies go up to 200.
+
+**3. Band structure:** ticked, **Path** empty: the line shows `G M K G`,
+the lattice's standard path kept to the layer's plane. (Points above the
+plane, A, L, H, would show flat lines: a single layer's bands do not change
+across it.) Bands (nbnd) 12.
+
+**4. GW and BSE:** **Yambo, after p2y**, GW, BSE on the GW's energies.
+Leave the bands at their default for now: part 4 chooses them from the
+bands themselves. Leave **RIM-W in a layer's BSE kernel** ticked.
+
+**5. Resources:** as for silicon: magma, 1 node, 8 MPI tasks, 16G, 1:00:00;
+the GW and BSE steps 1 task × 24 threads.
+
+**Tag and name:** the defaults, `k15x15x1` and `15×15×1 · GW + BSE +
+bands`. **Add steps**: `k15x15x1-01-scf` to `k15x15x1-06-bands`.
+
+**On the command line:**
+
+```bash
+vwf project add-qe-chain scf.in --nscf-grid 15 15 1 --nscf-nbnd 200 --bands-nbnd 12 \
+    --gw --bse gw --partition magma --tasks-per-node 8 --mem 16G --time 1:00:00 \
+    --yambo-tasks-per-node 1 --yambo-cpus-per-task 24
+```
+
+**What the program set for a layer.** Select `k15x15x1-04-gw` and look at
+its **Input**:
+
+- `rim_cut`, `CUTGeo = "slab z"`, `RandQpts`, `RandGvec`: the **Coulomb
+  cutoff**, along the vacuum's direction;
+- `rim_w`, `RandGvecW = 15 RL`: **RIM-W**;
+- `NGsBlkXp` raised above silicon's 3 Ry, so that the screening covers the
+  G-vectors RIM-W reaches;
+- `LongDrXp` along x, in the layer's plane.
+
+The BSE step has the same, with `BLongDir` in the plane.
+
+> **The physics: the Coulomb cutoff and RIM-W.** In the stack of layers,
+> an electron in one layer feels the copies of every other through the
+> Coulomb interaction, which reaches far. The **cutoff** (`CUTGeo = "slab
+> z"`) switches the interaction off beyond half the cell's height: each
+> layer then sees only itself, as a free-standing one would. But a layer
+> screens differently from a bulk crystal: its screening fades as the
+> electron and the hole move apart in the plane (small q), and a coarse
+> k-grid samples that region poorly. **RIM-W** averages the screened
+> interaction W around each q-point, as RIM does the bare one: without it,
+> a layer's GW gap comes out far too large on a coarse grid (Yambo's MoS₂
+> tutorial: 4.12 eV with the cutoff alone, 2.81 eV with RIM-W). The light's
+> direction (`LongDrXp`, `BLongDir`) is set in the plane: light falling
+> across a layer barely excites it.
+>
+> Read more: Yambo's 2D tutorials (hBN, MoS₂) on the
+> [Yambo wiki](https://wiki.yambo-code.eu/wiki/index.php?title=Tutorials).
+
+## 4. The band window, then the rest
+
+For silicon the window, bands 2 to 7, was set from the start, from what
+we knew of its degeneracies. Here we let the bands say it.
+
+**Submit the SAVE first.** Select `k15x15x1-01-scf`, `-02-nscf` and
+`-03-p2y`, and **Submit 3**. When they have completed, select `-03-p2y`,
+**Get results**, and **Bands**.
+
+**Fit the window.** In the Bands window, **Details**, then **Fit the
+project's windows**. It looks for the smallest window around the gap
+that keeps every degenerate set whole, at every k-point, and sets it in
+the GW's `QPkrange` and the BSE's `BSEBands`:
+
+<!-- TO FILL: the window it chose and why (which bands are degenerate where);
+the first test used 3–6. -->
+
+On the command line: `vwf project bands --fit`.
+
+**Then the rest:** **Submit all**, in the top bar: it submits every step
+not done yet, so the GW, the BSE and the band structure, and not the
+three that have run. (Selecting the chain's group and **Submit** would
+submit all six again: chosen steps are submitted whatever they did
+before.)
+<!-- TO FILL: how long each took. -->
+
+## 5. The results
+
+### The DFT bands, and a state in the vacuum
+
+**Bands** on `k15x15x1-06-bands`, **Band structure** tab:
+
+<!-- TO FILL: the band structure plot, Γ M K Γ. -->
+
+<!-- TO FILL: the numbers. The first test: DFT gap 4.70 eV, from K to Γ;
+direct at K 4.71 eV. -->
+
+The top of the valence bands is at K, as expected. But the lowest
+conduction state may come out at Γ, not at K, giving an "indirect" gap
+from K to Γ. That state is not hBN's: it is a **nearly free electron
+state**, spread into the vacuum between the layers, whose energy depends
+on how much vacuum there is (part 6). The gap that matters for the
+absorption is the direct one at K.
+
+### GW
+
+**Results** on `k15x15x1-04-gw`:
+
+<!-- TO FILL: the GW block. The first test: direct gap at K 4.71 → 7.46 eV. -->
+
+GW opens the gap at K by nearly 3 eV, against silicon's 0.5 eV: a layer
+screens weakly, so the correction is large.
+
+### The bright exciton
+
+**Results** on `k15x15x1-05-bse`:
+
+<!-- TO FILL: the BSE block. The first test (without RIM-W in the BSE):
+lowest exciton 5.25 eV, bright, a degenerate pair, 2.21 eV below the GW's
+direct gap; with RIM-W, 5.55 eV, bound by 1.91 eV. -->
+
+How to read it:
+
+- **The lowest exciton is bright, and comes as a pair** with the same
+  energy: the two valleys, K and K', give two equivalent excitons.
+- **Its binding energy** is about 2 eV: the electron and the hole stay a
+  few ångströms apart, held by an attraction the single layer barely
+  screens. Silicon's lowest exciton was bound by a few meV.
+- **The spectrum** has one dominant peak, this exciton; the continuum
+  of free electron–hole pairs starts only near the GW gap, 2 eV higher.
+
+**Spectra** draws it; **Visual Excitons** (after **Get results ▾ › For
+Visual Excitons**) shows the exciton in the Brillouin zone: concentrated
+around K and K'.
+
+## 6. Convergence
+
+As for silicon ([its part 6](1-silicon.md#6-convergence)): one setting at
+a time, the tolerance 0.05 eV for gaps and exciton energies, 0.1 eV for
+peaks; studies for the GW's and the BSE's own settings, new chains for
+what changes the SAVE. A layer adds one setting, the vacuum, and makes
+the k-grid matter more.
+
+### The vacuum: new chains, one per height
+
+The cell's height changes the structure, so each height is a chain of its
+own, made from its own structure file: `hBN.vasp` with the 20 on the
+third vector's line changed to 15, 25 or 30 (the atoms stay at the
+middle, `0.5`). Tags `v15`, `v25`, `v30`; the rest as the first chain,
+but without the band structure, and on the band window part 4 found.
+
+<!-- TO FILL: the four heights' numbers. -->
+
+| Height | DFT direct gap at K | GW direct gap at K | Lowest exciton | The vacuum state at Γ (DFT) |
+|---|---|---|---|---|
+| 15 Å | | | | |
+| 20 Å (`k15x15x1`) | | | | |
+| 25 Å | | | | |
+| 30 Å | | | | |
+
+What to look for: with the cutoff, what happens at K (the gap, the
+exciton) should barely move with the height; the vacuum state at Γ goes
+on falling as the vacuum grows. The height to keep is the first where K's
+numbers agree with the next within the tolerances, whatever Γ's state
+does: it plays no part in the absorption near the exciton.
+
+### The GW's settings
+
+Studies on `k15x15x1-04-gw`, one after another, each value set in the
+step before the next ([how](1-silicon.md#running-a-study)):
+
+| Order | Variable | Values to try |
+|---|---|---|
+| 1 | `EXXRLvcs` | 10, 20, 40, 80 Ry |
+| 2 | `NGsBlkXp` | from the chain's value up: e.g. 4, 6, 8, 10 Ry |
+| 3 | `BndsRnXp` | 50, 100, 150, 200 |
+| 4 | `GbndRnge` | 50, 100, 150, 200 |
+
+Read them with the GW's direct gap at K (`gw-direct`), not the gap on the
+grid, which goes to Γ's vacuum state. `NGsBlkXp` cannot go below what
+RIM-W needs: the checks refuse a value too small, and say which.
+
+<!-- TO FILL: the four studies. -->
+
+### The k-grid: new chains
+
+As for silicon: chains on 12 × 12 × 1, 18 × 18 × 1, 24 × 24 × 1 and
+30 × 30 × 1 (multiples of 3: K on every one), with a scissor fitted to the
+converged GW, and the band window of part 4. With few bands in the window,
+even 30 × 30 × 1 makes a small BSE: the full solver will do.
+
+<!-- TO FILL: the four grids, in Spectra; the exciton's binding against the
+grid. -->
+
+A layer's exciton is small in real space, so spread wide in k-space: the
+grid converges it faster than silicon's. But RIM-W samples the screening
+near q = 0 differently on each grid: both together are what this
+comparison checks.
+
+### RIM-W in the BSE, or not
+
+The program puts RIM-W in a layer's BSE as in its GW, so that both treat
+the screened interaction alike. On the first test it raised the exciton by
+0.30 eV (from 5.25 to 5.55 eV, 15 × 15 × 1). Whether that difference
+shrinks as the grid grows is open (for the experts too,
+[expert-questions.md](../expert-questions.md)): on the grid kept, one
+more chain with **RIM-W in a layer's BSE kernel** unticked tells.
+
+<!-- TO FILL: with and without, on the grid kept. -->
+
+### The BSE's settings
+
+Studies on the BSE step of the grid kept: `BSENGexx`, `NGsBlkXs` (from
+RIM-W's minimum up), and `BSEBands` (the window of part 4, and one wider,
+whole sets kept).
+
+<!-- TO FILL: the three studies. -->
+
+## 7. Against experiment
+
+<!-- TO FILL: the converged numbers. -->
+
+| | DFT (PBE) | GW | BSE | Other calculations | Experiment |
+|---|---|---|---|---|---|
+| Direct gap at K | | | | about 7.2–7.8 eV | |
+| Lowest exciton | | | | about 5.3–5.7 eV | about 6.1 eV (on a substrate) |
+| Its binding | | | | about 2 eV | |
+
+## 8. All the commands
+
+```bash
+vwf project new hBN-tutorial --cluster Lynx
+cd hBN-tutorial
+vwf pseudos get --from ../hBN.vasp
+vwf structure ../hBN.vasp --input --prefix hbn > scf.in
+vwf project add-qe-chain scf.in --nscf-grid 15 15 1 --nscf-nbnd 200 --bands-nbnd 12 \
+    --gw --bse gw --partition magma --tasks-per-node 8 --mem 16G --time 1:00:00 \
+    --yambo-tasks-per-node 1 --yambo-cpus-per-task 24
+vwf project check --on-cluster
+vwf project submit k15x15x1-01-scf k15x15x1-02-nscf k15x15x1-03-p2y
+vwf project watch
+vwf project get k15x15x1-03-p2y
+vwf project bands --fit
+vwf project submit
+vwf project watch
+vwf project get
+vwf project results
+```
+
+Next: [the MoS₂ monolayer](README.md), spin–orbit coupling and its A and B
+excitons (to come).
