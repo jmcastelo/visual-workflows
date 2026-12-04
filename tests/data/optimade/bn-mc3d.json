@@ -1,0 +1,613 @@
+{
+"data": [
+{
+"id": "de094a64-ff51-4f75-b506-9ee48e5bfc12",
+"type": "structures",
+"links": null,
+"attributes": {
+"immutable_id": "de094a64-ff51-4f75-b506-9ee48e5bfc12",
+"last_modified": "2025-09-08T17:17:29.696200+02:00",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B2N2",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+2.5023195275842,
+1.4550460547136e-18,
+-2.4903490537889e-36
+],
+[
+-1.2511597637921,
+2.1670722792503,
+2.3102772225525e-36
+],
+[
+5.5484026918493e-36,
+2.998317519538e-35,
+7.585566372509
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+1.3871522047392e-37,
+1.4447148528335,
+0.18964620454242
+],
+[
+1.2511597637921,
+0.72235742641676,
+3.9824293907454
+],
+[
+-8.1155792188025e-35,
+8.4116314708908e-35,
+0.18963211404692
+],
+[
+-1.0537801932948e-35,
+2.8074019145691e-34,
+3.982415300353
+]
+],
+"nsites": 4,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mcloud_ctime": "2024-06-15T05:09:30.443499+02:00",
+"_mcloud_mc3d_id": "mc3d-83946",
+"_mcloud_source_db": "mpds",
+"_mcloud_source_db_id": "S1123448",
+"_mcloud_total_energy": -726.36789855767,
+"_mcloud_cell_volume": 41.134306006712,
+"_mcloud_total_magnetization": 0.0,
+"_mcloud_absolute_magnetization": 0.0
+},
+"relationships": null
+},
+{
+"id": "bb57a849-dee0-477b-a965-847e511859a8",
+"type": "structures",
+"links": null,
+"attributes": {
+"immutable_id": "bb57a849-dee0-477b-a965-847e511859a8",
+"last_modified": "2025-09-08T17:17:30.143169+02:00",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B4N4",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+1.5854362458972,
+4.7177890792831,
+0.0010207351126789
+],
+[
+-1.5854362458972,
+4.7177890792831,
+-0.0010207351126789
+],
+[
+-1.1655823904002,
+-6.3272479387838e-20,
+4.1730089118367
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+2.5865168666278,
+5.3386883598277,
+2.0883941737062
+],
+[
+0.41828942568029,
+8.8146788781216,
+4.1738778944119
+],
+[
+0.39559787557026,
+6.542018217513,
+0.033496134356236
+],
+[
+1.3982429262174,
+7.6113490204362,
+2.1210213253873
+],
+[
+2.145718824199,
+6.5638792288456,
+2.7549531397792
+],
+[
+1.1430737735519,
+7.5894880091037,
+0.6674279486482
+],
+[
+-0.034503829743562,
+5.3377361799547,
+0.74473318160019
+],
+[
+0.9681412210034,
+8.8156310579946,
+2.8322583726312
+]
+],
+"nsites": 8,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"B",
+"B",
+"N",
+"N",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mcloud_ctime": "2024-06-16T19:07:37.025796+02:00",
+"_mcloud_mc3d_id": "mc3d-14316",
+"_mcloud_source_db": "icsd",
+"_mcloud_source_db_id": "162882",
+"_mcloud_total_energy": -1451.2452237842,
+"_mcloud_cell_volume": 62.437384575532,
+"_mcloud_total_magnetization": 0.0,
+"_mcloud_absolute_magnetization": 0.0
+},
+"relationships": null
+},
+{
+"id": "1878a359-84b9-47dc-91bc-c2b4b2b58458",
+"type": "structures",
+"links": null,
+"attributes": {
+"immutable_id": "1878a359-84b9-47dc-91bc-c2b4b2b58458",
+"last_modified": "2025-09-08T17:17:30.460892+02:00",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+9.0779014721925e-17,
+3.4376297259763,
+2.1664368125403
+],
+[
+1.2520828775423,
+9.5113956502547e-18,
+2.1664368125403
+],
+[
+1.2520828775423,
+3.4376297259763,
+1.4638808746871e-17
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+-9.3841897993913e-19,
+6.5689328595739e-19,
+-0.00037525903082832
+],
+[
+1.2520828775423,
+0.0,
+3.6109588507606
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mcloud_ctime": "2024-06-19T17:26:11.505449+02:00",
+"_mcloud_mc3d_id": "mc3d-26584",
+"_mcloud_source_db": "icsd",
+"_mcloud_source_db_id": "20946",
+"_mcloud_total_energy": -363.19016691677,
+"_mcloud_cell_volume": 18.649543041615,
+"_mcloud_total_magnetization": 0.0,
+"_mcloud_absolute_magnetization": 0.0
+},
+"relationships": null
+},
+{
+"id": "a4a0bd93-2387-4b38-bb83-b5f69a167b08",
+"type": "structures",
+"links": null,
+"attributes": {
+"immutable_id": "a4a0bd93-2387-4b38-bb83-b5f69a167b08",
+"last_modified": "2025-09-08T17:17:31.363860+02:00",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+0.0,
+1.8017966662245,
+1.8017966662245
+],
+[
+1.8017966662245,
+0.0,
+1.8017966662245
+],
+[
+1.8017966662245,
+1.8017966662245,
+0.0
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+0.0,
+0.0,
+0.0
+],
+[
+0.90089833306223,
+0.90089833306223,
+2.7026949992867
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mcloud_ctime": "2024-06-20T17:04:03.665077+02:00",
+"_mcloud_mc3d_id": "mc3d-60346",
+"_mcloud_source_db": "cod",
+"_mcloud_source_db_id": "9008834",
+"_mcloud_total_energy": -363.24898900654,
+"_mcloud_cell_volume": 11.698962065506,
+"_mcloud_total_magnetization": 0.0,
+"_mcloud_absolute_magnetization": 0.0
+},
+"relationships": null
+},
+{
+"id": "023bb422-4073-47e1-885c-999962a709a9",
+"type": "structures",
+"links": null,
+"attributes": {
+"immutable_id": "023bb422-4073-47e1-885c-999962a709a9",
+"last_modified": "2025-09-08T17:17:31.580846+02:00",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+1.9977084078362,
+-3.0044365585642e-10,
+-6.171797018518e-35
+],
+[
+-0.99885420411865,
+1.7300662304549,
+3.048258195851e-34
+],
+[
+2.6256074402959e-34,
+1.1915093625464e-33,
+3.4306805868684
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+6.0780855506367e-36,
+-8.1492722776097e-35,
+-0.42896705028656
+],
+[
+1.1478793720984e-34,
+4.5650099576734e-34,
+1.2866371969544
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mcloud_ctime": "2024-06-20T17:44:28.271234+02:00",
+"_mcloud_mc3d_id": "mc3d-15241",
+"_mcloud_source_db": "mpds",
+"_mcloud_source_db_id": "S1613412",
+"_mcloud_total_energy": -357.44913907474,
+"_mcloud_cell_volume": 11.857007963025,
+"_mcloud_total_magnetization": 0.0,
+"_mcloud_absolute_magnetization": 0.0
+},
+"relationships": null
+}
+],
+"meta": {
+"query": {
+"representation": "/main/mc3d-pbesol-v2/v1/structures?filter=chemical_formula_reduced=%22BN%22&page_limit=5"
+},
+"api_version": "1.2.0",
+"more_data_available": true,
+"schema": "https://schemas.optimade.org/openapi/v1.2.0/optimade.json",
+"time_stamp": "2026-12-04T12:11:04.206196",
+"data_returned": 19,
+"provider": {
+"name": "Materials Cloud",
+"description": "A platform for Open Science built for seamless sharing of resources in computational materials science",
+"prefix": "mcloud",
+"homepage": "https://www.materialscloud.org/"
+},
+"data_available": 33142,
+"implementation": {
+"name": "OPTIMADE Python Tools",
+"version": "1.4.1",
+"homepage": "https://optimade.org/optimade-python-tools",
+"source_url": "https://github.com/Materials-Consortia/optimade-python-tools",
+"maintainer": {
+"email": "dev@optimade.org"
+},
+"issue_tracker": "https://github.com/Materials-Consortia/optimade-python-tools/issues"
+}
+},
+"included": [],
+"links": {
+"next": "https://optimade.materialscloud.org/main/mc3d-pbesol-v2/v1/structures?filter=chemical_formula_reduced%3D%22BN%22&page_limit=5&page_offset=5"
+}
+}

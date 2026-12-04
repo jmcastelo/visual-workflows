@@ -219,7 +219,14 @@ The windows the actions open:
   or the step's, in an editor of its own. **Structure**: import a file
   (CIF, POSCAR, XYZ with a cell, a pw.x input or output…), shown with its
   space group, lattice and how many symmetry operations pw.x will find;
-  written with the lattice's own `ibrav` and `celldm` (QE builds the exact
+  or **From a database…**: a formula (`MoS2`) or elements apart (`Mo S`)
+  searched in online databases at once (Materials Cloud MC2D and MC3D,
+  2DMatpedia, JARVIS-DFT, the Materials Project, Alexandria, or another
+  OPTIMADE address; only the search is sent), the matches listed with
+  their atoms, space group, whether a layer, the database's band gap and
+  energy above the hull; the one chosen saved in the step's folder as a CIF
+  whose first lines say where it came from and what to cite, then imported
+  (the editor names its source). Written with the lattice's own `ibrav` and `celldm` (QE builds the exact
   cell), or with `ibrav = 0`; **Primitive cell**, and **Turn for pw.x** when
   the cell's orientation hides symmetry from pw.x. **Settings**: the main
   variables (calculation, prefix, outdir, cutoffs, nbnd, occupations, spin,

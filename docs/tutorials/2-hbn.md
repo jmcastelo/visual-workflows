@@ -76,6 +76,17 @@ Direct
    0.333333333   0.666666667   0.500000000
 ```
 
+**Or from a database.** The pw.x editor's **Structure › From a
+database…** (below), with `BN`, finds this layer in Materials Cloud's MC2D
+(one entry) and in 2DMatpedia and JARVIS-DFT; on the command line,
+`vwf find-structure BN --database mc2d`, then
+`vwf get-structure mc2d 04b28fdc-d42b-4904-95b1-efb3627236f7 -o hBN.cif`.
+The file saved says where it came from and what to cite. MC2D's layer is
+computed, relaxed by DFT: a = 2.509 Å, 0.2 % above the measured 2.504 Å
+used here. Either works for this tutorial, which keeps the measured value.
+<!-- TO CHECK with the experts: measured or relaxed lattice constants for
+GW and BSE (docs/expert-questions.md). -->
+
 **On the command line**, `vwf structure hBN.vasp` tells what the program
 sees in it:
 
@@ -103,7 +114,8 @@ from now on treats the structure as a layer.
 **In the window**, as for silicon: **New project…** `hBN-tutorial`; **Add ▾
 › QE chain to excitons…**; in **1. scf**, **Make the scf input…**:
 
-1. **Structure › Import structure…**: `hBN.vasp`. The editor shows space
+1. **Structure › Import structure…**: `hBN.vasp` (or **From a
+   database…**, above). The editor shows space
    group P-6m2 (187) and writes the cell as `ibrav = 4`.
 2. **Pseudopotentials › PseudoDojo…**: PBE, scalar relativistic, standard,
    for B and N; then **Use suggested cutoffs**.

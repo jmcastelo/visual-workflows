@@ -166,6 +166,12 @@ which converges faster.
     0.02 eV. Are these settings sound defaults for k-grid checks, and is
     50 excitons a reasonable default for other materials (layers with
     dark excitons below the first bright one)?
+  - structures from databases (`vwf find-structure`, the pw.x editor's
+    From a database…): computed ones were relaxed with each database's
+    functional (MC2D's hBN: a = 2.509 Å, measured 2.504 Å). For GW and BSE,
+    should a project start from the measured lattice constant, from one
+    relaxed with its own functional and pseudopotentials (a vc-relax
+    first), or from a database's, and should the program say which?
   - degenerate excitons (decision 15): is there a better way than an
     energy tolerance to tell a degenerate set from distinct levels close
     together (the crystal's symmetry, e.g. the irreducible representation

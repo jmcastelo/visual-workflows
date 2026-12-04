@@ -1,0 +1,336 @@
+{
+"data": [
+{
+"id": "2dm-1004",
+"type": "structures",
+"attributes": {
+"immutable_id": "5c13545ab183da75a5848871",
+"last_modified": "2018-12-13T23:12:12Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+0
+],
+"nperiodic_dimensions": 2,
+"lattice_vectors": [
+[
+2.77978109,
+0.0,
+0.0
+],
+[
+0.0,
+2.77978109,
+0.0
+],
+[
+0.0,
+0.0,
+23.942319
+]
+],
+"cartesian_site_positions": [
+[
+0.0,
+0.0,
+0.0
+],
+[
+1.389890545,
+1.389890545,
+0.0
+],
+[
+1.389890545,
+0.0,
+23.20666754582919
+],
+[
+0.0,
+1.389890545,
+0.7356514541708101
+]
+],
+"nsites": 4,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+]
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+]
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_twodmatpedia_chemsys": "B-N",
+"_twodmatpedia_band_gap": 4.9935
+}
+},
+{
+"id": "2dm-4209",
+"type": "structures",
+"attributes": {
+"immutable_id": "5c1359e1b183da75a58494f6",
+"last_modified": "2018-12-13T23:39:02Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+0
+],
+"nperiodic_dimensions": 2,
+"lattice_vectors": [
+[
+4.92891681,
+0.0,
+0.0
+],
+[
+0.0,
+4.93048272,
+2.33e-06
+],
+[
+0.0,
+9.41e-06,
+19.99294844
+]
+],
+"cartesian_site_positions": [
+[
+1.7632023355332451,
+0.7002280156510489,
+9.997607351363394
+],
+[
+3.1657144744667547,
+4.230264114348951,
+9.995343418636606
+],
+[
+4.227660740533245,
+1.765022754348951,
+9.995342253636608
+],
+[
+0.7012560694667547,
+3.165469375651049,
+9.997608516363394
+],
+[
+1.6916207117741453,
+4.156593829800026,
+9.99992576760466
+],
+[
+0.7728376932258546,
+1.6913524698000268,
+9.999924602604661
+],
+[
+3.2372960982258543,
+0.773898300199973,
+9.993025002395338
+],
+[
+4.156079116774145,
+3.2391396601999727,
+9.993026167395339
+]
+],
+"nsites": 8,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+]
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+]
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"B",
+"B",
+"N",
+"N",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_twodmatpedia_chemsys": "B-N",
+"_twodmatpedia_band_gap": 4.097700000000001
+}
+},
+{
+"id": "2dm-4991",
+"type": "structures",
+"attributes": {
+"immutable_id": "5c135b0bb183da75a5849804",
+"last_modified": "2018-12-13T23:32:00Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+0
+],
+"nperiodic_dimensions": 2,
+"lattice_vectors": [
+[
+2.50899515,
+0.0,
+0.0
+],
+[
+-1.25449758,
+2.17285351,
+0.0
+],
+[
+0.0,
+0.0,
+20.0
+]
+],
+"cartesian_site_positions": [
+[
+0.0,
+0.0,
+10.0
+],
+[
+-1.2578309100573153e-06,
+1.44856973095117,
+10.0
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+]
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+]
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_twodmatpedia_chemsys": "B-N",
+"_twodmatpedia_band_gap": 4.6628
+}
+}
+],
+"meta": {
+"query": {
+"representation": "/structures?filter=chemical_formula_reduced=%22BN%22&page_limit=5"
+},
+"api_version": "1.1.0",
+"more_data_available": false,
+"time_stamp": "2026-12-04T12:11:04Z",
+"data_returned": 3,
+"provider": {
+"name": "2DMatpedia",
+"description": "2DMatpedia, an open computational database of two-dimensional materials from top-down and bottom-up approaches",
+"prefix": "twodmatpedia",
+"homepage": "http://2dmatpedia.org"
+},
+"data_available": 6351,
+"implementation": {
+"name": "Fork of OPTIMADE Python tools",
+"version": "0.16.3",
+"source_url": "https://github.com/migueldiascosta/optimade-python-tools",
+"maintainer": {
+"email": "migueldiascosta@nus.edu.sg"
+},
+"issue_tracker": "https://github.com/migueldiascosta/optimade-python-tools/issues"
+}
+},
+"included": [],
+"links": {
+"next": null
+}
+}

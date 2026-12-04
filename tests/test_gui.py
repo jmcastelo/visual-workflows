@@ -2123,3 +2123,37 @@ def test_when_jobs_end(window, loop, tmp_path, monkeypatch, no_desktop_notificat
     pv.auto_get_action.setChecked(False)
     from visual_workflows.gui.asyncqt import settings
     assert settings().value("jobs/get_results", type=bool) is False
+
+
+def test_structure_from_a_database(window, loop, tmp_path, qtbot):
+    """From a database…: the databases searched at once (answers recorded),
+    the one chosen saved in the step's folder and imported, its source named."""
+    from test_databases import recorded
+    from visual_workflows.gui.database_view import DatabaseDialog
+    from visual_workflows.gui.pw_editor import PwEditor
+    step = tmp_path / "proj" / "01-scf"
+    d = DatabaseDialog(None, step, "BN", fetch=recorded)
+    qtbot.addWidget(d)
+    for i in range(d.databases.count()):                       # MC2D and an address that does not answer
+        item = d.databases.item(i)
+        item.setCheckState(Qt.Checked if item.data(Qt.UserRole) == "mc2d" else Qt.Unchecked)
+    d.other.setText("https://nowhere.example.org/optimade")
+    run(loop, d.search())
+    assert d.table.rowCount() == 1
+    assert "Materials Cloud MC2D: 1" in d.status.text() and "no answer in 30 s" in d.status.text()
+    assert not d.import_button.isEnabled()
+    d.table.selectRow(0)
+    assert d.import_button.isEnabled() and "cite: Mounet et al." in d.details.text()
+    path = d.import_chosen()
+    assert path.parent == step and path.name == "BN-mc2d-04b28fdc-d42b-4904-95b1-efb3627236f7.cif"
+    assert d.result() == QDialog.Accepted
+    d.query.setText("hBN")
+    run(loop, d.search())
+    assert "not a formula" in d.status.text()
+    e = PwEditor(None, None, step)
+    qtbot.addWidget(e)
+    e.import_structure(path)
+    e.refresh()
+    notes = e.structure_notes.text()
+    assert notes.startswith("BN from Materials Cloud MC2D") and "Cite Mounet et al., Nat. Nanotechnol." in notes
+    assert "P-6m2 (187)" in e.structure_info.text()

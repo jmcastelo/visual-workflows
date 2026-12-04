@@ -1,0 +1,843 @@
+{
+"meta": {
+"api_version": "1.1.0",
+"query": {
+"representation": "v1/structures"
+},
+"more_data_available": true,
+"provider": {
+"name": "NIST-JARVIS",
+"description": "JARVIS-DFT dataset for 3D and 2D materials.",
+"prefix": "jarvis",
+"homepage": "https://jarvis.nist.gov/jarvisdft"
+},
+"data_returned": 50
+},
+"links": {
+"base_url": {
+"href": "https://jarvis.nist.gov/optimade/jarvisdft",
+"meta": {
+"_jarvis_version": "1.0"
+}
+},
+"next": "https://jarvis.nist.gov/optimade/jarvisdft/v1/structures/?filter=chemical_formula_reduced%3D%22BN%22&page=2&page_limit=5",
+"previous": null
+},
+"data": [
+{
+"id": "dft_2d_JVASP-60594",
+"type": "structures",
+"attributes": {
+"nsites": 2,
+"search": "B-N",
+"species": [
+{
+"mass": null,
+"name": "B",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"B"
+]
+},
+{
+"mass": null,
+"name": "N",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"N"
+]
+}
+],
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"_jarvis_efg": [],
+"_jarvis_jid": "JVASP-60594",
+"_jarvis_nat": 2,
+"_jarvis_spg": "187",
+"_jarvis_typ": "SingleLayer",
+"_jarvis_crys": "hexagonal",
+"_jarvis_epsx": 1.6183,
+"_jarvis_epsy": 1.6183,
+"_jarvis_epsz": 1.2833,
+"_jarvis_func": "OptB88vdW",
+"_jarvis_icsd": "",
+"_jarvis_slme": 0.0,
+"_jarvis_ehull": 0.0,
+"_jarvis_encut": 900,
+"_jarvis_mepsx": 1.4819,
+"_jarvis_mepsy": 1.4817,
+"_jarvis_mepsz": 1.2556,
+"_jarvis_modes": -99999,
+"_jarvis_ncond": 21478.163333333334,
+"_jarvis_pcond": 29266.02,
+"last_modified": "2024-12-08T04:27:35.204822+00:00",
+"_jarvis_nkappa": 71778541518333.34,
+"_jarvis_pkappa": 90491926217000.0,
+"_jarvis_search": "-B-N",
+"_jarvis_source": "dft_2d",
+"_jarvis_density": 0.378,
+"_jarvis_formula": "BN",
+"_jarvis_hse_gap": -99999,
+"_jarvis_max_efg": -99999,
+"_jarvis_poisson": -99999,
+"dimension_types": [
+1,
+1,
+1
+],
+"elements_ratios": [
+0.5,
+0.5
+],
+"lattice_vectors": [
+[
+1.255213396338885,
+-2.174093347158164,
+0.0
+],
+[
+1.255213396338885,
+2.174093347158164,
+0.0
+],
+[
+0.0,
+0.0,
+20.0
+]
+],
+"_jarvis_spillage": 0.0,
+"species_at_sites": [
+"B",
+"N"
+],
+"_jarvis_n-Seebeck": -126.02999999999999,
+"_jarvis_p-Seebeck": 137.10666666666665,
+"_jarvis_reference": "https://www.ctcms.nist.gov/~knc6/static/JARVIS-DFT/JVASP-60594",
+"_jarvis_maxdiff_bz": 0.7125,
+"_jarvis_spg_number": "187",
+"_jarvis_spg_symbol": "P-6m2",
+"structure_features": [],
+"_jarvis_Tc_supercon": -99999,
+"_jarvis_max_ir_mode": -99999,
+"_jarvis_mbj_bandgap": 5.917,
+"_jarvis_min_ir_mode": -99999,
+"_jarvis_n-powerfact": 701.57,
+"_jarvis_p-powerfact": 1047.0366666666666,
+"_jarvis_maxdiff_mesh": 0.7749,
+"nperiodic_dimensions": 3,
+"_jarvis_avg_elec_mass": 40.403333333333336,
+"_jarvis_avg_hole_mass": 128.14666666666668,
+"_jarvis_magmom_outcar": 0.0,
+"_jarvis_dimensionality": -99999,
+"_jarvis_elastic_tensor": -99999,
+"_jarvis_magmom_oszicar": 0.0,
+"_jarvis_bulk_modulus_kv": -99999,
+"_jarvis_shear_modulus_gv": -99999,
+"cartesian_site_positions": [
+[
+1.25521,
+-0.7246937678799971,
+0.0
+],
+[
+0.0,
+0.0,
+0.0
+]
+],
+"chemical_formula_reduced": "BN",
+"_jarvis_optb88vdw_bandgap": 4.384,
+"_jarvis_dfpt_piezo_max_dij": -99999,
+"_jarvis_dfpt_piezo_max_eij": -99999,
+"_jarvis_exfoliation_energy": 58.9,
+"_jarvis_kpoint_length_unit": 20,
+"chemical_formula_anonymous": "AB",
+"chemical_formula_descriptive": "BN",
+"_jarvis_optb88vdw_total_energy": -7.72358,
+"_jarvis_formation_energy_peratom": -1.31309,
+"_jarvis_dfpt_piezo_max_dielectric": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_ionic": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_electronic": -99999
+}
+},
+{
+"id": "dft_2d_JVASP-688",
+"type": "structures",
+"attributes": {
+"nsites": 2,
+"search": "B-N",
+"species": [
+{
+"mass": null,
+"name": "B",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"B"
+]
+},
+{
+"mass": null,
+"name": "N",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"N"
+]
+}
+],
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"_jarvis_efg": [],
+"_jarvis_jid": "JVASP-688",
+"_jarvis_nat": 2,
+"_jarvis_spg": "187",
+"_jarvis_typ": "SingleLayer",
+"_jarvis_crys": "hexagonal",
+"_jarvis_epsx": 1.3978,
+"_jarvis_epsy": 1.3978,
+"_jarvis_epsz": 1.1718,
+"_jarvis_func": "OptB88vdW",
+"_jarvis_icsd": "",
+"_jarvis_slme": -99999,
+"_jarvis_ehull": 0.0,
+"_jarvis_encut": 900,
+"_jarvis_mepsx": -99999,
+"_jarvis_mepsy": -99999,
+"_jarvis_mepsz": -99999,
+"_jarvis_modes": -99999,
+"_jarvis_ncond": 21680.053333333333,
+"_jarvis_pcond": 29011.00333333333,
+"last_modified": "2024-12-08T04:27:35.204822+00:00",
+"_jarvis_nkappa": 63180284403466.664,
+"_jarvis_pkappa": 69991128973130.0,
+"_jarvis_search": "-B-N",
+"_jarvis_source": "dft_2d",
+"_jarvis_density": 0.246,
+"_jarvis_formula": "BN",
+"_jarvis_hse_gap": 5.75,
+"_jarvis_max_efg": -99999,
+"_jarvis_poisson": -99999,
+"dimension_types": [
+1,
+1,
+1
+],
+"elements_ratios": [
+0.5,
+0.5
+],
+"lattice_vectors": [
+[
+1.2552097469245334,
+-2.174087581386168,
+0.0
+],
+[
+1.2552097469245334,
+2.174087581386168,
+0.0
+],
+[
+0.0,
+0.0,
+30.707265
+]
+],
+"_jarvis_spillage": 0.0,
+"species_at_sites": [
+"B",
+"N"
+],
+"_jarvis_n-Seebeck": -80.52666666666666,
+"_jarvis_p-Seebeck": 92.77,
+"_jarvis_reference": "https://www.ctcms.nist.gov/~knc6/static/JARVIS-DFT/JVASP-688",
+"_jarvis_maxdiff_bz": 0.0258,
+"_jarvis_spg_number": "187",
+"_jarvis_spg_symbol": "P-6m2",
+"structure_features": [],
+"_jarvis_Tc_supercon": -99999,
+"_jarvis_max_ir_mode": -99999,
+"_jarvis_mbj_bandgap": -99999,
+"_jarvis_min_ir_mode": -99999,
+"_jarvis_n-powerfact": 414.98333333333335,
+"_jarvis_p-powerfact": 686.2866666666667,
+"_jarvis_maxdiff_mesh": 0.0993,
+"nperiodic_dimensions": 3,
+"_jarvis_avg_elec_mass": 458.22333333333336,
+"_jarvis_avg_hole_mass": 1660.1966666666667,
+"_jarvis_magmom_outcar": 0.0,
+"_jarvis_dimensionality": -99999,
+"_jarvis_elastic_tensor": -99999,
+"_jarvis_magmom_oszicar": 0.0,
+"_jarvis_bulk_modulus_kv": -99999,
+"_jarvis_shear_modulus_gv": -99999,
+"cartesian_site_positions": [
+[
+1.25521,
+-0.7246981160599861,
+1.9268191504799723
+],
+[
+1.25521,
+0.7246981160599861,
+1.9268191504799723
+]
+],
+"chemical_formula_reduced": "BN",
+"_jarvis_optb88vdw_bandgap": 4.484,
+"_jarvis_dfpt_piezo_max_dij": -99999,
+"_jarvis_dfpt_piezo_max_eij": -99999,
+"_jarvis_exfoliation_energy": 71.34,
+"_jarvis_kpoint_length_unit": 20,
+"chemical_formula_anonymous": "AB",
+"chemical_formula_descriptive": "BN",
+"_jarvis_optb88vdw_total_energy": -7.72355,
+"_jarvis_formation_energy_peratom": -1.31306,
+"_jarvis_dfpt_piezo_max_dielectric": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_ionic": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_electronic": -99999
+}
+},
+{
+"id": "dft_2d_JVASP-76649",
+"type": "structures",
+"attributes": {
+"nsites": 2,
+"search": "B-N",
+"species": [
+{
+"mass": null,
+"name": "B",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"B"
+]
+},
+{
+"mass": null,
+"name": "N",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"N"
+]
+}
+],
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"_jarvis_efg": [],
+"_jarvis_jid": "JVASP-76649",
+"_jarvis_nat": 2,
+"_jarvis_spg": "187",
+"_jarvis_typ": "SingleLayer",
+"_jarvis_crys": "hexagonal",
+"_jarvis_epsx": 1.6183,
+"_jarvis_epsy": 1.6183,
+"_jarvis_epsz": 1.2834,
+"_jarvis_func": "OptB88vdW",
+"_jarvis_icsd": "",
+"_jarvis_slme": 0.0,
+"_jarvis_ehull": 0.0,
+"_jarvis_encut": 900,
+"_jarvis_mepsx": 1.4819,
+"_jarvis_mepsy": 1.4817,
+"_jarvis_mepsz": 1.2556,
+"_jarvis_modes": -99999,
+"_jarvis_ncond": 21478.163333333334,
+"_jarvis_pcond": 29266.02,
+"last_modified": "2024-12-08T04:27:35.204822+00:00",
+"_jarvis_nkappa": 71778541518333.34,
+"_jarvis_pkappa": 90491926217000.0,
+"_jarvis_search": "-B-N",
+"_jarvis_source": "dft_2d",
+"_jarvis_density": 0.378,
+"_jarvis_formula": "BN",
+"_jarvis_hse_gap": -99999,
+"_jarvis_max_efg": -99999,
+"_jarvis_poisson": -99999,
+"dimension_types": [
+1,
+1,
+1
+],
+"elements_ratios": [
+0.5,
+0.5
+],
+"lattice_vectors": [
+[
+1.255213396338885,
+-2.174093347158164,
+0.0
+],
+[
+1.255213396338885,
+2.174093347158164,
+0.0
+],
+[
+0.0,
+0.0,
+20.0
+]
+],
+"_jarvis_spillage": -99999,
+"species_at_sites": [
+"B",
+"N"
+],
+"_jarvis_n-Seebeck": -126.02999999999999,
+"_jarvis_p-Seebeck": 137.10666666666665,
+"_jarvis_raw_files": [
+"OPT-LOPTICS,JVASP-76649.zip,https://ndownloader.figshare.com/files/25249175",
+"TBMBJ,JVASP-76649.zip,https://ndownloader.figshare.com/files/23698115",
+"DFT-SCF,JVASP-76649.zip,https://ndownloader.figshare.com/files/23502719"
+],
+"_jarvis_reference": "https://www.ctcms.nist.gov/~knc6/static/JARVIS-DFT/JVASP-76649",
+"_jarvis_maxdiff_bz": -99999,
+"_jarvis_spg_number": "187",
+"_jarvis_spg_symbol": "P-6m2",
+"structure_features": [],
+"_jarvis_Tc_supercon": -99999,
+"_jarvis_max_ir_mode": -99999,
+"_jarvis_mbj_bandgap": 5.917,
+"_jarvis_min_ir_mode": -99999,
+"_jarvis_n-powerfact": 701.57,
+"_jarvis_p-powerfact": 1047.0366666666666,
+"_jarvis_maxdiff_mesh": -99999,
+"nperiodic_dimensions": 3,
+"_jarvis_avg_elec_mass": 40.403333333333336,
+"_jarvis_avg_hole_mass": 128.14666666666668,
+"_jarvis_magmom_outcar": 0.0,
+"_jarvis_dimensionality": -99999,
+"_jarvis_elastic_tensor": -99999,
+"_jarvis_magmom_oszicar": 0.0,
+"_jarvis_bulk_modulus_kv": -99999,
+"_jarvis_shear_modulus_gv": -99999,
+"cartesian_site_positions": [
+[
+1.25521,
+-0.7246937678799971,
+0.0
+],
+[
+0.0,
+0.0,
+0.0
+]
+],
+"chemical_formula_reduced": "BN",
+"_jarvis_optb88vdw_bandgap": 4.384,
+"_jarvis_dfpt_piezo_max_dij": -99999,
+"_jarvis_dfpt_piezo_max_eij": -99999,
+"_jarvis_exfoliation_energy": -99999,
+"_jarvis_kpoint_length_unit": 20,
+"chemical_formula_anonymous": "AB",
+"chemical_formula_descriptive": "BN",
+"_jarvis_optb88vdw_total_energy": -7.72358,
+"_jarvis_formation_energy_peratom": -1.31309,
+"_jarvis_dfpt_piezo_max_dielectric": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_ionic": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_electronic": -99999
+}
+},
+{
+"id": "dft_2d_JVASP-77700",
+"type": "structures",
+"attributes": {
+"nsites": 8,
+"search": "B-N",
+"species": [
+{
+"mass": null,
+"name": "B",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"B"
+]
+},
+{
+"mass": null,
+"name": "N",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"N"
+]
+}
+],
+"elements": [
+"B",
+"B",
+"B",
+"B",
+"N",
+"N",
+"N",
+"N"
+],
+"nelements": 8,
+"_jarvis_efg": [],
+"_jarvis_jid": "JVASP-77700",
+"_jarvis_nat": 8,
+"_jarvis_spg": "127",
+"_jarvis_typ": "SingleLayer",
+"_jarvis_crys": "tetragonal",
+"_jarvis_epsx": 1.6753,
+"_jarvis_epsy": 1.6753,
+"_jarvis_epsz": 1.2572,
+"_jarvis_func": "OptB88vdW",
+"_jarvis_icsd": "",
+"_jarvis_slme": -99999,
+"_jarvis_ehull": 0.0,
+"_jarvis_encut": 1200,
+"_jarvis_mepsx": -99999,
+"_jarvis_mepsy": -99999,
+"_jarvis_mepsz": -99999,
+"_jarvis_modes": -99999,
+"_jarvis_ncond": -99999,
+"_jarvis_pcond": -99999,
+"last_modified": "2024-12-08T04:27:35.204822+00:00",
+"_jarvis_nkappa": -99999,
+"_jarvis_pkappa": -99999,
+"_jarvis_search": "-B-N",
+"_jarvis_source": "dft_2d",
+"_jarvis_density": 0.339,
+"_jarvis_formula": "BN",
+"_jarvis_hse_gap": -99999,
+"_jarvis_max_efg": -99999,
+"_jarvis_poisson": -99999,
+"dimension_types": [
+1,
+1,
+1
+],
+"elements_ratios": [
+0.5,
+0.5
+],
+"lattice_vectors": [
+[
+4.934524217849998,
+0.0,
+0.0
+],
+[
+0.0,
+4.934401644721627,
+2e-06
+],
+[
+0.0,
+9.0071530117e-06,
+19.992948
+]
+],
+"_jarvis_spillage": -99999,
+"species_at_sites": [
+"B",
+"B",
+"B",
+"B",
+"N",
+"N",
+"N",
+"N"
+],
+"_jarvis_n-Seebeck": -99999,
+"_jarvis_p-Seebeck": -99999,
+"_jarvis_raw_files": [
+"OPT-LOPTICS,JVASP-77700.zip,https://ndownloader.figshare.com/files/25246241",
+"DFT-SCF,JVASP-77700.zip,https://ndownloader.figshare.com/files/23505635"
+],
+"_jarvis_reference": "https://www.ctcms.nist.gov/~knc6/static/JARVIS-DFT/JVASP-77700",
+"_jarvis_maxdiff_bz": -99999,
+"_jarvis_spg_number": "127",
+"_jarvis_spg_symbol": "P4/mbm",
+"structure_features": [],
+"_jarvis_Tc_supercon": -99999,
+"_jarvis_max_ir_mode": -99999,
+"_jarvis_mbj_bandgap": -99999,
+"_jarvis_min_ir_mode": -99999,
+"_jarvis_n-powerfact": -99999,
+"_jarvis_p-powerfact": -99999,
+"_jarvis_maxdiff_mesh": -99999,
+"nperiodic_dimensions": 3,
+"_jarvis_avg_elec_mass": -99999,
+"_jarvis_avg_hole_mass": -99999,
+"_jarvis_magmom_outcar": 0.0,
+"_jarvis_dimensionality": -99999,
+"_jarvis_elastic_tensor": -99999,
+"_jarvis_magmom_oszicar": 0.0,
+"_jarvis_bulk_modulus_kv": -99999,
+"_jarvis_shear_modulus_gv": -99999,
+"cartesian_site_positions": [
+[
+1.765826081787145,
+0.7014907436685244,
+9.996450822483887
+],
+[
+3.168693918212854,
+4.232919256331476,
+9.996499177516112
+],
+[
+4.233086081787146,
+1.7657192563314756,
+9.996499177516112
+],
+[
+0.701433918212855,
+3.1686907436685243,
+9.996450822483887
+],
+[
+1.6933500075344425,
+4.160539606028967,
+9.996437902809598
+],
+[
+0.7739099924655574,
+1.693339606028968,
+9.996437902809598
+],
+[
+3.2411699924655566,
+0.7738703939710326,
+9.9965120971904
+],
+[
+4.160610007534443,
+3.2410703939710324,
+9.9965120971904
+]
+],
+"chemical_formula_reduced": "BN",
+"_jarvis_optb88vdw_bandgap": 2.753,
+"_jarvis_dfpt_piezo_max_dij": -99999,
+"_jarvis_dfpt_piezo_max_eij": -99999,
+"_jarvis_exfoliation_energy": -99999,
+"_jarvis_kpoint_length_unit": 20,
+"chemical_formula_anonymous": "AB",
+"chemical_formula_descriptive": "BN",
+"_jarvis_optb88vdw_total_energy": -7.38273,
+"_jarvis_formation_energy_peratom": -0.97224,
+"_jarvis_dfpt_piezo_max_dielectric": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_ionic": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_electronic": -99999
+}
+},
+{
+"id": "dft_3d_JVASP-135775",
+"type": "structures",
+"attributes": {
+"nsites": 4,
+"search": "B-N",
+"species": [
+{
+"mass": null,
+"name": "B",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"B"
+]
+},
+{
+"mass": null,
+"name": "N",
+"attached": null,
+"nattached": null,
+"concentration": [
+1.0
+],
+"original_name": null,
+"chemical_symbols": [
+"N"
+]
+}
+],
+"elements": [
+"B",
+"B",
+"N",
+"N"
+],
+"nelements": 4,
+"_jarvis_efg": [],
+"_jarvis_jid": "JVASP-135775",
+"_jarvis_nat": 4,
+"_jarvis_spg": "186",
+"_jarvis_typ": "bulk",
+"_jarvis_crys": "hexagonal",
+"_jarvis_epsx": 4.5744,
+"_jarvis_epsy": 4.5749,
+"_jarvis_epsz": 4.7246,
+"_jarvis_func": "OptB88vdW",
+"_jarvis_icsd": "",
+"_jarvis_slme": 0.0,
+"_jarvis_ehull": 0.0637,
+"_jarvis_encut": 500,
+"_jarvis_mepsx": 4.1691,
+"_jarvis_mepsy": 4.1696,
+"_jarvis_mepsz": 4.297,
+"_jarvis_modes": -99999,
+"_jarvis_ncond": -99999,
+"_jarvis_pcond": -99999,
+"last_modified": "2024-12-08T04:27:35.204822+00:00",
+"_jarvis_nkappa": -99999,
+"_jarvis_pkappa": -99999,
+"_jarvis_search": "-B-N",
+"_jarvis_source": "dft_3d",
+"_jarvis_density": 3.456,
+"_jarvis_formula": "BN",
+"_jarvis_hse_gap": -99999,
+"_jarvis_max_efg": -99999,
+"_jarvis_poisson": 0.12,
+"dimension_types": [
+1,
+1,
+1
+],
+"elements_ratios": [
+0.5,
+0.5
+],
+"lattice_vectors": [
+[
+2.503695378589722,
+0.4669928679423132,
+0.1798573337512068
+],
+[
+-0.8372417405918597,
+-2.4006925371314574,
+-0.2347696243500396
+],
+[
+-0.5963524705090416,
+-2.0738402179499316,
+-4.4396555193317635
+]
+],
+"_jarvis_spillage": -99999,
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"_jarvis_n-Seebeck": -99999,
+"_jarvis_p-Seebeck": -99999,
+"_jarvis_raw_files": [],
+"_jarvis_reference": "https://www.ctcms.nist.gov/~knc6/static/JARVIS-DFT/JVASP-135775",
+"_jarvis_maxdiff_bz": -99999,
+"_jarvis_spg_number": "186",
+"_jarvis_spg_symbol": "P6_3mc",
+"structure_features": [],
+"_jarvis_Tc_supercon": -99999,
+"_jarvis_max_ir_mode": -99999,
+"_jarvis_mbj_bandgap": 6.584,
+"_jarvis_min_ir_mode": -99999,
+"_jarvis_n-powerfact": -99999,
+"_jarvis_p-powerfact": -99999,
+"_jarvis_maxdiff_mesh": -99999,
+"nperiodic_dimensions": 3,
+"_jarvis_avg_elec_mass": -99999,
+"_jarvis_avg_hole_mass": -99999,
+"_jarvis_magmom_outcar": 0.0,
+"_jarvis_dimensionality": "3D-bulk",
+"_jarvis_magmom_oszicar": 0.0,
+"_jarvis_bulk_modulus_kv": 376.39,
+"_jarvis_shear_modulus_gv": 388.57,
+"cartesian_site_positions": [
+[
+1.457379210405165,
+-1.7458181997689057,
+-3.722680691637988
+],
+[
+-0.05310185339577803,
+-1.4204024557383879,
+-1.6618776453575128
+],
+[
+0.03720724994845227,
+-1.297911512283471,
+-3.236909639092549
+],
+[
+1.3067634585973902,
+-1.9501743204483517,
+-1.0928078021481196
+]
+],
+"chemical_formula_reduced": "BN",
+"_jarvis_optb88vdw_bandgap": 5.452,
+"_jarvis_dfpt_piezo_max_dij": -99999,
+"_jarvis_dfpt_piezo_max_eij": -99999,
+"_jarvis_exfoliation_energy": -99999,
+"_jarvis_kpoint_length_unit": 25,
+"chemical_formula_anonymous": "AB",
+"chemical_formula_descriptive": "BN",
+"_jarvis_optb88vdw_total_energy": -7.73561,
+"_jarvis_formation_energy_peratom": -1.32512,
+"_jarvis_dfpt_piezo_max_dielectric": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_ionic": -99999,
+"_jarvis_dfpt_piezo_max_dielectric_electronic": -99999
+}
+}
+]
+}

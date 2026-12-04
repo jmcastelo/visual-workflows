@@ -1016,6 +1016,52 @@ async def cmd_project_cancel(args):
 
 # -- structures, pseudopotentials, the QE chain -------------------------------------------
 
+def cmd_find_structure(args):
+    """Structures in online databases, by formula or elements (OPTIMADE)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from .core.databases import DATABASES, DatabaseError, database, search, search_filter
+    try:
+        search_filter(args.text)
+        dbs = [database(k) for k in args.database] if args.database else DATABASES
+    except DatabaseError as e:
+        raise UserError(str(e)) from None
+    with ThreadPoolExecutor(len(dbs)) as pool:
+        found = list(pool.map(lambda d: search(d, args.text), dbs))
+    rows = []
+    for f in found:
+        for e in f.entries:
+            rows.append([f.database.key, e.id, e.formula, e.nsites, e.space_group, "yes" if e.layer else "",
+                         f"{e.gap:.2f}" if e.gap is not None else "", f"{e.hull:.3f}" if e.hull is not None else "",
+                         e.note])
+    if rows:
+        table(["DATABASE", "ID", "FORMULA", "ATOMS", "SPACE GROUP", "LAYER", "GAP (eV)", "HULL (eV/atom)",
+               "NOTE"], rows)
+    for f in found:
+        if f.error:
+            print(f"{f.database.name}: {f.error}", file=sys.stderr)
+        elif f.more is not None:
+            print(f"{f.database.name}: " + (f"{f.more} more" if f.more else "more") + " not shown "
+                  "(a formula rather than elements narrows it)", file=sys.stderr)
+    if not rows:
+        print("Nothing found.")
+    print("Then: vwf get-structure DATABASE ID (a CIF saying where it came from). Computed structures "
+          "were relaxed with each database's functional.", file=sys.stderr)
+    return 0 if rows else 1
+
+
+def cmd_get_structure(args):
+    """One structure from a database, saved as a CIF saying where it came from."""
+    from .core.databases import DatabaseError, database, file_name, get, save, source_lines
+    try:
+        e = get(database(args.database), args.id)
+    except DatabaseError as ex:
+        raise UserError(str(ex)) from None
+    path = save(e, args.output or Path(file_name(e)))
+    print(f"Saved {path}")
+    print("\n".join(source_lines(e)))
+    return 0
+
+
 def _read_structure(path: Path):
     """A structure from a file: a pw.x input with any ibrav read as pw.x does,
     anything else with ASE."""
@@ -1956,6 +2002,20 @@ def parser() -> argparse.ArgumentParser:
     qd.add_argument("--nodelist", nargs="+", metavar="NODE",
                     help="nodes the job must get, e.g. compute01 compute02 or "
                          "'compute[01-02]' (Slurm chooses the rest, up to --nodes)")
+
+    fs = sub.add_parser("find-structure", help="search online structure databases by formula or "
+                                               "elements (OPTIMADE; only the search is sent)")
+    fs.add_argument("text", help="a formula (MoS2, BN) or elements apart, quoted ('Mo S')")
+    fs.add_argument("--database", "-d", nargs="+", metavar="DB",
+                    help="mc2d, twodmatpedia, jarvis, mc3d, mp, alexandria, or an OPTIMADE URL "
+                         "(default: all six)")
+    fs.set_defaults(func=cmd_find_structure)
+    gs = sub.add_parser("get-structure", help="one structure from a database, as a CIF saying where it "
+                                              "came from")
+    gs.add_argument("database", help="mc2d, twodmatpedia, jarvis, mc3d, mp, alexandria, or an OPTIMADE URL")
+    gs.add_argument("id", help="its ID in the database, as find-structure lists it")
+    gs.add_argument("--output", "-o", type=Path, help="the file (default: FORMULA-DATABASE-ID.cif here)")
+    gs.set_defaults(func=cmd_get_structure)
 
     st = sub.add_parser("structure", help="a structure's symmetry, ibrav and k-points (no cluster)")
     st.add_argument("file", type=Path, help="CIF, POSCAR, a pw.x input or output, ...")

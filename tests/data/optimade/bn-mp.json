@@ -1,0 +1,1243 @@
+{
+"data": [
+{
+"id": "mp-601223",
+"type": "structures",
+"attributes": {
+"immutable_id": "645d2b80bcd30f748b474b27",
+"last_modified": "2022-06-11T08:46:02.051000",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": "B2N2",
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+1.24756,
+-2.160838,
+0.0
+],
+[
+1.24756,
+2.160838,
+0.0
+],
+[
+0.0,
+0.0,
+4.404051
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+1.24756,
+-0.7202807738920001,
+3.30303825
+],
+[
+1.24756,
+0.7202807738920001,
+1.10101275
+],
+[
+0.0,
+0.0,
+0.0
+],
+[
+0.0,
+0.0,
+2.2020255
+]
+],
+"nsites": 4,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mp_chemical_system": "B-N",
+"_mp_stability": {
+"gga_gga+u_r2scan": {
+"thermo_id": "mp-601223_GGA_GGA+U_R2SCAN",
+"energy_above_hull": 2.5620031374999996,
+"formation_energy_per_atom": 1.149024144374998,
+"last_updated_thermo": "2023-04-27T01:19:41.283000"
+},
+"gga_gga+u": {
+"thermo_id": "mp-601223_GGA_GGA+U",
+"energy_above_hull": 2.5620031374999996,
+"formation_energy_per_atom": 1.1006231079166664,
+"last_updated_thermo": "2023-04-27T01:19:44.701000"
+}
+}
+}
+},
+{
+"id": "mp-714851",
+"type": "structures",
+"attributes": {
+"immutable_id": "645d2ba4bcd30f748b475825",
+"last_modified": "2021-02-15T22:24:49.614000",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": "BN",
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+0.0,
+2.169916,
+3.02254
+],
+[
+1.25767,
+0.0,
+3.02254
+],
+[
+1.25767,
+2.169916,
+0.0
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+0.04862655288,
+2.161548803904,
+3.0279987072399996
+],
+[
+1.23768310836,
+2.8992703358360004,
+2.97719887746
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mp_chemical_system": "B-N",
+"_mp_stability": {
+"gga_gga+u_r2scan": {
+"thermo_id": "mp-714851_GGA_GGA+U_R2SCAN",
+"energy_above_hull": 0.0981821674999992,
+"formation_energy_per_atom": -1.3147968256250024,
+"last_updated_thermo": "2023-04-27T01:19:41.167000"
+},
+"gga_gga+u": {
+"thermo_id": "mp-714851_GGA_GGA+U",
+"energy_above_hull": 0.0981821674999992,
+"formation_energy_per_atom": -1.363197862083334,
+"last_updated_thermo": "2023-04-27T01:19:44.387000"
+}
+}
+}
+},
+{
+"id": "mp-629015",
+"type": "structures",
+"attributes": {
+"immutable_id": "645d2c61bcd30f748b479596",
+"last_modified": "2023-03-11T06:07:53.227000",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": "B2N2",
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+2.50188883,
+-0.0,
+0.0
+],
+[
+-1.25094342,
+2.16669906,
+0.0
+],
+[
+0.0,
+-0.0,
+6.85461568
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+0.0,
+0.0,
+0.171350311845504
+],
+[
+0.0,
+0.0,
+3.5986581518455036
+],
+[
+1.25094599761075,
+0.72223229776698,
+3.598688312154496
+],
+[
+-5.87610750082814e-07,
+1.44446676223302,
+0.171380472154496
+]
+],
+"nsites": 4,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mp_chemical_system": "B-N",
+"_mp_stability": {
+"r2scan": {
+"thermo_id": "mp-629015_R2SCAN",
+"energy_above_hull": 0.0017454250000010774,
+"formation_energy_per_atom": -1.4112335681250006,
+"last_updated_thermo": "2023-04-27T01:19:40.350000"
+},
+"gga_gga+u_r2scan": {
+"thermo_id": "mp-629015_GGA_GGA+U_R2SCAN",
+"energy_above_hull": 0.0017454250000010774,
+"formation_energy_per_atom": -1.4112335681250006,
+"last_updated_thermo": "2023-04-27T01:19:41.506000"
+},
+"gga_gga+u": {
+"thermo_id": "mp-629015_GGA_GGA+U",
+"energy_above_hull": 0.003557187500000225,
+"formation_energy_per_atom": -1.457822842083333,
+"last_updated_thermo": "2023-04-27T01:19:44.673000"
+}
+}
+}
+},
+{
+"id": "mp-1244917",
+"type": "structures",
+"attributes": {
+"immutable_id": "645d2c79bcd30f748b479eb5",
+"last_modified": "2021-02-05T12:38:30.594000",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": "B50N50",
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+11.491463,
+-0.345848,
+0.839976
+],
+[
+-0.324141,
+10.987723,
+-0.113631
+],
+[
+0.759421,
+-0.100721,
+10.341734
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+2.470579396386,
+3.4486639413430002,
+5.393641103658
+],
+[
+9.147050599422998,
+9.186472773898,
+2.514549498819
+],
+[
+6.806814370503,
+8.813313062647,
+1.178968014742
+],
+[
+11.250035301722,
+9.303994541194001,
+3.7245568495470005
+],
+[
+0.69325447838,
+0.295648369318,
+1.044867236041
+],
+[
+6.744798094407,
+0.37878315654,
+5.616199949689
+],
+[
+3.9011720540329997,
+4.827225899995,
+3.6009595194490003
+],
+[
+8.961735693424,
+1.8853713708750004,
+7.8402393634530005
+],
+[
+1.7598457607499998,
+0.6318692494520001,
+8.821536080239
+],
+[
+6.093824631643999,
+5.323810270267001,
+7.147329006657
+],
+[
+9.372420000071,
+6.7896460565990004,
+6.262630350394
+],
+[
+0.903564974937,
+0.016763600469999997,
+6.456192948629001
+],
+[
+5.2358067533099995,
+6.348961485458,
+5.10519206746
+],
+[
+5.264487919629,
+7.271793362972001,
+7.460808161243
+],
+[
+6.333558150096,
+1.1389294713380003,
+7.552933283881
+],
+[
+8.640613745594,
+8.927028648254002,
+6.99339483842
+],
+[
+9.461534434202,
+10.578447293401,
+8.843883970665
+],
+[
+6.640671433128,
+6.457874060108001,
+10.211835195744001
+],
+[
+1.6152835011899997,
+4.261913509212,
+3.241757586629
+],
+[
+1.436298680864,
+4.380292128276001,
+1.5983783921999999
+],
+[
+7.778580516864,
+6.987673124373,
+5.219596669699
+],
+[
+11.083014244523998,
+1.572395739656,
+9.936087268960001
+],
+[
+9.302339998147,
+3.160358581436,
+8.953343784847
+],
+[
+5.3368777618120005,
+9.769043013806,
+7.473496755175001
+],
+[
+7.386320258431,
+1.6358038707800002,
+9.624990946791
+],
+[
+2.8058987747470003,
+4.704246931442,
+7.246155961576001
+],
+[
+11.574984373219,
+2.918202515292,
+5.534602283208001
+],
+[
+1.396655007213,
+5.938978838744001,
+7.631941126386001
+],
+[
+10.379275844778,
+0.436467430112,
+3.365299776253
+],
+[
+0.943841124606,
+1.852662157274,
+6.667046954550001
+],
+[
+3.438852853026,
+8.64229355997,
+6.2347876356850005
+],
+[
+8.182120580890999,
+0.548665025858,
+2.523115773638
+],
+[
+8.312267629389,
+4.798242551326001,
+10.757179254881
+],
+[
+4.30518108516,
+2.6778035794779997,
+7.087130069126001
+],
+[
+7.001061035469999,
+0.41078094150100003,
+1.312829496026
+],
+[
+1.167587814166,
+9.824816551213999,
+5.263268391015
+],
+[
+1.4742902198299999,
+8.138183094662,
+4.4195179483230005
+],
+[
+10.503482740005998,
+6.37359935646,
+8.335878314579
+],
+[
+0.174786041816,
+5.896173039173001,
+4.302240289248
+],
+[
+7.870932956788,
+6.195286283927,
+8.046870105825
+],
+[
+9.134803631375998,
+5.720333338219,
+4.806518151245
+],
+[
+10.151050979475,
+1.3124370392350002,
+6.665562097991001
+],
+[
+2.6166661450179998,
+6.171116007879,
+5.129869536379
+],
+[
+7.622705805893,
+7.113216826307,
+1.553412775026
+],
+[
+8.664161456833,
+5.216531783349001,
+2.620490673698
+],
+[
+6.162497143179,
+9.927381124321,
+9.967550167103001
+],
+[
+1.370537035853,
+3.9370620719289997,
+9.421813664997
+],
+[
+8.397330348125,
+1.427443015218,
+3.9494724398650005
+],
+[
+6.447465504422,
+6.938359578461,
+8.638571353204
+],
+[
+5.362259161361,
+4.803299622394,
+1.438018202614
+],
+[
+8.020863426539998,
+8.462411566767,
+1.92551811815
+],
+[
+1.9762709422580003,
+4.817399826369,
+8.404569211644
+],
+[
+4.16547889581,
+-0.093154268004,
+3.2608986998710003
+],
+[
+8.871720893363001,
+4.7739375570450004,
+3.807412282424
+],
+[
+5.0878489399969995,
+6.0947766045580005,
+6.634674387259
+],
+[
+9.012461912079,
+10.678623048167001,
+2.538496867056
+],
+[
+0.9704859387289999,
+4.254166967763,
+0.429969555415
+],
+[
+6.375356538627001,
+7.462771523851,
+0.8464644328950001
+],
+[
+8.930037144768997,
+9.655793265886,
+8.050068170004
+],
+[
+7.411725738612,
+1.2404988044650003,
+4.934998395502
+],
+[
+5.527858208877,
+9.860680582865001,
+8.858509039664
+],
+[
+3.0326175040589995,
+7.725892042387001,
+9.859949559342
+],
+[
+11.300256612001998,
+0.5768487504560001,
+7.182117700766
+],
+[
+9.054762055253,
+3.9648962493150006,
+9.917932936299001
+],
+[
+6.83187640648,
+4.993814446134,
+10.626769843059
+],
+[
+0.338288373185,
+4.489682879178,
+3.938658312364
+],
+[
+6.495916002679999,
+6.797970564934,
+4.7763748412560005
+],
+[
+2.341760509471,
+8.877757775026,
+5.495852044185001
+],
+[
+11.964355332798998,
+2.5299708740330002,
+9.89501181597
+],
+[
+11.747271858709999,
+6.354926969290001,
+8.655833900640001
+],
+[
+10.245670939882999,
+0.518730100397,
+9.783085624055001
+],
+[
+4.595647169328,
+8.540332115671001,
+6.96589087017
+],
+[
+2.2599380689229998,
+8.069499011391,
+0.603567373787
+],
+[
+8.522818918651998,
+8.076417992196,
+5.949677587497001
+],
+[
+3.415967761741,
+3.553239806673,
+6.552503118840001
+],
+[
+0.27811083681599996,
+0.217160409188,
+2.3431571034250003
+],
+[
+2.755524494475,
+3.9169621465230002,
+4.051528092028
+],
+[
+9.277615967601,
+6.4677228126480015,
+7.754008928705
+],
+[
+0.713829875624,
+9.31978490514,
+3.994618111326
+],
+[
+3.9415696670550004,
+6.015848314451,
+4.449452177635
+],
+[
+10.497869729688,
+1.984239287654,
+5.387015403726
+],
+[
+6.1942776044259995,
+10.051493048560001,
+0.7755097591639999
+],
+[
+7.592547555776,
+1.5593452597510002,
+8.237440065056001
+],
+[
+6.511206220497,
+1.494253854834,
+0.53989384565
+],
+[
+1.151523627189,
+2.928149504585,
+5.72329617065
+],
+[
+1.7872601775780002,
+0.272293165153,
+10.097057448152
+],
+[
+5.223633397961,
+1.950528011979,
+7.60477631836
+],
+[
+4.678638922884,
+4.541489345737,
+2.486435143431
+],
+[
+10.361736482502,
+6.103913225337,
+5.425652785289
+],
+[
+2.3935467413389997,
+5.9003821254040005,
+6.509766927525001
+],
+[
+3.45390713728,
+1.722185706096,
+0.87928427998
+],
+[
+7.247051322022,
+4.959110257045,
+7.658516189568
+],
+[
+8.198609348307999,
+5.775671545344001,
+1.4485850066250001
+],
+[
+10.221179663697999,
+8.582989933786001,
+3.216163735768
+],
+[
+1.422704464062,
+6.730676934890001,
+4.359611903227
+],
+[
+3.7346270346819996,
+0.6113674737370001,
+4.005660205731001
+],
+[
+1.772576888118,
+0.823941139504,
+7.449029405026001
+],
+[
+4.299188123412,
+2.503231959532,
+10.548750130366
+],
+[
+9.856531024267,
+1.574626970262,
+4.163893557250001
+],
+[
+6.188275279606,
+-0.16087873719099996,
+6.759527097006
+]
+],
+"nsites": 100,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"B",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mp_chemical_system": "B-N",
+"_mp_stability": {
+"gga_gga+u_r2scan": {
+"thermo_id": "mp-1244917_GGA_GGA+U_R2SCAN",
+"energy_above_hull": 0.9161921377999995,
+"formation_energy_per_atom": -0.4967868553250014,
+"last_updated_thermo": "2023-04-27T01:19:41.124000"
+},
+"gga_gga+u": {
+"thermo_id": "mp-1244917_GGA_GGA+U",
+"energy_above_hull": 0.9161921377999995,
+"formation_energy_per_atom": -0.5451878917833335,
+"last_updated_thermo": "2023-04-27T01:19:44.417000"
+}
+}
+}
+},
+{
+"id": "mp-1599",
+"type": "structures",
+"attributes": {
+"immutable_id": "645d2c9cbcd30f748b47a8c8",
+"last_modified": "2022-06-09T20:19:59.070000",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "BN",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": "B4N4",
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+1.255991,
+6.554491,
+0.0
+],
+[
+-1.255991,
+6.554491,
+0.0
+],
+[
+0.0,
+0.039836,
+4.398323
+]
+],
+"space_group_symmetry_operations_xyz": null,
+"space_group_symbol_hall": null,
+"space_group_symbol_hermann_mauguin": null,
+"space_group_symbol_hermann_mauguin_extended": null,
+"space_group_it_number": null,
+"cartesian_site_positions": [
+[
+-5.6829291246798806e-21,
+0.0011348926419999998,
+0.005172427848
+],
+[
+-1.2644314715259948e-18,
+2.64473866193,
+2.517151456254
+],
+[
+-3.116180278084357e-17,
+11.373815907746,
+2.7244312242750004
+],
+[
+4.002759715149296e-17,
+6.987816749689999,
+2.206717818914
+],
+[
+2.5887842902250215e-17,
+12.883038087559997,
+2.8892319887620004
+],
+[
+4.1740645180254886e-17,
+6.641424503105999,
+0.6898153860280001
+],
+[
+5.916252092674768e-18,
+8.502291773762,
+2.446356049246
+],
+[
+6.572015347927616e-18,
+4.1181397966,
+2.6695665431730005
+]
+],
+"nsites": 8,
+"species": [
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"B",
+"B",
+"N",
+"N",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_mp_chemical_system": "B-N",
+"_mp_stability": {
+"gga_gga+u_r2scan": {
+"thermo_id": "mp-1599_GGA_GGA+U_R2SCAN",
+"energy_above_hull": 0.13794956375000034,
+"formation_energy_per_atom": -1.2750294293750013,
+"last_updated_thermo": "2023-04-27T01:19:41.211000"
+},
+"gga_gga+u": {
+"thermo_id": "mp-1599_GGA_GGA+U",
+"energy_above_hull": 0.13794956375000034,
+"formation_energy_per_atom": -1.323430465833333,
+"last_updated_thermo": "2023-04-27T01:19:44.515000"
+}
+}
+}
+}
+],
+"meta": {
+"query": {
+"representation": "/structures?filter=chemical_formula_reduced=%22BN%22&page_limit=5"
+},
+"api_version": "1.2.0",
+"more_data_available": true,
+"schema": "https://schemas.optimade.org/openapi/v1.2.0/optimade.json",
+"time_stamp": "2026-12-04T12:11:00.271872",
+"data_returned": 27,
+"provider": {
+"name": "Materials Project - OPTIMADE",
+"description": "The Materials Project OPTIMADE endpoint",
+"prefix": "mp",
+"homepage": "https://materialsproject.org/"
+},
+"data_available": 154387,
+"implementation": {
+"name": "OPTIMADE Python Tools",
+"version": "1.5.0",
+"source_url": "https://github.com/Materials-Consortia/optimade-python-tools",
+"maintainer": {
+"email": "dev@optimade.org"
+},
+"issue_tracker": "https://github.com/Materials-Consortia/optimade-python-tools/issues"
+}
+},
+"included": [],
+"links": {
+"next": "http://optimade.materialsproject.org/v1/structures?filter=chemical_formula_reduced%3D%22BN%22&page_limit=5&page_offset=5"
+}
+}

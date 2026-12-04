@@ -56,6 +56,7 @@ class PwEditor(QDialog):
             show_error(self, title, f"The input cannot be read ({e}): starting a new one.")
             self.pw = read_pw_input(NEW_INPUT)
         self.imported: Structure | None = None   # a structure from a file, not yet in the input
+        self.source: list[str] = []              # where it came from (a database's, saved with it)
         self.notes: list[str] = []
         self.cutoffs = None
         self._loading = False
@@ -106,6 +107,10 @@ class PwEditor(QDialog):
         load.setToolTip("CIF, POSCAR, XYZ with a cell, a pw.x input or output, and what else "
                         "ASE reads")
         load.clicked.connect(self._browse_structure)
+        online = QPushButton("From a database…")
+        online.setToolTip("Search online structure databases (Materials Cloud, Materials Project, JARVIS, "
+                          "2DMatpedia…) by formula; the one chosen is saved in the step's folder and imported")
+        online.clicked.connect(self._from_database)
         self.primitive = QPushButton("Primitive cell")
         self.primitive.setToolTip("spglib's primitive cell, idealised (noise removed)")
         self.primitive.clicked.connect(lambda: self._replace_structure(self.structure().primitive()))
@@ -113,7 +118,7 @@ class PwEditor(QDialog):
         self.turn.setToolTip("The same cell turned to QE's axes, so that pw.x finds every "
                              "symmetry operation (crystal coordinates do not change)")
         self.turn.clicked.connect(lambda: self._replace_structure(self.structure().oriented_for_pw()))
-        for b in (load, self.primitive, self.turn):
+        for b in (load, online, self.primitive, self.turn):
             row.addWidget(b)
         row.addStretch()
         self.ibrav = QComboBox()
@@ -333,12 +338,21 @@ class PwEditor(QDialog):
         if path:
             self.import_structure(path)
 
+    def _from_database(self):
+        from .database_view import DatabaseDialog
+        dialog = DatabaseDialog(self, self.step_folder)
+        self.database_dialog = dialog
+        if dialog.exec() == QDialog.Accepted and dialog.saved is not None:
+            self.import_structure(dialog.saved)
+
     def import_structure(self, path):
+        from ..core.databases import read_source
         try:
             s = Structure.read(path)
         except StructureError as e:
             show_error(self, "Import structure", str(e))
             return
+        self.source = read_source(path)
         if self.ibrav.currentData() == "keep":
             self.ibrav.setCurrentIndex(2)        # a new structure: the lattice's own ibrav
         self._replace_structure(s)
@@ -513,7 +527,9 @@ class PwEditor(QDialog):
         for r, (kind, p) in enumerate(zip(s.kinds, s.positions)):
             for c, text in enumerate([kind] + [f"{x:.6f}" for x in p]):
                 self.atoms.setItem(r, c, QTableWidgetItem(text))
-        notes = list(self.notes)
+        notes = [line for line in self.source if not line.startswith("http")][:1] \
+            + [line.removeprefix("cite: ").join(("Cite ", ".")) for line in self.source
+               if line.startswith("cite: ")] + list(self.notes)
         if self.pw.get("system", "ibrav") == 0:
             notes += [n for n in orientation_notes(s) if n not in notes]
         self.structure_notes.setText("\n".join(notes))

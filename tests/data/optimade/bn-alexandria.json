@@ -1,0 +1,786 @@
+{
+"data": [
+{
+"id": "agm001418586",
+"type": "structures",
+"attributes": {
+"immutable_id": "agm001418586",
+"last_modified": "2023-11-16T07:57:59Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B2 N2",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+2.76641004,
+0.0,
+0.24092566
+],
+[
+0.0,
+2.77744302,
+0.0
+],
+[
+-0.42193757,
+0.0,
+4.81203772
+]
+],
+"cartesian_site_positions": [
+[
+0.26975040602639533,
+2.0830822650000003,
+4.872108907251052
+],
+[
+2.0747220639736046,
+0.694360755,
+0.18085447274894842
+],
+[
+1.718012729377143,
+2.0830822650000003,
+4.245907145465493
+],
+[
+0.6264597406228568,
+0.694360755,
+0.8070562345345076
+]
+],
+"nsites": 4,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_alexandria_band_gap": 5.1045,
+"_alexandria_energy_corrected": -30.704348,
+"_alexandria_magnetic_moments": [
+0.0,
+0.0,
+-0.0,
+-0.0
+],
+"_alexandria_decomposition": " BN ",
+"_alexandria_xc_functional": "gga_x_pbe + gga_c_pbe",
+"_alexandria_energy": -30.70434673,
+"_alexandria_formation_energy_per_atom": -0.3611312,
+"_alexandria_forces": [
+[
+-0.00143018,
+0.0,
+0.00135335
+],
+[
+0.00143018,
+-0.0,
+-0.00135335
+],
+[
+-0.00175058,
+-0.0,
+-0.00069954
+],
+[
+0.00175058,
+-0.0,
+0.00069954
+]
+],
+"_alexandria_stress_tensor": [
+[
+0.3272717,
+0.0,
+0.1682417
+],
+[
+0.0,
+-0.10910198,
+0.0
+],
+[
+0.16824175,
+0.0,
+-0.02986099
+]
+],
+"_alexandria_dos_ef": 0.0,
+"_alexandria_band_gap_direct": 6.315,
+"_alexandria_magnetization": -1.1e-06,
+"_alexandria_charges": [
+1.929,
+1.929,
+3.92,
+3.92
+],
+"_alexandria_space_group": 129,
+"_alexandria_phase_separation_energy": -0.3611312,
+"_alexandria_hull_distance": 1.1118596
+}
+},
+{
+"id": "agm003157414",
+"type": "structures",
+"attributes": {
+"immutable_id": "agm003157414",
+"last_modified": "2023-11-16T07:57:59Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B1 N1",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+2.56397079,
+0.0,
+0.0
+],
+[
+1.2819854,
+2.22046384,
+0.0
+],
+[
+1.2819854,
+0.74015461,
+2.09347339
+]
+],
+"cartesian_site_positions": [
+[
+0.0,
+0.0,
+0.0
+],
+[
+1.2819853975,
+0.7401546125,
+0.5233683475
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_alexandria_band_gap": 4.4498,
+"_alexandria_energy_corrected": -17.422089,
+"_alexandria_magnetic_moments": [
+-0.0,
+0.0
+],
+"_alexandria_decomposition": " BN ",
+"_alexandria_xc_functional": "gga_x_pbe + gga_c_pbe",
+"_alexandria_energy": -17.42208956,
+"_alexandria_formation_energy_per_atom": -1.3960893,
+"_alexandria_forces": [
+[
+-0.0,
+-0.0,
+-0.0
+],
+[
+0.0,
+0.0,
+0.0
+]
+],
+"_alexandria_stress_tensor": [
+[
+-0.834425,
+0.0,
+0.0
+],
+[
+0.0,
+-0.834425,
+0.0
+],
+[
+0.0,
+0.0,
+-0.834425
+]
+],
+"_alexandria_dos_ef": 0.0,
+"_alexandria_band_gap_direct": 8.7802,
+"_alexandria_magnetization": 1e-07,
+"_alexandria_charges": [
+2.022,
+3.967
+],
+"_alexandria_space_group": 216,
+"_alexandria_phase_separation_energy": -1.3960893,
+"_alexandria_hull_distance": 0.07690147
+}
+},
+{
+"id": "agm003157614",
+"type": "structures",
+"attributes": {
+"immutable_id": "agm003157614",
+"last_modified": "2023-11-16T07:57:59Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B1 N1",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+4.18127962,
+0.08159504,
+0.05066961
+],
+[
+3.38008278,
+2.46268095,
+0.05066961
+],
+[
+3.38008359,
+1.13734339,
+2.18490546
+]
+],
+"cartesian_site_positions": [
+[
+10.93675134376907,
+3.680039707572624,
+2.285263720995152
+],
+[
+3.6419923610245992,
+1.2254714477789166,
+0.7610041367112876
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_alexandria_band_gap": 4.6348,
+"_alexandria_energy_corrected": -17.575115,
+"_alexandria_magnetic_moments": [
+0.0,
+-0.0
+],
+"_alexandria_decomposition": " BN ",
+"_alexandria_xc_functional": "gga_x_pbe + gga_c_pbe",
+"_alexandria_energy": -17.57511596,
+"_alexandria_formation_energy_per_atom": -1.4726025,
+"_alexandria_forces": [
+[
+-0.00129096,
+-0.00043439,
+-0.00026975
+],
+[
+0.00129096,
+0.00043439,
+0.00026975
+]
+],
+"_alexandria_stress_tensor": [
+[
+1.0672004,
+0.25166884,
+0.15628368
+],
+[
+0.25166884,
+0.4039454,
+0.05258692
+],
+[
+0.15628368,
+0.05258692,
+0.35191855
+]
+],
+"_alexandria_dos_ef": 0.0,
+"_alexandria_band_gap_direct": 4.9181,
+"_alexandria_magnetization": 0.0,
+"_alexandria_charges": [
+2.156,
+4.012
+],
+"_alexandria_space_group": 160,
+"_alexandria_phase_separation_energy": -1.4726025,
+"_alexandria_hull_distance": 0.00038827
+}
+},
+{
+"id": "agm003157615",
+"type": "structures",
+"attributes": {
+"immutable_id": "agm003157615",
+"last_modified": "2023-11-16T07:57:59Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B1 N1",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+4.45306545,
+0.17270324,
+-0.11730956
+],
+[
+3.30418976,
+2.40634304,
+-0.11565311
+],
+[
+1.14887569,
+-0.82169583,
+2.07700878
+]
+],
+"cartesian_site_positions": [
+[
+3.3042201822282706,
+2.4063025873562585,
+-0.1156256323351508
+],
+[
+4.835993598764233,
+0.36949306245928903,
+1.2678876392529919
+]
+],
+"nsites": 2,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_alexandria_band_gap": 4.2832,
+"_alexandria_energy_corrected": -17.574442,
+"_alexandria_magnetic_moments": [
+0.0,
+-0.0
+],
+"_alexandria_decomposition": " BN ",
+"_alexandria_xc_functional": "gga_x_pbe + gga_c_pbe",
+"_alexandria_energy": -17.57444098,
+"_alexandria_formation_energy_per_atom": -1.472265,
+"_alexandria_forces": [
+[
+-0.00188449,
+0.00250582,
+-0.00170209
+],
+[
+0.00188449,
+-0.00250582,
+0.00170209
+]
+],
+"_alexandria_stress_tensor": [
+[
+1.5775046,
+0.5442718,
+-0.3696994
+],
+[
+0.5442718,
+0.85968244,
+-0.10231977
+],
+[
+-0.3696994,
+-0.10231977,
+0.7785484
+]
+],
+"_alexandria_dos_ef": 0.0,
+"_alexandria_band_gap_direct": 4.8206,
+"_alexandria_magnetization": 0.0,
+"_alexandria_charges": [
+2.156,
+4.012
+],
+"_alexandria_space_group": 42,
+"_alexandria_phase_separation_energy": -1.472265,
+"_alexandria_hull_distance": 0.00072576
+}
+},
+{
+"id": "agm003185714",
+"type": "structures",
+"attributes": {
+"immutable_id": "agm003185714",
+"last_modified": "2023-11-16T07:57:59Z",
+"elements": [
+"B",
+"N"
+],
+"nelements": 2,
+"elements_ratios": [
+0.5,
+0.5
+],
+"chemical_formula_descriptive": "B2 N2",
+"chemical_formula_reduced": "BN",
+"chemical_formula_hill": null,
+"chemical_formula_anonymous": "AB",
+"dimension_types": [
+1,
+1,
+1
+],
+"nperiodic_dimensions": 3,
+"lattice_vectors": [
+[
+2.55521314,
+0.0,
+0.0
+],
+[
+-1.27760657,
+2.21287949,
+0.0
+],
+[
+0.0,
+0.0,
+4.22558886
+]
+],
+"cartesian_site_positions": [
+[
+-1.2776065761991455e-08,
+1.4752530007095985,
+2.112025161548037
+],
+[
+1.2776065827760659,
+0.7376264892904018,
+4.224819591548037
+],
+[
+-1.2776065761991455e-08,
+1.4752530007095985,
+0.5289678759519629
+],
+[
+1.2776065827760659,
+0.7376264892904018,
+2.6417623059519633
+]
+],
+"nsites": 4,
+"species": [
+{
+"name": "N",
+"chemical_symbols": [
+"N"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+},
+{
+"name": "B",
+"chemical_symbols": [
+"B"
+],
+"concentration": [
+1.0
+],
+"mass": null,
+"original_name": null,
+"attached": null,
+"nattached": null
+}
+],
+"species_at_sites": [
+"B",
+"B",
+"N",
+"N"
+],
+"assemblies": null,
+"structure_features": [],
+"_alexandria_band_gap": 5.5256,
+"_alexandria_energy_corrected": -34.775208,
+"_alexandria_magnetic_moments": [
+0.0,
+0.0,
+-0.0,
+-0.0
+],
+"_alexandria_decomposition": " BN ",
+"_alexandria_xc_functional": "gga_x_pbe + gga_c_pbe",
+"_alexandria_energy": -34.77520912,
+"_alexandria_formation_energy_per_atom": -1.3788468,
+"_alexandria_forces": [
+[
+0.0,
+0.0,
+-0.00190299
+],
+[
+0.0,
+0.0,
+-0.00190299
+],
+[
+0.0,
+-0.0,
+0.00190299
+],
+[
+-0.0,
+0.0,
+0.00190299
+]
+],
+"_alexandria_stress_tensor": [
+[
+0.400839,
+0.0,
+0.0
+],
+[
+0.0,
+0.400839,
+0.0
+],
+[
+0.0,
+0.0,
+-0.17697576
+]
+],
+"_alexandria_dos_ef": 0.0,
+"_alexandria_band_gap_direct": 8.2275,
+"_alexandria_magnetization": 0.0,
+"_alexandria_charges": [
+2.016,
+2.016,
+3.967,
+3.967
+],
+"_alexandria_space_group": 186,
+"_alexandria_phase_separation_energy": -1.3788468,
+"_alexandria_hull_distance": 0.09414397
+}
+}
+],
+"meta": {
+"query": {
+"representation": "/structures?filter=chemical_formula_reduced=%22BN%22&page_limit=5"
+},
+"api_version": "1.1.0",
+"more_data_available": true,
+"schema": "https://schemas.optimade.org/openapi/v1.1.0/optimade.json",
+"time_stamp": "2026-12-04T12:11:00Z",
+"data_returned": null,
+"provider": {
+"name": "Alexandria",
+"description": "A collection of databases from the group of Prof. Miguel A. L. Marques at Ruhr University Bochum.",
+"prefix": "alexandria",
+"homepage": "https://alexandria.icams.rub.de/"
+},
+"data_available": 5777914,
+"implementation": {
+"name": "OPTIMADE Python tools",
+"version": "0.25.3",
+"source_url": "https://github.com/Materials-Consortia/optimade-python-tools",
+"maintainer": {
+"email": "dev@optimade.org"
+},
+"issue_tracker": "https://github.com/Materials-Consortia/optimade-python-tools/issues"
+}
+},
+"included": [],
+"links": {
+"next": "https://alexandria.icams.rub.de/pbe/v1/structures?filter=chemical_formula_reduced%3D%22BN%22&page_limit=5&page_offset=5"
+}
+}
