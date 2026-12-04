@@ -141,6 +141,8 @@ class ClusterProfile:
     # modules, e.g. Spack's; written into every job script
     module_use: list[str] = field(default_factory=list)
     partitions: dict[str, Partition] = field(default_factory=dict)
+    # Named sets of job resources (core.resources): each only the fields it sets
+    presets: dict[str, dict] = field(default_factory=dict)
     programs: dict[str, Program] = field(default_factory=dict)
     # Where it was loaded from or last saved to
     path: Path | None = field(default=None, compare=False)
@@ -255,6 +257,13 @@ class ClusterProfile:
                 qos=r.string_table(t, f"partitions.{name}.qos"),
                 nodes=r.strings(t, f"partitions.{name}.nodes"),
             )
+        from .resources import ResourcesError, checked
+        presets = {}
+        for name, t in r.table("presets").items():
+            try:
+                presets[name] = checked(r.as_table(t, f"presets.{name}"))
+            except ResourcesError as e:
+                warnings.append(f"{where}: preset {name!r} left out: {e}")
         programs = {}
         for name, t in r.table("programs").items():
             t = r.as_table(t, f"programs.{name}")
@@ -281,6 +290,7 @@ class ClusterProfile:
             pseudos=r.get(paths, "paths.pseudos", str, ""),
             module_use=r.strings(modules, "modules.use"),
             partitions=partitions,
+            presets=presets,
             programs=programs,
             path=path,
             warnings=warnings,
@@ -323,6 +333,11 @@ class ClusterProfile:
                    "executables": dict(p.executables),
                    **({"refresh": p.refresh} if p.refresh != "login" else {})}
             for name, p in self.programs.items()}
+        if self.presets:
+            data["presets"] = {name: {k: (list(v) if isinstance(v, list) else v) for k, v in values.items()}
+                               for name, values in self.presets.items()}
+        else:
+            data.pop("presets", None)
         # format first, for whoever opens the file
         return {"format": data.pop("format"), **data}
 

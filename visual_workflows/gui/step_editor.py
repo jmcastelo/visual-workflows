@@ -161,7 +161,10 @@ class StepEditor(QDialog):
         time_row = QHBoxLayout()
         time_row.addWidget(self.time)
         time_row.addWidget(self.unlimited)
+        from .resources_view import PresetBox
+        self.preset = PresetBox(profile, self.apply_preset)
         # what is changed most first, in view without scrolling; the rest after
+        r.addRow("Preset", self.preset)
         r.addRow("Partition", self.partition)
         r.addRow("Nodes", self.nodes)
         r.addRow("MPI tasks per node", self.tasks)
@@ -293,6 +296,27 @@ class StepEditor(QDialog):
             w.textChanged.connect(self.schedule)
         self.after.itemChanged.connect(self.schedule)
         self.update_preview()
+
+    def apply_preset(self, values: dict):
+        """A preset's resources in the form, the others as they are."""
+        if "partition" in values:
+            self.partition.setCurrentText(values["partition"])
+        for key, box in (("nodes", self.nodes), ("tasks_per_node", self.tasks), ("cpus_per_task", self.cpus)):
+            if key in values:
+                box.setValue(values[key])
+        if "memory" in values:
+            self.memory.setText(values["memory"])
+        if "time" in values:
+            unlimited = values["time"].upper() in ("UNLIMITED", "INFINITE")
+            self.unlimited.setChecked(unlimited)
+            self.time.setText("" if unlimited else values["time"])
+        if "nodelist" in values:
+            self.node_list.text.setText(" ".join(values["nodelist"]))
+        if "qos" in values:
+            self.qos.setCurrentText(values["qos"])
+        if "account" in values:
+            self.account.setText(values["account"])
+        self.schedule()
 
     def _fill_qos(self, current: str, suggest: bool = False):
         """The QOS the chosen partition accepts, keeping what was typed; with

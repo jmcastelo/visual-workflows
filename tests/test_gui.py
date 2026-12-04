@@ -1977,3 +1977,63 @@ def test_node_scratch_on_some_nodes_in_the_cluster_window(window):
     assert profile.node_scratch_nodes == ["novas03", "compute07"]
     e.set_profile(profile)
     assert e.node_scratch_nodes.text() == "novas03 compute07"
+
+
+def test_resources_of_several_steps(window, loop, tmp_path, monkeypatch):
+    """Resources… on a study's group: only the ticked resources change, on
+    every copy; a preset saved, applied (here and in the step editor) and
+    removed."""
+    from test_results import chain
+    from visual_workflows.core.profile import Partition
+    from visual_workflows.core.studies import add_study
+    from visual_workflows.gui.resources_view import NO_PRESET, ResourcesDialog
+    from visual_workflows.gui.step_editor import StepEditor
+    profile = add_lynx(window)
+    profile.partitions = {"magma": Partition("", 48, 180.0), "novas": Partition("", 48, 180.0)}
+    profile.save()
+    p = chain(tmp_path, gw=True, bse="gw")
+    study = add_study(p, "k6-05-bse", "layout", ["1x24", "4x6"])
+    toml = p.path / "project.toml"
+    toml.write_text(toml.read_text().replace('cluster = "Local"', 'cluster = "Lynx"'))
+    pv = window.project
+    pv.open_project(p.path)
+    pv.select_steps(study.steps)
+    assert pv.resources_button.isVisibleTo(pv)
+    copies = [pv.project.step(i) for i in study.steps]
+    d = ResourcesDialog(pv._profile(), copies, pv)
+    assert d.windowTitle() == "Resources · 2 steps"
+    assert d.nows["tasks_per_node"].text() == "now 1, 4" and d.nows["memory"].text() == "now 8G"
+    assert not any(t.isChecked() for t in d.ticks.values())
+    d.fields["memory"].setText("32G")
+    d.fields["memory"].textEdited.emit("32G")                     # as typed: ticked
+    d.fields["nodelist"].text.setText("novas03")
+    d.fields["partition"].setCurrentText("novas")
+    assert {k for k, t in d.ticks.items() if t.isChecked()} == {"memory", "nodelist", "partition"}
+    d.preset_name.setText("BSE on novas03")
+    assert d.save_preset() and "Saved the preset 'BSE on novas03'" in d.message.text()
+    assert window.current_profile().presets["BSE on novas03"] == \
+        {"partition": "novas", "memory": "32G", "nodelist": ["novas03"]}
+    d.accept()
+    run(loop, pv.set_resources(d))
+    for i, tasks in zip(study.steps, (1, 4)):
+        job = pv.project.step(i).job
+        assert (job.partition, job.memory, job.nodelist, job.tasks_per_node) == ("novas", "32G", ["novas03"], tasks)
+    assert "Set on " in pv.status.text() and "novas, 32G, on novas03" in pv.status.text()
+    # the preset in another step's editor: its fields filled, the rest kept
+    gw = pv.project.step("k6-04-gw")
+    e = StepEditor(pv, pv.project, pv._profile(), gw)
+    assert [e.preset.box.itemText(i) for i in range(e.preset.box.count())] == [NO_PRESET, "BSE on novas03"]
+    e.preset.box.setCurrentIndex(1)
+    e.preset.box.activated.emit(1)
+    spec = e.spec()
+    assert (spec.partition, spec.memory, spec.nodelist) == ("novas", "32G", ["novas03"])
+    assert spec.tasks_per_node == gw.job.tasks_per_node
+    # a preset applied in Resources…, then removed
+    d2 = ResourcesDialog(pv._profile(), [gw], pv)
+    d2.preset.box.setCurrentIndex(1)
+    d2.preset.box.activated.emit(1)
+    assert d2.ticks["memory"].isChecked() and not d2.ticks["cpus_per_task"].isChecked()
+    assert d2.remove_preset() and pv._profile().presets == {}
+    d2.fields["memory"].setText("lots")
+    d2._accept()
+    assert "size Slurm reads" in d2.message.text() and d2.result() != QDialog.Accepted

@@ -281,6 +281,27 @@ def cmd_clusters_remove(args):
     print(f"Removed {profile.name}.")
 
 
+def cmd_clusters_presets(args):
+    """A cluster's resource presets, or one removed."""
+    from .core.resources import ResourcesError, describe, presets, remove_preset
+    profile = find_profile(args)
+    if args.remove:
+        try:
+            remove_preset(profile, args.remove)
+        except ResourcesError as e:
+            raise UserError(str(e)) from None
+        profile.save()
+        print(f"Removed the preset {args.remove!r} from {profile.name}.")
+        return 0
+    found = presets(profile)
+    if not found:
+        print(f"{profile.name} has no presets yet: vwf project set-resources … --save-preset NAME "
+              "makes one, as does Resources… in the window.")
+    for name, values in found.items():
+        print(f"{name}: {describe(values)}")
+    return 0
+
+
 def cmd_clusters_import(args):
     profile = store(args).import_file(args.file)
     for w in profile.warnings:
@@ -1419,6 +1440,40 @@ def cmd_project_results(args):
     return 1 if any(r.errors for r in results) else 0
 
 
+def cmd_project_set_resources(args):
+    """Job resources set on several steps at once, from a preset and the
+    options given; saved as a preset of the project's cluster if asked."""
+    from .core.resources import ResourcesError, checked, describe, preset, save_preset, set_resources
+    project = Project.load(args.project)
+    given = {"partition": args.partition, "nodes": args.nodes, "tasks_per_node": args.tasks_per_node,
+             "cpus_per_task": args.cpus_per_task, "memory": args.memory, "time": args.time,
+             "nodelist": args.nodelist, "qos": args.qos, "account": args.account}
+    values = {k: v for k, v in given.items() if v is not None}
+    profile = None
+    if args.preset or args.save_preset:
+        profile = find_profile(args, project.cluster)
+    try:
+        if args.preset:
+            values = {**preset(profile, args.preset), **values}
+        values = checked(values)
+        if not args.steps and not args.save_preset:
+            raise UserError("the steps to change (or --save-preset NAME to only save a preset)")
+        steps = [project.step(k) for k in args.steps]
+        if steps:
+            set_resources(project, steps, values)
+        if args.save_preset:
+            save_preset(profile, args.save_preset, values)
+            profile.save()
+    except ResourcesError as e:
+        raise UserError(str(e)) from None
+    if steps:
+        print(f"Set on {', '.join(s.id for s in steps)}: {describe(values)}. Their scripts are "
+              "written again at submission.")
+    if args.save_preset:
+        print(f"Saved the preset {args.save_preset!r} for {profile.name}: {describe(values)}")
+    return 0
+
+
 def cmd_project_remove_study(args):
     """A study and its copies out of the project."""
     from .core.studies import StudyError, remove_study, study
@@ -1564,6 +1619,11 @@ def parser() -> argparse.ArgumentParser:
         c = csub.add_parser(name, help=text)
         c.add_argument("cluster")
         c.set_defaults(func=func)
+    pr = csub.add_parser("presets", help="a cluster's resource presets (vwf project set-resources "
+                                         "--save-preset makes one)")
+    pr.add_argument("cluster")
+    pr.add_argument("--remove", metavar="NAME", help="remove this preset")
+    pr.set_defaults(func=cmd_clusters_presets)
     disc = csub.add_parser("discover", help="fill in the partitions you may use (and account, QOS)")
     disc.add_argument("cluster")
     disc.set_defaults(func=cmd_clusters_discover)
@@ -1770,6 +1830,23 @@ def parser() -> argparse.ArgumentParser:
     res.add_argument("steps", nargs="*", metavar="STEP", help="these steps only (default: all)")
     res.add_argument("--broadening", type=float, default=0.1, metavar="EV",
                      help="of the absorption rebuilt from the excitons (default 0.1 eV)")
+    sr = project_command("set-resources", cmd_project_set_resources,
+                         "set job resources on several steps at once (only the options given; "
+                         "a preset's too)")
+    sr.add_argument("steps", nargs="*", metavar="STEP")
+    sr.add_argument("--preset", metavar="NAME", help="a preset of the project's cluster "
+                    "(vwf clusters presets CLUSTER lists them); options given override it")
+    sr.add_argument("--save-preset", metavar="NAME", help="save these resources as a preset of "
+                    "the project's cluster (no steps needed)")
+    sr.add_argument("--partition")
+    sr.add_argument("--nodes", type=int)
+    sr.add_argument("--tasks-per-node", type=int)
+    sr.add_argument("--cpus-per-task", type=int, help="threads per task")
+    sr.add_argument("--memory", help="per node, e.g. 32G")
+    sr.add_argument("--time", help="e.g. 12:00:00, 2-00:00:00 or UNLIMITED")
+    sr.add_argument("--nodelist", help='nodes the job must get, e.g. "novas03" ("" for any)')
+    sr.add_argument("--qos", help='"" for the profile\'s')
+    sr.add_argument("--account", help='"" for the profile\'s')
     rs = project_command("remove-study", cmd_project_remove_study,
                          "remove a study and its copies (not while one is queued or running)")
     rs.add_argument("name", help="the study's name (vwf project studies lists them)")

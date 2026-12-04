@@ -33,6 +33,7 @@ vwf test Lynx
 | Scratch | Your scratch folder, if the cluster has a shared one, e.g. `/storage/scratch/<group>/$USER` (variables expanded on the cluster). The Files tab's **Scratch** button goes there. To run projects on scratch, make the projects folder a folder inside it. |
 | Node scratch | A folder on each compute node's own disk, e.g. `$TMPDIR` or `/tmp` (variables expanded in the job). Set: a one-node yambo run writes its databases (its `-J` folder, `gw/`, `bse/`) there and they are copied back into the step at its end, failed or not; with several MPI tasks, writing them on an NFS home waits on locks (Lynx: [Troubleshooting](troubleshooting.md#yambo-on-several-mpi-tasks-is-slow-on-lynx)). Empty: in the step's folder. A job killed at its time limit may not finish copying back. |
 | Its nodes | The nodes Node scratch is on, when only some have a disk of their own (Lynx: `novas03`); a job on another node works in the step's folder. Empty: every node, the usual case. |
+| Presets | Named sets of job resources (`BSE on novas03`), saved and removed in a project's **Resources…** or with `vwf project set-resources --save-preset`, listed by `vwf clusters presets` ([Projects](projects.md#resources-of-several-steps-and-presets)). Kept with the profile, shared with it. |
 | Python | The cluster's Python (reported by Test connection). |
 | Account, QOS | Slurm's `--account` and `--qos`. Added to every job whose script does not set its own; empty: not added. Discover fills them in on clusters with accounting. |
 | Module folders | Extra module folders to add (`module use`), one per line, e.g. Spack's. |
@@ -230,6 +231,13 @@ min_memory_per_node_gb = 119.2 # the smallest node's
 memory_limit_per_node_gb = 0   # MaxMemPerNode; 0: no limit
 qos = {}                       # the QOS you may use here, with their time limits (Discover)
 nodes = ["compute01", "compute02", "compute03"]   # its nodes (Discover)
+
+[presets."BSE on novas03"]       # job resources by name (Resources…, vwf project set-resources)
+partition = "novas"            # only the resources it sets
+tasks_per_node = 4
+cpus_per_task = 6
+memory = "32G"
+nodelist = ["novas03"]
 
 [programs.qe]
 modules = ["qe/7.3.1b-intelmpi-omp"]

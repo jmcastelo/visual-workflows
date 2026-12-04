@@ -210,6 +210,30 @@ started and on which nodes, which modules were loaded, and how it ended (exit
 code, or Slurm's stop signal). If Slurm stops the job (time limit, `scancel`),
 they record it and end the script at once.
 
+### Resources of several steps, and presets
+
+**Resources…** (the step panel, the context menu) sets the job's resources
+on every selected step at once: several steps, or a chain's or a study's
+group, which stands for its steps. Each resource shows what the steps have
+now (in bold when they differ: `now 1, 4, 24` for a layout study's tasks),
+and only the ticked ones change; a resource is ticked by changing it. A
+step queued or running, or with a job script edited by hand, is refused
+before anything changes.
+
+A **preset** is a named set of resources kept in the cluster's profile:
+`BSE on novas03` for partition `novas`, 4 tasks × 6 threads, 32G and node
+`novas03`, say. It holds only the resources it sets: applied, it ticks
+those and leaves the others as each step has them. **Save as preset** in
+Resources… keeps the ticked ones under a name, **Remove preset** drops the
+one chosen; the step editor's **Preset** fills its form.
+
+```bash
+vwf project set-resources k12b-05-bse-layout-1x24 k12b-06-bse-layout-4x6 \
+    --partition novas --nodelist novas03 --memory 32G --save-preset "BSE on novas03"
+vwf project set-resources k6-04-gw k6-05-bse --preset "BSE on novas03" --memory 48G   # options win
+vwf clusters presets Lynx                    # the cluster's presets; --remove NAME
+```
+
 ## Submitting
 
 **Submit** (`vwf project submit`) uploads each step (its inputs, and the job

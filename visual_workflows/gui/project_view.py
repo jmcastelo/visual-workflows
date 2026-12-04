@@ -407,6 +407,10 @@ class ProjectView(QWidget):
         self.edit_button = QPushButton("Edit…")
         self.edit_button.setToolTip("The step's job description: runs, inputs, resources")
         self.edit_button.clicked.connect(lambda: launch(self, self.edit_step(), "Edit step"))
+        self.resources_button = QPushButton("Resources…")
+        self.resources_button.setToolTip("The selected steps' job resources, set on all at once "
+                                         "(only those ticked), and the cluster's presets")
+        self.resources_button.clicked.connect(lambda: launch(self, self.set_resources(), "Resources"))
         self.submit_button = QPushButton("Submit")
         self.submit_button.setToolTip("The selected steps, each after the steps it needs")
         self.submit_button.clicked.connect(lambda: launch(self, self.submit(), "Submit"))
@@ -431,7 +435,7 @@ class ProjectView(QWidget):
         self.step_excitons_button = QPushButton("Visual Excitons")
         self.step_excitons_button.clicked.connect(
             lambda: launch(self, self.open_in_excitons(), "Open in Visual Excitons"))
-        self.step_buttons = [self.edit_button, self.submit_button, self.cancel_button, self.step_check_button,
+        self.step_buttons = [self.edit_button, self.resources_button, self.submit_button, self.cancel_button, self.step_check_button,
                              self.diagnose_button, self.get_button, self.step_results_button,
                              self.bands_button, self.step_studies_button, self.step_excitons_button]
         for b in self.step_buttons:
@@ -876,6 +880,34 @@ class ProjectView(QWidget):
         self._update()
         self.status.setText(f"Saved {step.id}.")
 
+    async def set_resources(self, dialog=None):
+        """The selected steps' resources, set on all at once (Resources…):
+        those with a job description; refused for queued or running ones and
+        hand-edited scripts, before any change."""
+        from ..core.resources import ResourcesError, describe, set_resources
+        from .resources_view import ResourcesDialog
+        self.reload_if_stale()
+        steps = [self.project.step(k) for k in self.selected_steps()]
+        own = [s.id for s in steps if not s.described]
+        steps = [s for s in steps if s.described]
+        if not steps:
+            return
+        profile = self._profile()
+        dialog = dialog or ResourcesDialog(profile, steps, self)
+        if dialog.result() != QDialog.Accepted and await ask(dialog) != QDialog.Accepted:
+            return
+        if self.reload_if_stale():                     # changed meanwhile: as they are now
+            steps = [self.project.step(s.id) for s in steps]
+        values = dialog.values()
+        try:
+            set_resources(self.project, steps, values, profile)
+        except ResourcesError as e:
+            show_error(self, "Resources", str(e))
+            return
+        self._update()
+        self.status.setText(f"Set on {', '.join(s.id for s in steps)}: {describe(values)}"
+                            + (f" ({', '.join(own)} left: their own scripts)" if own else "") + ".")
+
     async def check(self, everything: bool = False):
         """Every check of the selected steps (or all), without submitting; with the
         cluster when connected (modules, pseudopotentials kept there)."""
@@ -1155,6 +1187,7 @@ class ProjectView(QWidget):
             for b in (self.submit_button, self.step_check_button, self.get_button,
                       self.step_results_button, self.diagnose_button):
                 b.setVisible(True)
+            self.resources_button.setVisible(any(s.described for s in steps))
             # again only when every one of them has run (the label is not left from the last step)
             again = all(s.latest is not None and s.latest.state.ended for s in steps)
             self.submit_button.setText(f"Submit {len(steps)} again" if again else f"Submit {len(steps)}")
@@ -1180,6 +1213,7 @@ class ProjectView(QWidget):
         ended_badly = j is not None and j.state.ended and j.state is not JobState.COMPLETED
         show = {
             self.edit_button: step.described,
+            self.resources_button: step.described,
             self.submit_button: not step.active,
             self.cancel_button: step.active,
             self.step_check_button: step.described,
