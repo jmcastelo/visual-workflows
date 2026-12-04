@@ -135,14 +135,14 @@ class NewStudyDialog(QDialog):
         form.addRow(self.order)
         self.values = QLineEdit(placeholderText="e.g. 2 3 4 5, or for bands 20 30 40 (or 1:30)")
         form.addRow("Values", self.values)
+        self.unit = QLineEdit(placeholderText="the input's, else Ry for cutoffs")
+        form.addRow("Unit (if the input has none)", self.unit)
         self.name = QLineEdit()
         self.name.setToolTip("Its copies' folders are named after it (with the value). Empty: the "
                              "default shown. A study's name joins the new values to it.")
         form.addRow("Name", self.name)
         self.existing = QLabel(wordWrap=True)
         form.addRow(self.existing)
-        self.unit = QLineEdit(placeholderText="the input's, else Ry for cutoffs")
-        form.addRow("Unit (if the input has none)", self.unit)
         form.addRow(QLabel("A step per value, a copy of the step with this one variable changed. "
                            "Converge the variables in the order above, each with those before it "
                            "converged.", wordWrap=True))
