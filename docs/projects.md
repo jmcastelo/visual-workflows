@@ -879,6 +879,19 @@ convergence: a converged result and an unconverged one look alike from the
 databases. A database that cannot be read is named, and the command exits
 with 1.
 
+In the window, the same results are also tables, one tab each: **Summary**
+(a row per step: its kind, the gaps on the grid, DFT and GW, indirect and
+direct, the lowest and lowest bright excitons, the binding energy, the two
+strongest absorption peaks, the run time), **GW energies** (each state the
+GW corrected: step, k-point, band, DFT, GW and their difference) and
+**Excitons** (by level, as the report counts them: energy, how many
+excitons share it, their summed strength, bright or not; the lowest 1000
+levels of each BSE and Q). **Report** is the text above. A click on a
+header sorts by that column (numbers as numbers); **Copy** or Ctrl+C copies
+the selected cells, or the whole table, as tab-separated text with the
+titles (a spreadsheet pastes it into cells); **Save CSV…** writes the whole
+table, its numbers in full rather than to the decimals shown.
+
 ## The project files
 
 `project.toml` and each `step.toml` are TOML: readable, and fine under git. The

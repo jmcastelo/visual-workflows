@@ -2,8 +2,10 @@
 Excitons' plots): a summary line; the band energies at each irreducible
 k-point beside the density of states, the gap marked, the bands of the
 transitions up to an energy drawn bold, a GW's energies over the DFT ones;
-the band structure along the path of a bands step; and the text report
-(energy ranges, gaps, the project's windows checked) under Details.
+the band structure along the path of a bands step; tables (each band's
+span, the energies at each k-point, the bands of the transitions up to some
+energies: sortable, copied, saved as CSV); and the text report (energy
+ranges, gaps, the project's windows checked) under Details.
 
 Colours: occupied bands blue, empty bands red, GW green, the gap amber, in
 shades for a light or a dark desktop (gui/theme.py)."""
@@ -185,6 +187,15 @@ class BandsDialog(QDialog):
             sl.addWidget(self.path_note)
             self.tabs.addTab(page, "Band structure")
             self.path_choice.currentIndexChanged.connect(self._draw_path)
+
+        # The tables: each band's span, the energies at each k-point, the transitions' bands
+        from ..core.tables import bands_tables
+        from .table_view import TablePage
+        self.table_pages = []
+        for table in bands_tables(sb, self.names):
+            page = TablePage(table)
+            self.table_pages.append(page)
+            self.tabs.addTab(page, table.name)
 
         # The report, as text
         page = QWidget()

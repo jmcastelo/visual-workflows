@@ -1742,7 +1742,13 @@ Stages:
    right side as Checks (the count in the tab's title) and Job script
    tabs, its runs table a few rows high so the resources show. The dialog
    is titled "QE chain to excitons", as in the Add menu.
-4. Later: Results and Bands as tables.
+4. Results and Bands as tables. **Done** (2026-12-04): `core/tables.py`
+   builds them as plain data (columns with units and decimals, rows of
+   numbers and texts), shown by `gui/table_view.py` (sorted as numbers,
+   copied as tab-separated text, saved as CSV). Results: Summary (a row per
+   step), GW energies (per state), Excitons (per level), and the text
+   report; Bands: each band's span, the energies at each k-point, the
+   transitions' bands, beside the plots and Details.
 
 ## 12. Open questions
 

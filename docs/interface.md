@@ -242,8 +242,11 @@ The windows the actions open:
   GW's energies drawn over them in green (its own valence top at zero);
   hover a level for its band and energy. **Band structure** (when a bands
   step's results are downloaded; selecting that step opens it): the bands
-  along the path, with its special points. **Details**: the same as text,
-  with **Fit the project's windows**. **Save image…** saves the plot in view
+  along the path, with its special points. **Bands**, **At the k-points**
+  and **Transitions**: tables of each band's lowest and highest energy, of
+  every band's energy at each k-point (with its weight), and of the bands a
+  BSE needs up to the lowest direct transition plus 1, 2 and 4 eV, with its
+  size. **Details**: the same as text, with **Fit the project's windows**. **Save image…** saves the plot in view
   as PNG or SVG.
 - **Studies:** convergence studies, opened on the study the selection points at (a study's group, one of its copies, or a step studied: its latest study): **New study…** copies a GW or BSE step
   over several values of one variable (offered in the recommended order,
@@ -271,6 +274,12 @@ The windows the actions open:
   downloading), or **Open without them** (no real-space views).
 - **Results:** what the downloaded results hold, read and checked: the
   SAVE's gaps, the GW corrections, the excitons and absorption peaks, and
-  warnings where something looks inconsistent.
+  warnings where something looks inconsistent. Tables (**Summary**, a row
+  per step; **GW energies**; **Excitons**, by level) and the **Report** as
+  text.
+
+Every table sorts by the column whose header is clicked; **Copy** (Ctrl+C)
+copies the selected cells, or all of them, for a spreadsheet; **Save CSV…**
+writes the whole table.
 
 Details in [Projects](projects.md).

@@ -685,6 +685,26 @@ def dispersion_lines(bses: list, names: list | None = None) -> list[str]:
     return lines
 
 
+def absorption_peaks(r: StepResults, bse: BseSummary, count: int = 6) -> tuple[list[Peak], str]:
+    """A BSE's strongest absorption peaks, by energy, and where they come
+    from: Haydock's spectrum when it has one (Q = 0), else the spectrum
+    rebuilt from its excitons (not from SLEPc's lowest few alone)."""
+    if r.haydock is not None and bse.q_index == 1:
+        try:
+            w, im, eta = read_eps(r.haydock)
+            found = find_peaks(w, im, 0.02)
+        except ResultsError:
+            found = []
+        if found:
+            return (sorted(sorted(found, key=lambda p: -p.height)[:count], key=lambda p: p.energy),
+                    f"Haydock's spectrum, {eta:g} eV broadening" if eta else "Haydock's spectrum")
+    lowest_only = "s" in r.bse_mode and "d" not in r.bse_mode
+    if bse.peaks and not lowest_only:
+        return (sorted(sorted(bse.peaks, key=lambda p: -p.height)[:count], key=lambda p: p.energy),
+                f"the spectrum rebuilt from the excitons, {bse.broadening:g} eV broadening")
+    return [], ""
+
+
 def report(results: list[StepResults], peaks: int = 6) -> list[str]:
     """The results as text lines, for the command line and the GUI: each
     number with what it is."""
@@ -761,23 +781,9 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
             if b is not None:
                 lines.append(f"    Binding energy: {b:.2f} eV, the lowest exciton below the lowest direct "
                              f"transition ({r.transition:.2f} eV)")
-            haydock_peaks = None
-            if r.haydock is not None and bse.q_index == 1:
-                try:
-                    w, im, eta = read_eps(r.haydock)
-                    haydock_peaks = find_peaks(w, im, 0.02)
-                except ResultsError:
-                    haydock_peaks = None
-            if haydock_peaks:
-                shown = sorted(sorted(haydock_peaks, key=lambda p: -p.height)[:peaks], key=lambda p: p.energy)
-                lines.append("    Absorption peaks, with their heights relative to the highest (Haydock's "
-                             f"spectrum, {eta:g} eV broadening):" if eta else
-                             "    Absorption peaks, with their heights relative to the highest (Haydock's spectrum):")
-                lines.append("      " + ", ".join(f"{p.energy:.2f} eV ({p.height:.2f})" for p in shown))
-            elif bse.peaks and not lowest_only:
-                shown = sorted(sorted(bse.peaks, key=lambda p: -p.height)[:peaks], key=lambda p: p.energy)
-                lines.append("    Absorption peaks, with their heights relative to the highest (the spectrum "
-                             f"rebuilt from the excitons, {bse.broadening:g} eV broadening):")
+            shown, source = absorption_peaks(r, bse, peaks)
+            if shown:
+                lines.append(f"    Absorption peaks, with their heights relative to the highest ({source}):")
                 lines.append("      " + ", ".join(f"{p.energy:.2f} eV ({p.height:.2f})" for p in shown))
         if len(r.bse) > 1:
             lines += dispersion_lines(r.bse, names)

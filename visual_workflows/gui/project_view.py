@@ -1157,10 +1157,36 @@ class ProjectView(QWidget):
         text = ("\n".join(report(results)) if results else
                 "No results downloaded yet: Get results… with \"for Visual Excitons\" brings back "
                 "what this reads (the SAVE, ndb.QP, ndb.BS_diago_Q*).")
-        self._text_window(f"Results · {self.project.name}", text,
-                          "Warnings say what looks inconsistent, never whether a result is "
-                          "converged. Peaks are rebuilt from the excitons, 0.1 eV broadening.")
-        self.results_dialog = self._last_window
+        note = ("Warnings say what looks inconsistent, never whether a result is converged. Peaks come "
+                "from Haydock's spectrum when the step has one, else rebuilt from the excitons "
+                "(0.1 eV broadening).")
+        if not results:
+            self._text_window(f"Results · {self.project.name}", text, note)
+            self.results_dialog = self._last_window
+            return
+        from ..core.tables import results_tables
+        from .table_view import TablePage
+        dialog = QDialog(self, windowTitle=f"Results · {self.project.name}")
+        layout = QVBoxLayout(dialog)
+        dialog.tabs = QTabWidget()
+        kinds = {s.id: self._kind(s) for s in self.project.steps}
+        for table in results_tables(results, kinds):
+            dialog.tabs.addTab(TablePage(table), table.name)
+        view = QPlainTextEdit(readOnly=True)
+        view.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+        view.setLineWrapMode(QPlainTextEdit.WidgetWidth)
+        view.setPlainText(text)
+        dialog.tabs.addTab(view, "Report")
+        dialog.tabs.setTabToolTip(dialog.tabs.count() - 1, "Each step's results in words, with the checks' "
+                                  "warnings and notes, and where its run's time went")
+        layout.addWidget(dialog.tabs, 1)
+        layout.addWidget(QLabel(note, wordWrap=True))
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.resize(1000, 560)
+        self.results_dialog = dialog
+        dialog.show()
 
     def selected_steps(self) -> list[str]:
         """The selected steps, in the project's order; a group (a chain, a

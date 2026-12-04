@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: E402
 import qasync  # noqa: E402
-from PySide6.QtCore import QPointF, QSettings, Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QItemSelectionModel, QPointF, QSettings, Qt, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
 from fakes import FakeTransport, LocalSlurm, recorded, recorded_cluster  # noqa: E402
@@ -1053,8 +1053,17 @@ def test_results_window(window, tmp_path):
     pv.results_dialog.close()
     write_save(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1", VALENCE, CONDUCTION)
     pv.show_results()
+    tabs = pv.results_dialog.tabs
+    assert [tabs.tabText(i) for i in range(tabs.count())] == ["Summary", "Report"]   # a SAVE only
     text = pv.results_dialog.findChild(QPlainTextEdit).toPlainText()
     assert "k6-03-p2y:" in text and "DFT gap 0.70 eV" in text
+    page = tabs.widget(0)
+    assert page.copied().split("\n")[1].startswith("k6-03-p2y\tSAVE\t0.700")
+    page.view.sortByColumn(0, Qt.DescendingOrder)
+    page.view.selectionModel().select(page.sorter.index(0, 0), QItemSelectionModel.Select)
+    assert page.copied() == "Step\nk6-03-p2y"
+    path = page.save_csv(str(tmp_path / "summary.csv"))
+    assert path and (tmp_path / "summary.csv").read_text(encoding="utf-8").startswith('Step,Kind,"Gap, DFT (eV)"')
     pv.results_dialog.close()
 
 
@@ -1180,6 +1189,8 @@ def test_bands_window(window, tmp_path, monkeypatch):
     pv.show_bands()
     d = pv.bands_dialog
     assert "8 electrons" in d.text.toPlainText() and "k6-05-bse BSEBands" in d.text.toPlainText()
+    assert [page.table.name for page in d.table_pages] == ["Bands", "At the k-points", "Transitions"]
+    assert d.table_pages[0].model.rowCount() == 8
     d.energy.setValue(3.0)
     assert "bands 2–6" in d.window_label.text() and "BSE size 3 × 2 × 4 = 24" in d.window_label.text()
     d.energy.setValue(0.5)
