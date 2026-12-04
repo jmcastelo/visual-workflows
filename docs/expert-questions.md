@@ -170,7 +170,14 @@ which converges faster.
     databases on the node's disk), 24 × 1 4:10 on the NFS home (one 30 s
     lock wait). Is MPI usually this much faster than OpenMP for yambo's
     GW (the self-energy), and is 4 × 6 or 24 × 1 the better default when
-    memory allows? Would you expect the same for the BSE's kernel?
+    memory allows?
+  - The same for the fast BSE on 12×12×12 (2026-12-04), with node scratch:
+    1 × 24 5:18, 4 × 6 2:45, 24 × 1 2:55 min, the same results. SLEPc
+    went from 4:03 to 36 s with MPI tasks; the kernel from 38 s (1 task)
+    to 51 s (4) and 1:30 (24), its writes from 1.6 s to 38 s even on the
+    node's disk. Is a kernel slower on more tasks expected (the `BS_CPU`
+    roles yambo chose: `2.2` and `4.6` over `eh.k`), or would other roles
+    help? And is 4 tasks × 6 threads a sound default for a BSE?
 - [ ] RIM for a bulk crystal's GW. Tested on silicon (2026-12-03, the
   converged GW): the GW correction to the gap +0.55 eV on 6×6×6 and on
   8×8×8 without RIM, +0.57 and +0.56 eV with it (`rim_cut`, `RandQpts =

@@ -230,8 +230,12 @@ the end. On Lynx only novas03 has such a disk. There, silicon's GW on 24
 MPI tasks took 3 min 47 s with node scratch and 4 min 10 s without (one
 30 s lock wait, in `io_X`), against 7 min 21 s on 1 task × 24 threads
 ([the tutorials' advice](tutorials/README.md)). So for a GW, MPI tasks pay
-even on the NFS home; for a BSE, whose kernel is written in many pieces, a
-layout study with and without node scratch is still to be run.
+even on the NFS home. A BSE is different: its kernel is written in about
+1,700 pieces per task, and the tasks wait for each other. Silicon's fast
+BSE on 12×12×12 took 2 min 45 s on 4 tasks × 6 threads with node scratch,
+6 min 44 s without, and 21 min on 24 tasks without (1 min 30 s of kernel
+with node scratch, 19 min without); 5 min 18 s on 1 task × 24 threads. So
+a BSE on several tasks only with node scratch; else one task with threads.
 
 ## Downloads
 

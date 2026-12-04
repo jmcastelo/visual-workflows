@@ -68,8 +68,24 @@ The results are the same in all four (gap 1.26 eV, direct 3.19 eV). **For
 a GW, MPI tasks pay on Lynx, node scratch or not**: 24 tasks took about
 half the time of 24 threads. On the NFS home the screening's database waited
 once on a lock, 30 s (yambo's report: `io_X` 30.6 s against 1.5 s on the
-node's disk), which a GW of minutes hardly feels. A BSE writes its kernel
-in many pieces, each of which can wait so (minutes, in the earlier test):
-there one task with threads stays the advice, until a BSE layout study
-with node scratch says otherwise. (On compute05, 24 threads took 4 min 18
-s, against 7 min 21 s on novas03: compare layouts on one node only.)
+node's disk), which a GW of minutes hardly feels. (On compute05, 24
+threads took 4 min 18 s, against 7 min 21 s on novas03: compare layouts on
+one node only.)
+
+A BSE is another matter. The same test on the fast-solver BSE of 12×12×12
+(`k12b-04-bse`), on novas03:
+
+| Layout | Node scratch | The NFS home |
+|---|---|---|
+| 1 task × 24 threads | 5 min 18 s | (one task: no locks) |
+| 4 tasks × 6 threads | **2 min 45 s** | 6 min 44 s |
+| 24 tasks × 1 thread | 2 min 55 s | 21 min 09 s |
+
+The results are the same in all five (the lowest exciton 3.14 eV, the
+peaks to the hundredth). SLEPc gains from MPI tasks (4 min on 1 task, 36 s
+on 24), not from threads; the kernel does the opposite, and is written in
+about 1,700 pieces per task. On the NFS home every one of those writes can
+wait on a lock, and the tasks wait for each other: the kernel took 19 min
+on 24 tasks against 1 min 30 s on the node's disk. **So, for a BSE on
+Lynx: 4 tasks × 6 threads with node scratch (novas03), else 1 task with
+threads.**
