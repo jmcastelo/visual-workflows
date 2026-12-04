@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
@@ -76,6 +77,18 @@ def _is_group(key) -> bool:
     """A tree row standing for several steps: a chain's, a study's."""
     return str(key).startswith(("chain:", "study:"))
 # A state's colour (gui/theme.py: a shade for light and one for dark desktops)
+@dataclass
+class _Row:
+    """A row of the project's tree: its key (a step's id, chain:TAG,
+    study:NAME), its parent's key, its texts by column."""
+    key: str
+    parent: str | None
+    texts: list
+    tips: dict = field(default_factory=dict)
+    color: str | None = None
+    bold: bool = False
+
+
 STATE_COLORS = {"completed": "completed", "failed": "failed", "cancelled": "failed", "timeout": "failed",
                 "running": "running", "pending": "waiting", "queued": "waiting"}
 GET_MODES = {"Results (no wave functions, nothing over 1 GB)": "default",
@@ -242,6 +255,8 @@ class ProjectView(QWidget):
         self.profiles = profiles                          # () -> the cluster profiles
         self.project: Project | None = None
         self._groups_seen: set[str] = set()          # groups shown once: a new one opens
+        self._items: dict[str, QTreeWidgetItem] = {}   # the tree's items by key, held (see _update)
+        self._shape = None                             # their keys and parents, as last built
         self.follower: LogFollower | None = None
         self._build()
         self._update()
@@ -590,6 +605,7 @@ class ProjectView(QWidget):
         self.pages.setCurrentIndex(1 if has else 0)
         if not has:
             self.tree.clear()
+            self._items, self._shape = {}, None
             self.fill_recent()
             return
         p = self.project
@@ -599,59 +615,39 @@ class ProjectView(QWidget):
         self.diagnose_all_button.setVisible(any(
             s.latest is not None and s.latest.state.ended and s.latest.state is not JobState.COMPLETED
             for s in p.steps))
+        rows = self._rows(p)
+        shape = [(r.key, r.parent) for r in rows]
+        if shape == self._shape:
+            # the same items: their texts and colours only. Deleting items every
+            # refresh crashed PySide 6.12 (a child's wrapper freed before its item)
+            for r in rows:
+                self._fill(self._items[r.key], r)
+            self._show_panel()
+            return
         selected = set(self.selected_steps())
-        expanded = {i.data(0, Qt.UserRole) for i in self._all_items()
-                    if i.isExpanded() and i.data(0, Qt.UserRole)}
+        expanded = {k for k, i in self._items.items() if i.isExpanded()}
         self.tree.blockSignals(True)
         self.tree.clear()
-        from ..core.project import states_summary
-        from ..core.studies import studies
-        in_study = {}
-        for st in studies(p):
-            for sid in st.steps:
-                in_study[sid] = st
-        # Chains first, as groups (a new one open); the steps in none after them
-        groups, in_chain = {}, {}
-        known = {s.id: s for s in p.steps}
-        for c in p.chains():
-            group = QTreeWidgetItem([f"{c.tag} · {c.name}" if c.name else c.tag,
-                                     states_summary([known[i] for i in c.steps if i in known])])
-            group.setData(0, Qt.UserRole, f"chain:{c.tag}")
-            font = group.font(0)
-            font.setBold(True)
-            group.setFont(0, font)
-            group.setToolTip(0, f"Chain {c.tag}: its steps' folders start with {c.tag}-. "
-                                "Selecting it selects its steps; right-click to rename it.")
-            self.tree.addTopLevelItem(group)
-            groups[c.tag] = group
-            for sid in c.steps:
-                in_chain[sid] = group
-            if f"chain:{c.tag}" not in self._groups_seen:
-                expanded.add(f"chain:{c.tag}")
-                self._groups_seen.add(f"chain:{c.tag}")
-        items = {}
-        for step in p.steps:
-            if step.id in in_study:
-                continue
-            items[step.id] = self._step_item(step)
-            if step.id in in_chain:
-                in_chain[step.id].addChild(items[step.id])
+        old, self._items = self._items, {}
+        for r in rows:
+            item = QTreeWidgetItem([""] * len(COLUMNS))
+            item.setData(0, Qt.UserRole, r.key)
+            self._fill(item, r)
+            if r.bold:
+                font = item.font(0)
+                font.setBold(True)
+                item.setFont(0, font)
+            self._items[r.key] = item                   # kept while in the tree (see above)
+            if r.parent is None:
+                self.tree.addTopLevelItem(item)
             else:
-                self.tree.addTopLevelItem(items[step.id])
-        for st in studies(p):
-            parent = items.get(st.base)
-            group = QTreeWidgetItem([f"study {st.name}: {st.variable} × {len(st.steps)}"])
-            group.setData(0, Qt.UserRole, f"study:{st.name}")
-            group.setToolTip(0, f"{st.variable} over {', '.join(st.values)}"
-                             + (f" {st.unit}" if st.unit else "") + f", copied from {st.base}")
-            for sid in st.steps:
-                try:
-                    group.addChild(self._step_item(p.step(sid)))
-                except Exception:                            # noqa: BLE001 - a step removed by hand
-                    continue
-            (parent.addChild(group) if parent is not None else self.tree.addTopLevelItem(group))
-        for item in self._all_items():
-            key = item.data(0, Qt.UserRole)
+                self._items[r.parent].addChild(item)
+            if r.key.startswith("chain:") and r.key not in self._groups_seen:
+                expanded.add(r.key)                     # a new chain opens
+                self._groups_seen.add(r.key)
+        del old                                          # their items deleted by clear() first
+        self._shape = shape
+        for key, item in self._items.items():
             if key in expanded:
                 item.setExpanded(True)
             if key in selected:
@@ -663,18 +659,63 @@ class ProjectView(QWidget):
         self.tree.blockSignals(False)
         self._show_panel()
 
-    def _step_item(self, step) -> QTreeWidgetItem:
+    def _rows(self, p) -> list[_Row]:
+        """The tree's rows, parents before children: chains first, as groups,
+        then the steps in none; a study's copies in a group under the step
+        they were copied from."""
+        from ..core.project import states_summary
+        from ..core.studies import studies
+        found = studies(p)
+        in_study = {sid for st in found for sid in st.steps}
+        known = {s.id: s for s in p.steps}
+        rows, in_chain = [], {}
+        for c in p.chains():
+            key = f"chain:{c.tag}"
+            rows.append(_Row(key, None, [f"{c.tag} · {c.name}" if c.name else c.tag,
+                                         states_summary([known[i] for i in c.steps if i in known])],
+                             tips={0: f"Chain {c.tag}: its steps' folders start with {c.tag}-. "
+                                      "Selecting it selects its steps; right-click to rename it."},
+                             bold=True))
+            for sid in c.steps:
+                in_chain[sid] = key
+        shown = set()
+        for step in p.steps:
+            if step.id not in in_study:
+                rows.append(self._step_row(step, in_chain.get(step.id)))
+                shown.add(step.id)
+        for st in found:
+            key = f"study:{st.name}"
+            rows.append(_Row(key, st.base if st.base in shown else None,
+                             [f"study {st.name}: {st.variable} × {len(st.steps)}"],
+                             tips={0: f"{st.variable} over {', '.join(st.values)}"
+                                      + (f" {st.unit}" if st.unit else "") + f", copied from {st.base}"}))
+            for sid in st.steps:
+                try:
+                    rows.append(self._step_row(p.step(sid), key))
+                except Exception:                        # noqa: BLE001 - a step removed by hand
+                    continue
+        return rows
+
+    def _step_row(self, step, parent) -> _Row:
         j = step.latest
         values = [step.id] + ([j.state.value, j.id, result_text(j.exit_code, j.signal), when(j.ended)]
                               if j else ["not run", "", "", ""])
-        item = QTreeWidgetItem([str(v) for v in values])
-        item.setData(0, Qt.UserRole, step.id)
-        color = STATE_COLORS.get(j.state.value if j else "")
-        if color:
-            item.setForeground(1, QBrush(colour(color, self)))
-        if j and j.reason:
-            item.setToolTip(1, j.reason)
-        return item
+        return _Row(step.id, parent, [str(v) for v in values],
+                    color=STATE_COLORS.get(j.state.value if j else ""),
+                    tips={1: j.reason} if j and j.reason else {})
+
+    def _fill(self, item, r):
+        for col in range(len(COLUMNS)):
+            text = r.texts[col] if col < len(r.texts) else ""
+            if item.text(col) != text:
+                item.setText(col, text)
+            tip = r.tips.get(col, "")
+            if item.toolTip(col) != tip:
+                item.setToolTip(col, tip)
+        if r.color:
+            item.setForeground(1, QBrush(colour(r.color, self)))
+        else:
+            item.setData(1, Qt.ForegroundRole, None)    # the palette's (an empty brush draws nothing)
 
     def _all_items(self):
         out, stack = [], [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]

@@ -51,6 +51,21 @@ thread's stack, the tasks pending) to `shutdown.txt` in its cache folder
 (`~/.cache/visual-suite/visual-workflows/` on Linux). Send that file with
 a report.
 
+### The program closes by itself (segmentation fault)
+
+A crash in Qt or PySide ends the program at once, with "Segmentation
+fault" in the terminal it was started from. The program writes Python's
+traceback at that moment (every thread's) to `crashes.txt` in its cache
+folder (`~/.cache/visual-suite/visual-workflows/` on Linux): send its last
+block with a report. Your jobs on the cluster are not touched; the project
+on disk is as it was at the last change.
+
+One such crash is fixed (2026-12-04): with PySide 6.12, the project's tree
+rebuilt by the 60 s refresh could crash while deleting a study's rows (a
+row's Python object freed before Qt deleted the row). The tree is now
+updated in place when its rows stay the same, and built anew only when
+steps, chains or studies change.
+
 ### The window freezes
 
 Start the program with a file to record freezes in:

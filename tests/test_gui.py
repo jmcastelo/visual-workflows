@@ -1919,3 +1919,34 @@ def test_colours_for_light_and_dark_desktops(qtbot):
             assert contrast(on_light, "#ffffff") >= 2 and contrast(on_dark, "#191919") >= 3, name
         else:
             assert QColor(on_light).lightness() < 200 and QColor(on_dark).lightness() > 100, name
+
+
+def test_a_refresh_updates_the_tree_in_place(window, tmp_path):
+    """The 60 s refresh rebuilt the tree each time, and PySide 6.12 crashed
+    deleting a study's items (a child's wrapper freed before its item): the
+    same rows keep their items, only their texts change."""
+    from datetime import datetime, timezone
+
+    from test_results import chain
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    from visual_workflows.core.studies import add_study
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    study = add_study(p, "k6-04-gw", "NGsBlkXp", ["2", "4"]).name
+    pv.open_project(p.path)
+    copy = pv.project.step("k6-06-gw-NGsBlkXp-2")
+    before = dict(pv._items)
+    assert pv._items[copy.id].parent() is pv._items[f"study:{study}"]
+    pv.select_steps([copy.id])
+    copy.jobs.append(JobRecord("7", datetime.now(timezone.utc), JobState.RUNNING))
+    pv._update()
+    assert all(pv._items[k] is i for k, i in before.items())          # the same items
+    assert pv.step_states()[copy.id] == "running" and pv.selected_steps() == [copy.id]
+    copy.jobs[-1].state = JobState.COMPLETED
+    pv._update()
+    assert pv._items[copy.id].foreground(1).style() != Qt.NoBrush
+    add_study(pv.project, "k6-04-gw", "NGsBlkXp", ["6"])            # a new row: built again
+    pv._update()
+    assert "k6-08-gw-NGsBlkXp-6" in pv._items and pv.selected_steps() == [copy.id]
+    assert pv._items[copy.id].isSelected() and pv._items[f"study:{study}"].isExpanded()

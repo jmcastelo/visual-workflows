@@ -20,6 +20,30 @@ def _shutdown_report() -> str:
     return f"{folder}/shutdown.txt"
 
 
+def _record_crashes():
+    """Python's traceback at a crash (a segmentation fault in Qt or PySide),
+    appended to crashes.txt in the program's cache folder: the core dump
+    alone does not say which Python line was running. The file stays open."""
+    import faulthandler
+    import time
+    from pathlib import Path
+
+    from PySide6.QtCore import QStandardPaths
+    folder = Path(QStandardPaths.writableLocation(QStandardPaths.CacheLocation)
+                  or Path.home() / ".cache" / "visual-workflows")
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / "crashes.txt"
+        big = path.exists() and path.stat().st_size > 1_000_000         # a line per start: kept small
+        f = open(path, "w" if big else "a", encoding="utf-8")            # noqa: SIM115 - kept open
+        f.write(f"\n--- started {time.strftime('%Y-%m-%d %H:%M:%S')} (pid {__import__('os').getpid()})\n")
+        f.flush()
+        faulthandler.enable(f, all_threads=True)
+        return f
+    except OSError:
+        return None
+
+
 async def _cancel_pending(seconds: float = 3.0):
     """The tasks launched from the window (asyncqt.launch), cancelled."""
     from .asyncqt import _tasks
@@ -45,6 +69,7 @@ def main() -> int:
     app.setApplicationName(SETTINGS_NAME)
     app.setOrganizationName(ORG_NAME)
     app.setApplicationDisplayName(APP_NAME)
+    crashes = _record_crashes()                   # noqa: F841 - its file kept open
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)
     from .main_window import MainWindow
