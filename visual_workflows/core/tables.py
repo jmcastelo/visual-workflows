@@ -90,8 +90,8 @@ def results_tables(results, kinds: dict | None = None) -> list[Table]:
                                                                     "How many share this energy (a degenerate set)"),
         Column("Strength", "", 3, "Summed over the set, relative to the strongest level"),
         Column("Bright")],
-        note=f"By level: excitons of one energy (within 0.01 meV) together; the lowest {EXCITON_ROWS} "
-             "levels of each BSE.")
+        note=f"By level: a degenerate set of excitons together; the lowest {EXCITON_ROWS} levels of each "
+             "BSE.")
     for r in results:
         row = [r.step, _kind(r) or (kinds or {}).get(r.step) or None] + [None] * 9
         gaps = None

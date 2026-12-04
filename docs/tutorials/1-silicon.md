@@ -401,7 +401,7 @@ For `k6-05-bse`:
 
 ```text
 BSE at Q = 0, bands 2–7, on the GW's energies
-  1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points), at 1365 energies (degenerate ones together): 19 bright, 1346 weak or dark (under 5% of the strongest)
+  1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points), at 777 energies (degenerate ones together, within 0.2 meV): 9 bright, 768 weak or dark (under 5% of the strongest)
   Lowest exciton: 2.95 eV, dark; the lowest bright one 2.95 eV, 2.1 meV above it
   Binding energy: 0.11 eV, the lowest exciton below the lowest direct transition (3.06 eV)
   Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
@@ -417,7 +417,10 @@ sets the converged one against experiment.
   is built from, so 1944 of them. Excitons of the same energy (a
   degenerate set, from the crystal's symmetry) are counted together, as
   one energy: how strongly each of them absorbs is arbitrary, only their
-  sum is not. Of 1365 energies, only 19 absorb light noticeably.
+  sum is not. Of 777 energies, only 9 absorb light noticeably. "The same
+  energy" means within 0.2 meV here: yambo's single precision and the
+  grid split a set by up to about 0.06 meV (the Results window's
+  **Degenerate excitons: within** changes it).
 - **The lowest exciton is dark**, a set that does not absorb, 2.1 meV
   below the lowest bright one: the same energy at this precision.
 - **The binding energy** is the electron–hole attraction: how far the
@@ -971,7 +974,7 @@ Our final BSE (`k12-04-bse`, the scissor refitted: +0.65 eV, stretches
 ```text
 Time: yambo ran 28 min 18 s: 95 % diagonalising the BSE matrix (26 min 59 s)
 BSE at Q = 0, bands 2–7, on DFT energies with a scissor (+0.6458 eV)
-  15552 excitons (one per transition: 3 valence × 3 conduction bands × 1728 k-points), at 10746 energies (degenerate ones together): 69 bright, 10677 weak or dark (under 5% of the strongest)
+  15552 excitons (one per transition: 3 valence × 3 conduction bands × 1728 k-points), at 3994 energies (degenerate ones together, within 0.2 meV): 39 bright, 3955 weak or dark (under 5% of the strongest)
   Lowest exciton: 3.14 eV, dark; the lowest bright one 3.14 eV, 0.4 meV above it
   Binding energy: 0.06 eV, the lowest exciton below the lowest direct transition (3.20 eV)
   Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):

@@ -1065,6 +1065,23 @@ def test_results_window(window, tmp_path):
     path = page.save_csv(str(tmp_path / "summary.csv"))
     assert path and (tmp_path / "summary.csv").read_text(encoding="utf-8").startswith('Step,Kind,"Gap, DFT (eV)"')
     pv.results_dialog.close()
+    # excitons 0.1 meV apart: one set at 0.2 meV, two at 0.05 meV (and so the next time)
+    from test_results import write_bse
+    write_bse(outputs(p, "k6-05-bse") / "bse" / "ndb.BS_diago_Q1", [(2.0, 1.0), (2.0001, 1.0), (2.5, 0.5)])
+    pv.show_results()
+    d = pv.results_dialog
+    assert d.degenerate.value() == pytest.approx(0.2)
+    excitons = lambda: next(d.tabs.widget(i).table for i in range(d.tabs.count())     # noqa: E731
+                            if d.tabs.tabText(i) == "Excitons")
+    assert [row[3] for row in excitons().rows] == [2, 1]
+    d.degenerate.setValue(0.05)
+    d.regroup()
+    assert [row[3] for row in excitons().rows] == [1, 1, 1]
+    assert "within 0.05 meV" in d.findChild(QPlainTextEdit).toPlainText()
+    d.close()
+    pv.show_results()
+    assert pv.results_dialog.degenerate.value() == pytest.approx(0.05)
+    pv.results_dialog.close()
 
 
 def test_diagnose_window(window, loop, local_cluster, tmp_path):

@@ -237,7 +237,7 @@ def test_report_says_what_each_number_is():
     text = "\n".join(report([r]))
     assert "BSE at Q = 0, bands 3–6, on DFT energies with a scissor (+0.5 eV)" in text
     assert ("8 excitons (one per transition: 2 valence × 2 conduction bands × 2 k-points), at 8 energies "
-            "(degenerate ones together): 3 bright, 5 weak or dark") in text
+            "(degenerate ones together, within 0.2 meV): 3 bright, 5 weak or dark") in text
     assert "Lowest exciton: 1.00 eV, dark; the lowest bright one 1.20 eV, 0.20 eV above it" in text
     assert "Binding energy: 0.25 eV" in text
 
@@ -259,11 +259,14 @@ def test_bright_by_degenerate_set():
     arbitrary (SLEPc gave 10, 7 and 8 bright excitons for one spectrum): a
     set counts once, bright by its sum."""
     from visual_workflows.core.results import levels
-    e = [3.137690, 3.137694, 3.137697, 3.27999, 3.279992, 3.31068, 3.31071]
-    one = levels(e, [0.0, 0.03, 0.03, 1.0, 0.0, 0.02, 0.0])
-    other = levels(e, [0.06, 0.0, 0.0, 0.5, 0.5, 0.0, 0.02])
-    assert [x.count for x in one] == [3, 2, 1, 1]                 # 0.03 meV apart: two levels
-    assert [x.bright for x in one] == [x.bright for x in other] == [True, True, False, False]
-    assert [round(x.strength, 2) for x in one] == [0.06, 1.0, 0.02, 0.0]
-    assert len(levels(np.arange(100) * 4e-6, np.ones(100))) == 34   # a dense band: not one level
+    # silicon 12×12×12 (Lynx): a dark set, a bright one 0.35 meV above, then a bright set 0.03–0.06 meV spread
+    e = [3.137783, 3.137790, 3.137845, 3.138199, 3.138208, 3.138234, 3.280090, 3.280098, 3.280103]
+    one = levels(e, [0.0, 0.0, 0.0, 0.05, 0.04, 0.09, 1.0, 0.2, 0.8])
+    other = levels(e, [0.0, 0.0, 0.0, 0.18, 0.0, 0.0, 0.5, 0.5, 1.0])
+    assert [x.count for x in one] == [3, 3, 3]                     # within 0.2 meV of the set's lowest
+    assert [x.bright for x in one] == [x.bright for x in other] == [False, True, True]
+    assert [round(x.strength, 2) for x in one] == [0.0, 0.09, 1.0]
+    assert len(levels(e, np.ones(9), same=1e-5)) == 6              # 0.01 meV splits sets
+    assert [x.count for x in levels(e, np.ones(9), same=1e-3)] == [6, 3]   # 1 meV joins dark and bright
+    assert len(levels(np.arange(100) * 4e-6, np.ones(100), same=1e-5)) == 34   # a dense band: not one level
     assert levels([], []) == []

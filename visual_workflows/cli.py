@@ -1432,7 +1432,9 @@ def cmd_project_results(args):
     steps = [project.step(k) for k in args.steps] if args.steps else None
     if args.broadening <= 0:
         raise UserError("--broadening must be positive (eV)")
-    results = project_results(project, steps, args.broadening)
+    if args.degenerate <= 0:
+        raise UserError("--degenerate must be positive (meV)")
+    results = project_results(project, steps, args.broadening, args.degenerate / 1000)
     if not results:
         print("No results downloaded yet: vwf project get --for-excitons brings back what this reads.")
         return 0
@@ -1830,6 +1832,9 @@ def parser() -> argparse.ArgumentParser:
     res.add_argument("steps", nargs="*", metavar="STEP", help="these steps only (default: all)")
     res.add_argument("--broadening", type=float, default=0.1, metavar="EV",
                      help="of the absorption rebuilt from the excitons (default 0.1 eV)")
+    res.add_argument("--degenerate", type=float, default=0.2, metavar="MEV",
+                     help="excitons this close to a set's lowest count as one degenerate set "
+                          "(default 0.2 meV)")
     sr = project_command("set-resources", cmd_project_set_resources,
                          "set job resources on several steps at once (only the options given; "
                          "a preset's too)")

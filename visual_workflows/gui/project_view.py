@@ -11,7 +11,8 @@ from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QFontDatabase
 from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCommandLinkButton, QDialog,
-                               QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
+                               QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout,
+                               QInputDialog,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu,
                                QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter,
                                QStackedWidget,
@@ -1146,45 +1147,81 @@ class ProjectView(QWidget):
     def show_results(self, everything: bool = False):
         """The downloaded results of the selected steps (or all), read and
         checked, in a window of their own (no cluster)."""
-        from ..core.results import project_results, report
+        from ..core.results import DEGENERATE_EV, project_results, report
         ids = [] if everything else self.selected_steps()
         steps = [self.project.step(i) for i in ids] if ids else None
+        degenerate = float(settings().value("results/degenerate_mev", DEGENERATE_EV * 1000))
         try:
-            results = project_results(self.project, steps)
+            results = project_results(self.project, steps, degenerate=degenerate / 1000)
         except Exception as e:                       # noqa: BLE001 - shown, never fatal
             show_error(self, "Results", str(e))
             return
-        text = ("\n".join(report(results)) if results else
-                "No results downloaded yet: Get results… with \"for Visual Excitons\" brings back "
-                "what this reads (the SAVE, ndb.QP, ndb.BS_diago_Q*).")
         note = ("Warnings say what looks inconsistent, never whether a result is converged. Peaks come "
                 "from Haydock's spectrum when the step has one, else rebuilt from the excitons "
                 "(0.1 eV broadening).")
         if not results:
-            self._text_window(f"Results · {self.project.name}", text, note)
+            self._text_window(f"Results · {self.project.name}",
+                              "No results downloaded yet: Get results… with \"for Visual Excitons\" brings "
+                              "back what this reads (the SAVE, ndb.QP, ndb.BS_diago_Q*).", note)
             self.results_dialog = self._last_window
             return
-        from ..core.tables import results_tables
-        from .table_view import TablePage
         dialog = QDialog(self, windowTitle=f"Results · {self.project.name}")
         layout = QVBoxLayout(dialog)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Degenerate excitons: within"))
+        dialog.degenerate = QDoubleSpinBox(suffix=" meV", decimals=3, minimum=0.001, maximum=50.0,
+                                           singleStep=0.05, value=degenerate)
+        dialog.degenerate.setToolTip(
+            "Excitons this close to a set's lowest are one degenerate set: counted once, their strengths "
+            "summed (how a set shares its strength is arbitrary). Between the spread of a set's energies "
+            "(rounding: 0.01–0.06 meV for silicon) and the distance to the next set (0.3 meV and more on "
+            "a fine grid; on a coarse one sets can be closer than any tolerance tells apart).")
+        row.addWidget(dialog.degenerate)
+        row.addStretch()
+        layout.addLayout(row)
         dialog.tabs = QTabWidget()
-        kinds = {s.id: self._kind(s) for s in self.project.steps}
-        for table in results_tables(results, kinds):
-            dialog.tabs.addTab(TablePage(table), table.name)
-        view = QPlainTextEdit(readOnly=True)
-        view.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
-        view.setLineWrapMode(QPlainTextEdit.WidgetWidth)
-        view.setPlainText(text)
-        dialog.tabs.addTab(view, "Report")
-        dialog.tabs.setTabToolTip(dialog.tabs.count() - 1, "Each step's results in words, with the checks' "
-                                  "warnings and notes, and where its run's time went")
         layout.addWidget(dialog.tabs, 1)
         layout.addWidget(QLabel(note, wordWrap=True))
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
-        dialog.resize(1000, 560)
+        kinds = {s.id: self._kind(s) for s in self.project.steps}
+
+        def fill(results):
+            from ..core.tables import results_tables
+            from .table_view import TablePage
+            shown = dialog.tabs.currentIndex()
+            while dialog.tabs.count():
+                page = dialog.tabs.widget(0)
+                dialog.tabs.removeTab(0)
+                page.deleteLater()
+            for table in results_tables(results, kinds):
+                dialog.tabs.addTab(TablePage(table), table.name)
+            view = QPlainTextEdit(readOnly=True)
+            view.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+            view.setLineWrapMode(QPlainTextEdit.WidgetWidth)
+            view.setPlainText("\n".join(report(results)))
+            dialog.tabs.addTab(view, "Report")
+            dialog.tabs.setTabToolTip(dialog.tabs.count() - 1, "Each step's results in words, with the "
+                                      "checks' warnings and notes, and where its run's time went")
+            dialog.tabs.setCurrentIndex(max(shown, 0))
+
+        def regroup():
+            """Read again with the new tolerance (the checks depend on it too)."""
+            value = dialog.degenerate.value()
+            if value == dialog.grouped:
+                return
+            dialog.grouped = value
+            settings().setValue("results/degenerate_mev", value)
+            try:
+                fill(project_results(self.project, steps, degenerate=value / 1000))
+            except Exception as e:                   # noqa: BLE001 - shown, never fatal
+                show_error(dialog, "Results", str(e))
+
+        dialog.regroup, dialog.grouped = regroup, dialog.degenerate.value()
+        dialog.degenerate.editingFinished.connect(regroup)
+        fill(results)
+        dialog.resize(1000, 580)
         self.results_dialog = dialog
         dialog.show()
 

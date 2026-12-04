@@ -38,10 +38,12 @@ Q_NUMBER = r"_Q(\d+)(?:\.vwf\.nc)?$"
 BROADENING_EV = 0.1
 # Two energies closer than this are one level (degenerate states)
 SAME_EV = 0.005
-# Excitons of one degenerate set: within this of its lowest. SLEPc's sets lie
-# within 0.01 meV (yambo in single precision), distinct levels as close as
-# 0.03 meV (silicon, 12×12×12): far below SAME_EV, which would join a band
-DEGENERATE_EV = 1e-5
+# Excitons of one degenerate set: within this of its lowest (a default; the
+# Results window and --degenerate change it). Silicon (yambo in single
+# precision, Lynx): a set's excitons lie 0.01–0.06 meV apart, distinct sets
+# 0.32 meV and more on 12×12×12, but only 0.044 meV on 6×6×6, where no
+# tolerance tells them apart. Far below SAME_EV, which would join a band
+DEGENERATE_EV = 2e-4
 
 
 class ResultsError(RuntimeError):
@@ -242,6 +244,7 @@ class BseSummary:
     strengths: np.ndarray            # relative to the strongest, same order
     peaks: list[Peak] = field(default_factory=list)
     broadening: float = BROADENING_EV
+    degenerate: float = DEGENERATE_EV  # eV: excitons this close to a set's lowest are in it
 
     @property
     def lowest(self) -> float:
@@ -249,7 +252,7 @@ class BseSummary:
 
     @property
     def levels(self) -> list[Level]:
-        return levels(self.energies, self.strengths)
+        return levels(self.energies, self.strengths, self.degenerate)
 
     @property
     def lowest_bright(self) -> float | None:
@@ -258,7 +261,7 @@ class BseSummary:
 
 @dataclass
 class Level:
-    """Excitons of one energy (a degenerate set, within DEGENERATE_EV): their
+    """Excitons of one energy (a degenerate set, within a tolerance): their
     strengths summed, relative to the strongest level's. How a set's
     strength is shared among its excitons is arbitrary (any mix of them is
     one too), and differs from run to run; their sum is not."""
@@ -274,6 +277,11 @@ class Level:
 def _small_energy(ev: float) -> str:
     """0.20 eV, or 0.4 meV below a hundredth of an eV."""
     return f"{ev:.2f} eV" if ev >= 0.01 else f"{ev * 1000:.1f} meV"
+
+
+def _tolerance(ev: float) -> str:
+    """0.2 meV, 0.05 meV, 1 meV."""
+    return f"{ev * 1000:g} meV"
 
 
 def levels(energies, strengths, same: float = DEGENERATE_EV) -> list[Level]:
@@ -541,9 +549,11 @@ def _found(folder: Path, pattern: str) -> list[Path]:
     return sorted(folder.rglob(pattern)) if folder.is_dir() else []
 
 
-def project_results(project, steps=None, broadening: float = BROADENING_EV) -> list[StepResults]:
+def project_results(project, steps=None, broadening: float = BROADENING_EV,
+                    degenerate: float = DEGENERATE_EV) -> list[StepResults]:
     """What each step's downloaded outputs hold (steps with none are left
-    out): its SAVE, GW and BSE databases, read and checked."""
+    out): its SAVE, GW and BSE databases, read and checked. `degenerate`
+    (eV): excitons this close to a set's lowest are one set."""
     from .project import OUTPUTS_DIR
     out = []
     saves: dict[str, SaveSummary] = {}
@@ -597,6 +607,7 @@ def project_results(project, steps=None, broadening: float = BROADENING_EV) -> l
             for db in bse_dbs:
                 try:
                     bse = read_bse(db, broadening)
+                    bse.degenerate = degenerate
                 except ResultsError as e:
                     r.errors.append(str(e))
                     continue
@@ -768,7 +779,8 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
                             f"{n // (nv * nc)} k-points)")
             found = bse.levels
             lit = sum(x.bright for x in found)
-            lines.append(f"    {n} excitons{made}, at {len(found)} energies (degenerate ones together): "
+            lines.append(f"    {n} excitons{made}, at {len(found)} energies (degenerate ones together, "
+                         f"within {_tolerance(bse.degenerate)}): "
                          f"{lit} bright, {len(found) - lit} weak or dark (under {BRIGHT_SHARE:.0%} of "
                          "the strongest)")
             # bright when its level is (a degenerate set: its strength shared out among them)

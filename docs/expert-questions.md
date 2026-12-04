@@ -99,6 +99,7 @@ which converges faster.
 | 12 | No ypp inputs. | Visual Excitons shows the excitons' amplitudes from the databases. |
 | 13 | Not supported yet: spin-polarised systems (nspin = 2) and metals. | Rare for excitons; added when someone needs them. |
 | 14 | The next test after Si: a 2D material (hBN or MoS₂), with decision 6. | A monolayer tests the cutoff. Yambo's tutorials give reference values for monolayer MoS₂ (GW gaps with and without the cutoff; the BSE's A and B excitons at 2.03 and 2.18 eV on an 18×18 grid), but for hBN only in bulk. |
+| 15 | Excitons within 0.2 meV of a set's lowest count as one degenerate set (a setting: the Results window's "Degenerate excitons: within", `vwf project results --degenerate MEV`): counted once, their strengths summed, bright when the sum is at least 5 % of the strongest set's. | How a degenerate set's strength is shared among its excitons is arbitrary (SLEPc gave 10, 7 and 8 bright excitons for one spectrum), their sum is not. Si on Lynx (yambo in single precision): a set's excitons lie 0.01–0.06 meV apart, distinct sets 0.32 meV and more on 12×12×12 (a dark set of three 0.35 meV below a bright one); 0.01 meV split the sets (1944 excitons at 1365 energies on 6×6×6), 1 meV would join that dark and bright pair. On 6×6×6 the two are only 0.044 meV apart: no tolerance tells them apart there. A heuristic, hence a setting. |
 
 ## Open questions
 
@@ -165,6 +166,11 @@ which converges faster.
     0.02 eV. Are these settings sound defaults for k-grid checks, and is
     50 excitons a reasonable default for other materials (layers with
     dark excitons below the first bright one)?
+  - degenerate excitons (decision 15): is there a better way than an
+    energy tolerance to tell a degenerate set from distinct levels close
+    together (the crystal's symmetry, e.g. the irreducible representation
+    of each exciton, or yambo in double precision), and is 0.2 meV a
+    sensible default beyond silicon?
   - MPI against OpenMP, the converged GW on one node (2026-12-03), 24
     cores: 1 task × 24 threads 7:21, 4 × 6 4:17, 24 × 1 3:47 min (yambo's
     databases on the node's disk), 24 × 1 4:10 on the NFS home (one 30 s

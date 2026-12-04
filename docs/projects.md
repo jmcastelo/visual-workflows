@@ -821,8 +821,10 @@ nothing run on the cluster, and says what each step's databases hold:
   (mean, lowest and highest over the k-points), the gaps before and after,
   and the renormalisation factors Z.
 - **BSE** (`ndb.BS_diago_Q*`): how many excitons, at how many energies (a
-  degenerate set, within 0.01 meV, counted once: how its strength is
-  shared among its excitons is arbitrary, and differs from run to run),
+  degenerate set, within 0.2 meV of its lowest exciton, counted once: how
+  its strength is shared among its excitons is arbitrary, and differs from
+  run to run; `--degenerate MEV` or the window's **Degenerate excitons:
+  within** changes it, remembered),
   and how many of those weak or dark (under 5% of the strongest), the lowest and lowest bright ones, how far
   the lowest lies below the lowest direct transition on the energies the
   BSE was given (QP, or DFT with a scissor, from its input), and the peaks
@@ -857,7 +859,7 @@ k6-04-gw:
     Lowest direct transition: 2.56 → 3.06 eV, at Γ
 k6-05-bse:
   BSE at Q = 0, bands 2–7, on the GW's energies
-    1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points), at 1365 energies (degenerate ones together): 19 bright, 1346 weak or dark (under 5% of the strongest)
+    1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points), at 777 energies (degenerate ones together, within 0.2 meV): 9 bright, 768 weak or dark (under 5% of the strongest)
     Lowest exciton: 2.95 eV, dark; the lowest bright one 2.95 eV, 2.1 meV above it
     Binding energy: 0.11 eV, the lowest exciton below the lowest direct transition (3.06 eV)
     Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
@@ -886,7 +888,16 @@ strongest absorption peaks, the run time), **GW energies** (each state the
 GW corrected: step, k-point, band, DFT, GW and their difference) and
 **Excitons** (by level, as the report counts them: energy, how many
 excitons share it, their summed strength, bright or not; the lowest 1000
-levels of each BSE and Q). **Report** is the text above. A click on a
+levels of each BSE and Q). **Report** is the text above.
+
+The tolerance is a judgement, not a law: a set's excitons should be
+equal by symmetry, but yambo writes them in single precision and the grid
+breaks the symmetry slightly. For silicon on Lynx, a set's excitons lay
+0.01–0.06 meV apart and distinct sets 0.32 meV and more apart on
+12×12×12, hence 0.2 meV; on 6×6×6 a dark and a bright set were only
+0.044 meV apart, closer than any tolerance tells apart. The Excitons table
+shows the energies to 0.1 meV: changing the tolerance and watching the
+counts there shows what it joins. A click on a
 header sorts by that column (numbers as numbers); **Copy** or Ctrl+C copies
 the selected cells, or the whole table, as tab-separated text with the
 titles (a spreadsheet pastes it into cells); **Save CSV…** writes the whole

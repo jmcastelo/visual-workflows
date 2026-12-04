@@ -276,7 +276,8 @@ The windows the actions open:
   SAVE's gaps, the GW corrections, the excitons and absorption peaks, and
   warnings where something looks inconsistent. Tables (**Summary**, a row
   per step; **GW energies**; **Excitons**, by level) and the **Report** as
-  text.
+  text. **Degenerate excitons: within** (0.2 meV, remembered) sets how
+  close excitons must be to count as one degenerate set.
 
 Every table sorts by the column whose header is clicked; **Copy** (Ctrl+C)
 copies the selected cells, or all of them, for a spreadsheet; **Save CSV…**
