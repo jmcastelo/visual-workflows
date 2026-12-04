@@ -70,6 +70,8 @@ def main() -> int:
     app.setOrganizationName(ORG_NAME)
     app.setApplicationDisplayName(APP_NAME)
     crashes = _record_crashes()                   # noqa: F841 - its file kept open
+    from .tooltips import install
+    install(app)                                  # long tooltips over several lines
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)
     from .main_window import MainWindow
