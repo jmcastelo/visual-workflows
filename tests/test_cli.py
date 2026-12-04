@@ -116,6 +116,17 @@ def test_jobs(vwf):
     assert "JobHeldUser" in rows["vw-held"]
 
 
+def test_nodes(vwf):
+    code, out, _ = vwf("nodes", "Lynx", "--partition", "novas")
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0].startswith("novas: ") and "CPUs free" in lines[0]
+    assert lines[2].split()[:3] == ["NODE", "PARTITIONS", "STATE"]
+    assert [line.split()[0] for line in lines[3:]] == ["novas01", "novas02", "novas03", "novas04"]
+    code, out, err = vwf("nodes", "Lynx", "-p", "gpu")
+    assert code != 0 and "No partition 'gpu'" in out + err
+
+
 def test_submit_uploads_then_submits(vwf, tmp_path):
     script = tmp_path / "relax.sh"
     script.write_text("#!/bin/bash\n")

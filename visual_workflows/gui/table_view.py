@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QFileDialog, QHB
 
 from ..core.tables import Table, tsv
 from .asyncqt import show_error
+from .theme import colour
 
 SORT_ROLE = Qt.UserRole + 1
 
@@ -19,6 +20,12 @@ class TableModel(QAbstractTableModel):
     def __init__(self, table: Table, parent=None):
         super().__init__(parent)
         self.table = table
+        self.widget = parent
+
+    def set_table(self, table: Table):
+        self.beginResetModel()
+        self.table = table
+        self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.table.rows)
@@ -42,6 +49,10 @@ class TableModel(QAbstractTableModel):
         if role == Qt.TextAlignmentRole:
             numeric = isinstance(value, (int, float)) and not isinstance(value, bool)
             return int((Qt.AlignRight if numeric else Qt.AlignLeft) | Qt.AlignVCenter)
+        if role == Qt.ForegroundRole and self.table.columns[index.column()].toned:
+            tones = self.table.tones
+            tone = tones[index.row()] if index.row() < len(tones) else None
+            return colour(tone, self.widget) if tone else None
         return None
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
@@ -88,8 +99,9 @@ class TablePage(QWidget):
         self.view.installEventFilter(self)
         layout.addWidget(self.view, 1)
         row = QHBoxLayout()
-        row.addWidget(QLabel(f"{len(table.rows)} rows · click a header to sort · Ctrl+C copies the "
-                             "selection (all of it when nothing is selected)"), 1)
+        self.count = QLabel()
+        row.addWidget(self.count, 1)
+        self._count()
         copy = QPushButton("Copy")
         copy.setToolTip("The selected cells (or the whole table), with the titles, for a spreadsheet")
         copy.clicked.connect(self.copy)
@@ -99,6 +111,21 @@ class TablePage(QWidget):
         save.clicked.connect(lambda: self.save_csv())
         row.addWidget(save)
         layout.addLayout(row)
+
+    def _count(self):
+        n = len(self.table.rows)
+        self.count.setText(f"{n} row{'' if n == 1 else 's'} · click a header to sort · Ctrl+C copies the "
+                           "selection (all of it when nothing is selected)")
+
+    def set_table(self, table: Table):
+        """Another table of the same kind in its place (refreshed): the sorting
+        and the columns' widths kept; widths fitted again when the columns change."""
+        fit = [c.title for c in table.columns] != [c.title for c in self.table.columns] or not self.table.rows
+        self.table = table
+        self.model.set_table(table)
+        if fit:
+            self.view.resizeColumnsToContents()
+        self._count()
 
     def eventFilter(self, obj, event):
         if obj is self.view and event.type() == event.Type.KeyPress and event.matches(QKeySequence.Copy):

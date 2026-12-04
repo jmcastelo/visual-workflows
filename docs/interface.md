@@ -57,6 +57,20 @@ Columns: job id, name, partition, state, reason (why it waits or why it
 ended), nodes, CPUs (as Slurm counts them: hardware threads), start time, and
 the result (`exit 3`, `signal 9`).
 
+Below them, the cluster's **Nodes** as Slurm sees them (`sinfo`, read at
+each refresh with the jobs), to see where a job would start now before
+submitting or setting a node list. **Nodes of** chooses a partition, or all;
+beside it each partition in a line: how many of its nodes are free (no job
+on them) and partly used, how many of its CPUs are free, and how many nodes
+are out of service. The table, one row per node: its partitions, its state
+in words (free green, partly used amber, full plain, out of service red:
+drained, down, powered off, in maintenance… taking no jobs, their CPUs not
+counted free), free CPUs and CPUs (as Slurm counts them, hardware threads),
+the load (about how many CPUs are busy, anyone's), memory and free memory
+(as the node's system reports it), **Your jobs** running there, and, when the
+profile's node scratch is on some nodes only, **Own disk**. Sorting, Copy and
+Save CSV… as in the results' tables; the sorting stays through refreshes.
+
 ## Files tab
 
 The cluster's files, starting at your home folder. The **Folder** line shows

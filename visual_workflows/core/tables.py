@@ -19,6 +19,7 @@ class Column:
     unit: str = ""
     decimals: int | None = None      # numbers: shown with these decimals
     tip: str = ""
+    toned: bool = False              # its cells coloured by their row's tone
 
     @property
     def title(self) -> str:
@@ -31,6 +32,7 @@ class Table:
     columns: list[Column]
     rows: list[list] = field(default_factory=list)
     note: str = ""
+    tones: list = field(default_factory=list)    # per row: a colour's name (gui/theme.py), or None
 
     def text(self, row: int, col: int) -> str:
         return shown(self.rows[row][col], self.columns[col])

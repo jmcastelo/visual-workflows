@@ -134,6 +134,18 @@ def test_jobs_view(window, loop, monkeypatch):
             for r in range(t.rowCount())}
     assert rows["vw-failed"][3] == "failed" and rows["vw-failed"][8] == "exit 3"
     assert rows["vw-held"][4] == "JobHeldUser"
+    # the nodes, with the user's running jobs on them, of a partition chosen
+    jobs = window.jobs
+    page = jobs.nodes_page
+    assert len(page.table.rows) == 10 and "novas: " in jobs.nodes_label.text()
+    page.view.sortByColumn(3, Qt.DescendingOrder)                         # free CPUs: most first
+    jobs.partition.setCurrentText("novas")
+    assert [row[0] for row in page.table.rows] == ["novas01", "novas02", "novas03", "novas04"]
+    assert jobs.nodes_label.text() == "novas: 2 of 4 nodes free, 2 partly used; 288 of 384 CPUs free"
+    top = page.sorter.index(0, 3).data()
+    assert top == "96" and page.view.horizontalHeader().sortIndicatorSection() == 3   # sorting kept
+    run(loop, window.jobs.refresh())
+    assert jobs.partition.currentText() == "novas" and len(page.table.rows) == 4
 
 
 def test_jobs_listed_once_connected(window, loop, monkeypatch):

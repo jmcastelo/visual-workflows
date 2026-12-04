@@ -408,6 +408,30 @@ async def cmd_jobs(args):
            "STARTED", "RESULT"], rows)
 
 
+async def cmd_nodes(args):
+    """The cluster's nodes as they are now, a partition's or all, with your
+    running jobs on them."""
+    from .core.jobspec import node_names
+    from .core.nodes import nodes_table, partitions, summary
+    profile = find_profile(args)
+    transport, slurm = await _connected(profile)
+    try:
+        nodes = await slurm.nodes()
+        jobs = list((await slurm.jobs()).values())
+    finally:
+        await transport.close()
+    known = partitions(nodes)
+    if args.partition and args.partition not in known:
+        raise UserError(f"No partition {args.partition!r} on {profile.name}: {', '.join(known)}")
+    own = node_names(profile.node_scratch_nodes) if profile.node_scratch and profile.node_scratch_nodes else []
+    t = nodes_table(nodes, jobs, args.partition, own)
+    for p in [args.partition] if args.partition else known:
+        print(summary(nodes, p))
+    print()
+    table([c.title.upper() for c in t.columns],
+          [[t.text(r, c) for c in range(len(t.columns))] for r in range(len(t.rows))])
+
+
 async def cmd_modules(args):
     profile = find_profile(args)
     transport = make_transport(profile)
@@ -1662,6 +1686,8 @@ def parser() -> argparse.ArgumentParser:
     cluster_command("partitions", cmd_partitions, "partitions you may use").add_argument(
         "--all", action="store_true", help="also partitions your groups may not use")
     cluster_command("jobs", cmd_jobs, "your jobs: queued, running, recently ended")
+    cluster_command("nodes", cmd_nodes, "the nodes now: free, partly used, full or out of service, "
+                    "with your jobs on them").add_argument("--partition", "-p", help="this partition's only")
     run = cluster_command("run", cmd_run, "run a command on the cluster (in a login shell)")
     run.add_argument("--timeout", type=float, default=300)
     run.add_argument("command", nargs=argparse.REMAINDER)

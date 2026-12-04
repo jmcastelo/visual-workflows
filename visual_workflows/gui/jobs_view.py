@@ -1,15 +1,23 @@
-"""The user's Slurm jobs on the selected cluster."""
+"""The user's Slurm jobs on the selected cluster, and its nodes as they are
+now (which are free, partly used, full or out of service; the user's jobs
+on them), for choosing where to run next."""
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QLabel,
-                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QHeaderView,
+                               QLabel, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+                               QVBoxLayout, QWidget)
 
+from ..core.jobspec import node_names
 from ..core.monitor import DEFAULT_INTERVAL
+from ..core.nodes import nodes_table, partitions, summary
 from .asyncqt import confirm, launch, ongoing
+from .table_view import TablePage
+
+ALL = "All partitions"
 
 COLUMNS = ["Job", "Name", "Partition", "State", "Reason", "Nodes", "CPUs", "Started", "Result"]
 
@@ -51,7 +59,30 @@ class JobsView(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        layout.addWidget(self.table)
+        split = QSplitter(Qt.Vertical)
+        split.addWidget(self.table)
+        nodes = QWidget()
+        nl = QVBoxLayout(nodes)
+        nl.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("<b>Nodes</b> of"))
+        self.partition = QComboBox()
+        self.partition.addItem(ALL)
+        self.partition.setToolTip("The nodes of one partition, or all of them")
+        self.partition.currentTextChanged.connect(lambda *_: self._show_nodes())
+        row.addWidget(self.partition)
+        self.nodes_label = QLabel(wordWrap=True)
+        self.nodes_label.setToolTip("Free: no job on it; partly used: some CPUs free; out of service: "
+                                    "drained, down…, taking no jobs. As Slurm saw them at the last Refresh.")
+        row.addWidget(self.nodes_label, 1)
+        nl.addLayout(row)
+        self.nodes_page = TablePage(nodes_table([]))
+        nl.addWidget(self.nodes_page, 1)
+        split.addWidget(nodes)
+        split.setStretchFactor(0, 1)
+        split.setStretchFactor(1, 1)
+        layout.addWidget(split, 1)
+        self.nodes, self.jobs = [], []
         self.timer = QTimer(self, interval=int(DEFAULT_INTERVAL * 1000))
         self.timer.timeout.connect(lambda: launch(self, self.refresh(), "Jobs"))
         self.set_session(None)
@@ -64,6 +95,8 @@ class JobsView(QWidget):
                 pass
         self.session = session
         self.table.setRowCount(0)
+        self.nodes, self.jobs = [], []
+        self._show_nodes()
         self.status.setText("" if session else "No cluster selected")
         self.setEnabled(session is not None)
         if session is not None:
@@ -104,6 +137,35 @@ class JobsView(QWidget):
             for c, v in enumerate(values):
                 self.table.setItem(r, c, QTableWidgetItem(str(v)))
         self.status.setText(f"{len(jobs)} job{'' if len(jobs) == 1 else 's'} · {datetime.now():%H:%M:%S}")
+        self.jobs = list(jobs.values())
+        try:
+            self.nodes = await slurm.nodes()
+        except Exception as e:                       # noqa: BLE001 - the jobs are listed all the same
+            self.nodes = []
+            self._show_nodes(f"The nodes could not be listed: {e}")
+            return
+        self._show_nodes()
+
+    def _show_nodes(self, message: str = ""):
+        """The nodes of the partition chosen, from the last refresh."""
+        names = partitions(self.nodes)
+        chosen = self.partition.currentText()
+        if [self.partition.itemText(i) for i in range(1, self.partition.count())] != names:
+            self.partition.blockSignals(True)
+            self.partition.clear()
+            self.partition.addItems([ALL] + names)
+            self.partition.setCurrentText(chosen if chosen in names else ALL)
+            self.partition.blockSignals(False)
+        chosen = None if self.partition.currentText() == ALL else self.partition.currentText()
+        profile = self.session.profile if self.session is not None else None
+        own = (node_names(profile.node_scratch_nodes) if profile is not None and profile.node_scratch
+               and profile.node_scratch_nodes else [])
+        self.nodes_page.set_table(nodes_table(self.nodes, self.jobs, chosen, own))
+        if message or not self.nodes:
+            self.nodes_label.setText(message or ("Refresh lists them" if self.session is not None else ""))
+            return
+        shown = [chosen] if chosen else names
+        self.nodes_label.setText("\n".join(summary(self.nodes, p) for p in shown))
 
     def selected_ids(self) -> list[str]:
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
