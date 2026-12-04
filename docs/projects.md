@@ -527,6 +527,16 @@ the new copies would differ in more than the variable: the values then make
 a new study, named with `-2` (`-3`…), and **New study…** says so before
 **OK**. A study named with `--name` is not renamed: the values are refused.
 
+**A study's name.** By default the step's name and the variable, after the
+chain's tag (`k6-bse-NGsBlkXs`). One of your own (**Name** in **New
+study…**, `--name`; letters, digits and `. + _ -`) gets the chain's tag in
+front too: `bse-layout` on `k12b-04-bse` makes `k12b-bse-layout`, its
+copies `k12b-05-bse-layout-1x24`…; two studies of one step and variable
+need it, one for each setting changed elsewhere (node scratch on and off).
+The name of an existing study joins the new values to it. The commands
+that take a study (`studies`, `change-study`, `remove-study`) take it
+without the tag too, when only one study is so named.
+
 What is read back (`--quantity`): `gw-gap` (the GW gap on the grid),
 `gw-direct` (the lowest direct transition), `bse-lowest`, `bse-bright` (the
 lowest exciton, the lowest bright one), `bse-peak` (the strongest absorption

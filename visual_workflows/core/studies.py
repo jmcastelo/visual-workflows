@@ -155,9 +155,19 @@ def studies(project) -> list[Study]:
 
 
 def study(project, name: str) -> Study:
-    for s in studies(project):
+    """The study so named, or named so after its chain's tag (screening for
+    k6-screening) when only one is."""
+    found = studies(project)
+    for s in found:
         if s.name == name:
             return s
+    tags = {c.tag for c in project.chains()}
+    short = [s for s in found if any(s.name == f"{t}-{name}" for t in tags)]
+    if len(short) == 1:
+        return short[0]
+    if short:
+        raise StudyError(f"Several studies are named {name!r} after their chain's tag: "
+                         f"{', '.join(s.name for s in short)} (give the one meant)")
     raise StudyError(f"No study {name!r} in {project.name} (studies: "
                      f"{', '.join(s.name for s in studies(project)) or 'none'})")
 
@@ -303,16 +313,28 @@ def add_study(project, base: str, variable: str, values: list[str], name: str | 
     return s
 
 
+STUDY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_-]*")
+
+
 def study_for(project, base: str, variable: str, name: str | None = None) -> tuple[str, Study | None]:
     """The study new values of `variable` on step `base` go to: (its name,
-    the study they join, or None for a new one). Given a name, that study;
+    the study they join, or None for a new one). Given a name, that study
+    (with the chain's tag in front, for a step in a chain);
     else STEP-VARIABLE, or -2, -3… past studies of another step or made
     before the step was edited (their copies would differ in more)."""
     by_name = {s.name: s for s in studies(project)}
-    if name is not None:
-        return name, by_name.get(name)
     step = project.step(base)
     in_chain = project.chain_of(step.id)
+    if name is not None:
+        name = name.strip()
+        if not STUDY_NAME.fullmatch(name):
+            raise StudyError(f"{name!r} is not a study's name: letters, digits and . + _ -, "
+                             "starting with a letter or digit (it is part of its copies' folders)")
+        # in a chain, with its tag in front as the default names have it (k12b-bse-layout):
+        # unique across the project; a name given with it, or of a study so named, as it is
+        if in_chain and not name.startswith(f"{in_chain.tag}-") and name not in by_name:
+            name = f"{in_chain.tag}-{name}"
+        return name, by_name.get(name)
     first = (f"{in_chain.tag}-" if in_chain else "") + f"{step.name}-{variable}"
     for n in itertools.count(1):
         candidate = first if n == 1 else f"{first}-{n}"
@@ -428,7 +450,7 @@ def remove_study(project, name: str) -> list[str]:
         raise StudyError(f"{', '.join(needing)} run after the study's copies: remove them first")
     ran = [c.id for c in copies if c.jobs]
     _remove_steps(project, [c.id for c in copies])
-    project._raw["studies"] = [d for d in project._raw.get("studies", []) if d.get("name") != name]
+    project._raw["studies"] = [d for d in project._raw.get("studies", []) if d.get("name") != s.name]
     project.save()
     return ran
 
@@ -441,7 +463,7 @@ def change_study(project, name: str, values: list[str], profile=None, version=No
     if ran:
         raise StudyError(f"{', '.join(ran)} {'has' if len(ran) == 1 else 'have'} run: changing the "
                          "values would lose their results. Add values instead, or remove the study")
-    remove_study(project, name)
+    remove_study(project, s.name)
     try:
         return add_study(project, s.base, s.variable, values, name=s.name, unit=s.unit or None,
                          profile=profile, version=version)

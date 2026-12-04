@@ -47,7 +47,7 @@ def test_add_study(tmp_path):
         (again.step("k6-05-bse").folder / "bse.in").read_text()).get("KfnQPdb")
     b = add_study(again, "k6-04-gw", "BndsRnXp", ["20", "1:24"], name="gw-bands")
     assert read_yambo_input((again.step(b.steps[1]).folder / "gw.in").read_text()).block("BndsRnXp").rows == [[1, 24]]
-    assert [x.name for x in studies(again)] == ["k6-bse-NGsBlkXs", "gw-bands"]
+    assert [x.name for x in studies(again)] == ["k6-bse-NGsBlkXs", "k6-gw-bands"]
     for args, message in [(("k6-01-scf", "NGsBlkXs", ["2", "3"]), "no yambo run"),
                           (("k6-05-bse", "NoSuchVar", ["2", "3"]), "reads no variable"),
                           (("k6-05-bse", "BSENGexx", ["2"]), "at least two"),
@@ -142,11 +142,12 @@ def test_command_line(tmp_path, capsys):
     assert cli.main(["project", "add-study", "k6-04-gw", "NGsBlkXp", "2", "4", "--name", "screening",
                      "-C", str(p.path)]) == 0
     out = capsys.readouterr().out
-    assert "Study screening: NGsBlkXp = 2, 4 Ry, copied from k6-04-gw" in out and "vwf project submit k6-06-screening-2 k6-07-screening-4" in out
+    assert "Study k6-screening: NGsBlkXp = 2, 4 Ry, copied from k6-04-gw" in out and "vwf project submit k6-06-screening-2 k6-07-screening-4" in out
     assert "next comes EXXRLvcs, once NGsBlkXp is converged" in out
     assert cli.main(["project", "studies", "-C", str(p.path)]) == 0
-    assert "screening: NGsBlkXp over 2, 4 Ry, from k6-04-gw (2 steps)" in capsys.readouterr().out
+    assert "k6-screening: NGsBlkXp over 2, 4 Ry, from k6-04-gw (2 steps)" in capsys.readouterr().out
     csv = tmp_path / "s.csv"
+    # without its chain's tag too
     assert cli.main(["project", "studies", "screening", "--csv", str(csv), "-C", str(p.path)]) == 0
     out = capsys.readouterr().out
     assert "the GW gap on the grid" in out and "Not enough results yet" in out
@@ -288,3 +289,19 @@ def test_a_layout_study_shares_the_same_cores_out(tmp_path):
     lines = speed_lines(study_results(Project.load(p.path), s))
     assert lines[0] == "  layout = 4x4: 2.50× as fast as 1x16"
     assert lines[-1] == "  Fastest: layout = 4x4 (MPI tasks × threads), 3 min 00 s."
+
+
+def test_a_studys_own_name(tmp_path):
+    """A name given: the chain's tag in front (the default names have it),
+    unless it has it already; a name that cannot be part of a folder refused."""
+    from test_results import chain
+    from visual_workflows.core.studies import StudyError, add_study, study_for
+    p = chain(tmp_path, gw=True, bse="gw")
+    s = add_study(p, "k6-05-bse", "BSENGexx", ["2", "4"], name="exchange")
+    assert s.name == "k6-exchange" and [p.step(i).name for i in s.steps] == ["exchange-2", "exchange-4"]
+    assert study_for(p, "k6-05-bse", "BSENGexx", "k6-exchange")[0] == "k6-exchange"   # given with it
+    s = add_study(p, "k6-05-bse", "BSENGexx", ["6"], name="exchange")        # joins it
+    assert s.name == "k6-exchange" and s.values == ["2", "4", "6"]
+    for bad in ("two words", "-x", "a/b", ""):
+        with pytest.raises(StudyError, match="not a study's name"):
+            add_study(p, "k6-05-bse", "BSENGexx", ["8"], name=bad)

@@ -243,7 +243,8 @@ The windows the actions open:
   as PNG or SVG.
 - **Studies:** convergence studies, opened on the study the selection points at (a study's group, one of its copies, or a step studied: its latest study): **New study…** copies a GW or BSE step
   over several values of one variable (offered in the recommended order,
-  the next one for the step chosen); a study's results show as a table and
+  the next one for the step chosen; **Name** empty for the default shown,
+  else your own, the chain's tag put in front, [Projects](projects.md#convergence-studies)); a study's results show as a table and
   a plot against its values (the quantity and its unit on the y axis, a
   tick at each value as typed; clicking a point selects its row, selecting
   a row marks its point), with the tolerance shaded (0.05 eV for

@@ -135,6 +135,10 @@ class NewStudyDialog(QDialog):
         form.addRow(self.order)
         self.values = QLineEdit(placeholderText="e.g. 2 3 4 5, or for bands 20 30 40 (or 1:30)")
         form.addRow("Values", self.values)
+        self.name = QLineEdit()
+        self.name.setToolTip("Its copies' folders are named after it (with the value). Empty: the "
+                             "default shown. A study's name joins the new values to it.")
+        form.addRow("Name", self.name)
         self.existing = QLabel(wordWrap=True)
         form.addRow(self.existing)
         self.unit = QLineEdit(placeholderText="the input's, else Ry for cutoffs")
@@ -148,6 +152,7 @@ class NewStudyDialog(QDialog):
         form.addRow(buttons)
         self.base.currentTextChanged.connect(self.base_changed)
         self.variable.currentTextChanged.connect(self.show_existing)
+        self.name.textChanged.connect(self.show_existing)
         self.base_changed()
         self.show_existing()
 
@@ -160,9 +165,22 @@ class NewStudyDialog(QDialog):
         if not base or spelled is None:
             self.existing.setVisible(False)
             return
-        name, s = study_for(self.project, base, spelled)
+        default, _ = study_for(self.project, base, spelled)
+        self.name.setPlaceholderText(default)
+        typed = self.name.text().strip() or None
+        try:
+            name, s = study_for(self.project, base, spelled, typed)
+        except StudyError as e:
+            self.existing.setText(str(e))
+            self.existing.setVisible(True)
+            return
         earlier = [x for x in studies(self.project) if x.base == base and x.variable == spelled]
-        if s is not None:
+        if s is not None and (s.base != base or s.variable != spelled):
+            text = (f"A study {s.name} exists already, of {s.variable} on {s.base}: "
+                    "choose another name.")
+        elif typed and s is None:
+            text = f"A new study, {name}." if name != typed else ""
+        elif s is not None:
             text = (f"The study {s.name} has {', '.join(s.values)}{f' {s.unit}' if s.unit else ''}: "
                     "these values join it, in one table and plot.")
         elif earlier:
@@ -348,7 +366,8 @@ class StudiesDialog(QDialog):
             return
         try:
             s = add_study(self.project, d.base.currentText(), d.variable.currentText().strip(),
-                          d.values.text().replace(",", " ").split(), unit=d.unit.text().strip() or None)
+                          d.values.text().replace(",", " ").split(), unit=d.unit.text().strip() or None,
+                          name=d.name.text().strip() or None)
         except StudyError as e:
             self.verdict.setText(f"Not made: {e}")
             return

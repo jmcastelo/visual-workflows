@@ -1250,6 +1250,21 @@ def test_studies_window(window, tmp_path):
     bse.write_text(bse.read_text().replace("BSENGexx", "BSENGexx", 1) + "\n# edited\n")
     more.show_existing()
     assert "a new study, k6-bse-NGsBlkXs-2" in more.existing.text()
+    # a name of one's own, the chain's tag in front
+    named = NewStudyDialog(pv.project, "k6-05-bse", d)
+    named.variable.setCurrentText("BSENGexx")
+    assert named.name.placeholderText() == "k6-bse-BSENGexx"
+    named.name.setText("bse exchange")
+    assert "not a study's name" in named.existing.text()
+    named.name.setText("exchange")
+    assert named.existing.text() == "A new study, k6-exchange."
+    named.name.setText("k6-bse-NGsBlkXs")
+    assert "exists already, of NGsBlkXs on k6-05-bse" in named.existing.text()
+    named.name.setText("exchange")
+    named.values.setText("2 4")
+    d.new_study(dialog=named)
+    assert d.study.currentText() == "k6-exchange" and d.table.rowCount() == 2
+    assert pv.project.step("k6-10-exchange-2").name == "exchange-2"
     d.close()
 
 
