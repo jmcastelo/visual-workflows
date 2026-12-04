@@ -401,8 +401,8 @@ For `k6-05-bse`:
 
 ```text
 BSE at Q = 0, bands 2–7, on the GW's energies
-  1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points): 20 bright, 1924 weak or dark (under 5% of the strongest)
-  Lowest exciton: 2.95 eV, bright
+  1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points), at 1365 energies (degenerate ones together): 19 bright, 1346 weak or dark (under 5% of the strongest)
+  Lowest exciton: 2.95 eV, dark; the lowest bright one 2.95 eV, 2.1 meV above it
   Binding energy: 0.11 eV, the lowest exciton below the lowest direct transition (3.06 eV)
   Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
     3.15 eV (1.00), 3.54 eV (0.27), 3.93 eV (1.00), 4.98 eV (0.13), 6.54 eV (0.08), 6.84 eV (0.10)
@@ -414,7 +414,12 @@ sets the converged one against experiment.
 **How to read it.**
 
 - **Excitons and transitions**: the BSE has one exciton per transition it
-  is built from, so 1944 of them; only 20 absorb light noticeably.
+  is built from, so 1944 of them. Excitons of the same energy (a
+  degenerate set, from the crystal's symmetry) are counted together, as
+  one energy: how strongly each of them absorbs is arbitrary, only their
+  sum is not. Of 1365 energies, only 19 absorb light noticeably.
+- **The lowest exciton is dark**, a set that does not absorb, 2.1 meV
+  below the lowest bright one: the same energy at this precision.
 - **The binding energy** is the electron–hole attraction: how far the
   lowest exciton lies below the lowest transition without it, here the
   GW's direct gap at Γ.
@@ -807,7 +812,7 @@ GW (plasmon pole, Newton solver): bands 1–8 at 16 k-points
 |---|---|---|
 | GW gap on the grid (Γ → X) | 1.09 eV | 1.26 eV |
 | GW lowest direct transition (Γ) | 3.06 eV | 3.19 eV |
-| Lowest exciton (BSE, bright) | 2.95 eV | 3.08 eV |
+| Lowest bright exciton (BSE) | 2.95 eV | 3.08 eV |
 | Binding energy | 0.11 eV | 0.11 eV |
 | E₁, E₂ peaks | 3.15, 3.93 eV | 3.22, 4.03 eV |
 
@@ -966,8 +971,8 @@ Our final BSE (`k12-04-bse`, the scissor refitted: +0.65 eV, stretches
 ```text
 Time: yambo ran 28 min 18 s: 95 % diagonalising the BSE matrix (26 min 59 s)
 BSE at Q = 0, bands 2–7, on DFT energies with a scissor (+0.6458 eV)
-  15552 excitons (one per transition: 3 valence × 3 conduction bands × 1728 k-points): 80 bright, 15472 weak or dark (under 5% of the strongest)
-  Lowest exciton: 3.14 eV, bright
+  15552 excitons (one per transition: 3 valence × 3 conduction bands × 1728 k-points), at 10746 energies (degenerate ones together): 69 bright, 10677 weak or dark (under 5% of the strongest)
+  Lowest exciton: 3.14 eV, dark; the lowest bright one 3.14 eV, 0.4 meV above it
   Binding energy: 0.06 eV, the lowest exciton below the lowest direct transition (3.20 eV)
   Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
     3.30 eV (0.79), 3.63 eV (0.75), 4.08 eV (1.00), 4.72 eV (0.31), 5.02 eV (0.44), 5.99 eV (0.11)

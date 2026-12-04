@@ -1965,3 +1965,15 @@ def test_a_refresh_updates_the_tree_in_place(window, tmp_path):
     pv._update()
     assert "k6-08-gw-NGsBlkXp-6" in pv._items and pv.selected_steps() == [copy.id]
     assert pv._items[copy.id].isSelected() and pv._items[f"study:{study}"].isExpanded()
+
+
+def test_node_scratch_on_some_nodes_in_the_cluster_window(window):
+    profile = add_lynx(window)
+    e = window.editor
+    e.node_scratch.setText("/scratch/magma/alice")
+    e.node_scratch_nodes.setText("novas03, compute07")
+    assert e.save()
+    profile = window.current_profile()
+    assert profile.node_scratch_nodes == ["novas03", "compute07"]
+    e.set_profile(profile)
+    assert e.node_scratch_nodes.text() == "novas03 compute07"

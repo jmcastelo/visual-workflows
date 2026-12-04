@@ -32,6 +32,7 @@ vwf test Lynx
 | Projects folder | Where projects go on the cluster (`work_root`). Default `$HOME/visual-workflows`; `$HOME`, `~` and other variables are expanded on the cluster. |
 | Scratch | Your scratch folder, if the cluster has a shared one, e.g. `/storage/scratch/<group>/$USER` (variables expanded on the cluster). The Files tab's **Scratch** button goes there. To run projects on scratch, make the projects folder a folder inside it. |
 | Node scratch | A folder on each compute node's own disk, e.g. `$TMPDIR` or `/tmp` (variables expanded in the job). Set: a one-node yambo run writes its databases (its `-J` folder, `gw/`, `bse/`) there and they are copied back into the step at its end, failed or not; with several MPI tasks, writing them on an NFS home waits on locks (Lynx: [Troubleshooting](troubleshooting.md#yambo-on-several-mpi-tasks-is-slow-on-lynx)). Empty: in the step's folder. A job killed at its time limit may not finish copying back. |
+| Its nodes | The nodes Node scratch is on, when only some have a disk of their own (Lynx: `novas03`); a job on another node works in the step's folder. Empty: every node, the usual case. |
 | Python | The cluster's Python (reported by Test connection). |
 | Account, QOS | Slurm's `--account` and `--qos`. Added to every job whose script does not set its own; empty: not added. Discover fills them in on clusters with accounting. |
 | Module folders | Extra module folders to add (`module use`), one per line, e.g. Spack's. |
@@ -213,6 +214,7 @@ qos = ""
 work_root = "$HOME/visual-workflows"
 scratch = ""
 node_scratch = ""              # e.g. "$TMPDIR": yambo's databases on the node's disk during a run
+# node_scratch_nodes = ["novas03"]   # only these nodes have it (default: every node)
 pseudos = ""                   # a library of pseudopotentials on the cluster (optional)
 
 [modules]

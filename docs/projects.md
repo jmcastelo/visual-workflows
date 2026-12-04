@@ -784,8 +784,10 @@ nothing run on the cluster, and says what each step's databases hold:
 - **GW** (`ndb.QP`): the approximation and solver, each band's correction
   (mean, lowest and highest over the k-points), the gaps before and after,
   and the renormalisation factors Z.
-- **BSE** (`ndb.BS_diago_Q*`): how many excitons and how many weak or dark
-  (under 5% of the strongest), the lowest and lowest bright ones, how far
+- **BSE** (`ndb.BS_diago_Q*`): how many excitons, at how many energies (a
+  degenerate set, within 0.01 meV, counted once: how its strength is
+  shared among its excitons is arbitrary, and differs from run to run),
+  and how many of those weak or dark (under 5% of the strongest), the lowest and lowest bright ones, how far
   the lowest lies below the lowest direct transition on the energies the
   BSE was given (QP, or DFT with a scissor, from its input), and the peaks
   of the absorption rebuilt from the excitons (`--broadening`, 0.1 eV by
@@ -819,8 +821,8 @@ k6-04-gw:
     Lowest direct transition: 2.56 → 3.06 eV, at Γ
 k6-05-bse:
   BSE at Q = 0, bands 2–7, on the GW's energies
-    1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points): 20 bright, 1924 weak or dark (under 5% of the strongest)
-    Lowest exciton: 2.95 eV, bright
+    1944 excitons (one per transition: 3 valence × 3 conduction bands × 216 k-points), at 1365 energies (degenerate ones together): 19 bright, 1346 weak or dark (under 5% of the strongest)
+    Lowest exciton: 2.95 eV, dark; the lowest bright one 2.95 eV, 2.1 meV above it
     Binding energy: 0.11 eV, the lowest exciton below the lowest direct transition (3.06 eV)
     Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
       3.15 eV (1.00), 3.54 eV (0.27), 3.93 eV (1.00), 4.98 eV (0.13), 6.54 eV (0.08), 6.84 eV (0.10)

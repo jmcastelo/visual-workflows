@@ -490,3 +490,44 @@ def test_yambo_databases_on_the_node_scratch(tmp_path, code):
     assert not (node / "vwf-77").exists()
     status = (work / ".vwf" / "job-77.status").read_text()
     assert f"ended " in status and status.strip().endswith(f" {code}")
+
+
+def test_node_scratch_on_some_nodes_only(tmp_path):
+    """A cluster where only some nodes have a disk of their own (Lynx's
+    novas03): node scratch there, elsewhere the run works in its folder."""
+    fake = tmp_path / "fake-yambo"
+    fake.write_text("#!/bin/bash\nmkdir -p gw\necho db > gw/ndb.QP\n"
+                    "if [ -L gw ]; then readlink gw; else echo here; fi > where.txt\necho ok > r-gw_ppa\n")
+    fake.chmod(0o755)
+    node = tmp_path / "node"
+    node.mkdir()
+    profile = ClusterProfile(name="Local", connection=ConnectionSettings(host="localhost"),
+                             partitions={"cpu": Partition("", cores_per_node=4)},
+                             programs={"yambo": Program([], executables={"yambo": str(fake)})},
+                             node_scratch=str(node), node_scratch_nodes=["novas03", "big-1"])
+    spec = JobSpec(partition="cpu", nodes=1, tasks_per_node=1, cpus_per_task=1, memory="1G", time="",
+                   runs=[Run("yambo", "yambo", "gw.in", jobs=["gw"], mpi=False)])
+    script = render(spec, profile, "k6-04-gw")
+    assert "on novas03, big-1 only" in script and "    novas03|big-1)" in script
+    for name, where in (("novas03", f"{node}/vwf-5/gw"), ("compute05", "here")):
+        work = tmp_path / name
+        (work / "gw").mkdir(parents=True)
+        (work / "job.sh").write_text(jobstatus.add_status_lines(script))
+        r = subprocess.run(["bash", "job.sh"], cwd=work, capture_output=True, text=True,
+                           env={**os.environ, "SLURM_JOB_ID": "5", "SLURM_SUBMIT_DIR": str(work),
+                                "SLURMD_NODENAME": name})
+        assert r.returncode == 0, r.stderr
+        assert (work / "where.txt").read_text().strip() == where
+        assert (work / "gw" / "ndb.QP").read_text() == "db\n" and not (work / "gw").is_symlink()
+        assert (work / ".vwf" / "job-5.status").read_text().strip().endswith(" 0")
+
+
+def test_node_scratch_nodes_in_the_profile(tmp_path):
+    from visual_workflows.core.profile import ClusterProfile as P
+    p = P(name="Lynx", connection=ConnectionSettings(host="lynx"), node_scratch="/scratch/x",
+          node_scratch_nodes=["novas03"])
+    data = p.to_dict()
+    assert data["paths"]["node_scratch_nodes"] == ["novas03"]
+    assert P.from_dict(data).node_scratch_nodes == ["novas03"]                  # read back
+    p.node_scratch_nodes = []
+    assert "node_scratch_nodes" not in p.to_dict()["paths"]

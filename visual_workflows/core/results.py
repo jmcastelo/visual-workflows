@@ -38,6 +38,10 @@ Q_NUMBER = r"_Q(\d+)(?:\.vwf\.nc)?$"
 BROADENING_EV = 0.1
 # Two energies closer than this are one level (degenerate states)
 SAME_EV = 0.005
+# Excitons of one degenerate set: within this of its lowest. SLEPc's sets lie
+# within 0.01 meV (yambo in single precision), distinct levels as close as
+# 0.03 meV (silicon, 12×12×12): far below SAME_EV, which would join a band
+DEGENERATE_EV = 1e-5
 
 
 class ResultsError(RuntimeError):
@@ -244,17 +248,49 @@ class BseSummary:
         return float(self.energies[0])
 
     @property
-    def bright(self) -> np.ndarray:
-        return self.strengths >= BRIGHT_SHARE
+    def levels(self) -> list[Level]:
+        return levels(self.energies, self.strengths)
 
     @property
     def lowest_bright(self) -> float | None:
-        bright = self.energies[self.bright]
-        return float(bright[0]) if len(bright) else None
+        return next((x.energy for x in self.levels if x.bright), None)
+
+
+@dataclass
+class Level:
+    """Excitons of one energy (a degenerate set, within DEGENERATE_EV): their
+    strengths summed, relative to the strongest level's. How a set's
+    strength is shared among its excitons is arbitrary (any mix of them is
+    one too), and differs from run to run; their sum is not."""
+    energy: float                    # eV, its lowest exciton's
+    count: int
+    strength: float
 
     @property
-    def dark(self) -> int:
-        return int((~self.bright).sum())
+    def bright(self) -> bool:
+        return self.strength >= BRIGHT_SHARE
+
+
+def _small_energy(ev: float) -> str:
+    """0.20 eV, or 0.4 meV below a hundredth of an eV."""
+    return f"{ev:.2f} eV" if ev >= 0.01 else f"{ev * 1000:.1f} meV"
+
+
+def levels(energies, strengths, same: float = DEGENERATE_EV) -> list[Level]:
+    """The excitons (ascending energies) grouped into levels: each one
+    within `same` of its level's lowest joins it (not of the one before it:
+    a dense spectrum would chain into one)."""
+    e, st = np.asarray(energies, float), np.asarray(strengths, float)
+    if not len(e):
+        return []
+    starts = [0]
+    for i in range(1, len(e)):
+        if e[i] - e[starts[-1]] >= same:
+            starts.append(i)
+    ends = starts[1:] + [len(e)]
+    sums = [float(st[a:b].sum()) for a, b in zip(starts, ends)]
+    top = max(sums)
+    return [Level(float(e[a]), b - a, x / top if top > 0 else 0.0) for a, b, x in zip(starts, ends, sums)]
 
 
 def absorption(energies, strengths, broadening: float = BROADENING_EV, grid=None):
@@ -710,14 +746,17 @@ def report(results: list[StepResults], peaks: int = 6) -> list[str]:
                 if n % (nv * nc) == 0:
                     made = (f" (one per transition: {nv} valence × {nc} conduction bands × "
                             f"{n // (nv * nc)} k-points)")
-            lines.append(f"    {n} excitons{made}: {n - bse.dark} bright, {bse.dark} weak or dark "
-                         f"(under {BRIGHT_SHARE:.0%} of the strongest)")
-            # bright when a bright one shares its energy (a degenerate set: some bright, some dark)
-            bright = bse.lowest_bright is not None and bse.lowest_bright - bse.lowest < 0.005
+            found = bse.levels
+            lit = sum(x.bright for x in found)
+            lines.append(f"    {n} excitons{made}, at {len(found)} energies (degenerate ones together): "
+                         f"{lit} bright, {len(found) - lit} weak or dark (under {BRIGHT_SHARE:.0%} of "
+                         "the strongest)")
+            # bright when its level is (a degenerate set: its strength shared out among them)
+            bright = bool(found) and found[0].bright
             lines.append(f"    Lowest exciton: {bse.lowest:.2f} eV, " + ("bright" if bright else "dark")
                          + ("" if bright or bse.lowest_bright is None else
                             f"; the lowest bright one {bse.lowest_bright:.2f} eV, "
-                            f"{bse.lowest_bright - bse.lowest:.2f} eV above it"))
+                            f"{_small_energy(bse.lowest_bright - bse.lowest)} above it"))
             b = binding(bse, r.transition) if bse.q_index == 1 else None
             if b is not None:
                 lines.append(f"    Binding energy: {b:.2f} eV, the lowest exciton below the lowest direct "

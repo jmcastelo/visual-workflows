@@ -223,11 +223,11 @@ class Summary:
 def summary(s: Spectrum, broadening: float = BROADENING_EV) -> Summary:
     """The spectrum's lowest bright exciton, how far below the lowest direct
     transition it lies (its binding), and its two strongest peaks."""
-    from .results import BRIGHT_SHARE, absorption, find_peaks
+    from .results import absorption, find_peaks, levels
     e, st = s.excitons.energies, s.excitons.strengths
     top = st.max() if len(st) else 0
-    bright = e[st >= BRIGHT_SHARE * top] if top > 0 else e[:0]
-    lowest = float(bright[0]) if len(bright) else None
+    # a degenerate set bright as a whole: how its strength is shared out is arbitrary
+    lowest = next((x.energy for x in levels(e, st) if x.bright), None)
     transition = s.results.transition if s.results is not None else None
     if s.haydock is not None:
         peaks = find_peaks(*s.haydock)

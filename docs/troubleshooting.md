@@ -224,9 +224,10 @@ enough. Other clusters, with parallel filesystems, need no such change.
 
 **The node's own disk (tested 2026-12-03).** The locks are NFS's, so
 databases written on the node's disk do not wait. Set the cluster's
-**Node scratch** (a folder on the node's own disk, [Clusters](clusters.md)):
+**Node scratch** (a folder on the node's own disk, and on Lynx **Its nodes**
+`novas03`, the only node with such a disk: [Clusters](clusters.md)):
 a one-node yambo run then writes its `-J` folder there and copies it back at
-the end. On Lynx only novas03 has such a disk. There, silicon's GW on 24
+the end. On novas03, silicon's GW on 24
 MPI tasks took 3 min 47 s with node scratch and 4 min 10 s without (one
 30 s lock wait, in `io_X`), against 7 min 21 s on 1 task × 24 threads
 ([the tutorials' advice](tutorials/README.md)). So for a GW, MPI tasks pay

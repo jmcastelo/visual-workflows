@@ -133,6 +133,9 @@ class ClusterProfile:
     # its end (writing them on an NFS home with several MPI tasks waits on
     # locks); empty: in the step's folder
     node_scratch: str = ""
+    # The nodes that have it (a cluster where only some have a disk of their
+    # own); empty: every node. A job on another node works in its folder
+    node_scratch_nodes: list[str] = field(default_factory=list)
     pseudos: str = ""               # a library of pseudopotentials on the cluster
     # Module directories to add (`module use`) before listing or loading
     # modules, e.g. Spack's; written into every job script
@@ -274,6 +277,7 @@ class ClusterProfile:
             work_root=r.get(paths, "paths.work_root", str, DEFAULT_REMOTE_WORK_ROOT),
             scratch=r.get(paths, "paths.scratch", str, ""),
             node_scratch=r.get(paths, "paths.node_scratch", str, ""),
+            node_scratch_nodes=r.strings(paths, "paths.node_scratch_nodes"),
             pseudos=r.get(paths, "paths.pseudos", str, ""),
             module_use=r.strings(modules, "modules.use"),
             partitions=partitions,
@@ -298,8 +302,10 @@ class ClusterProfile:
         if c.port is None:
             conn.pop("port", None)
         _update(data, "scheduler", type=self.scheduler, account=self.account, qos=self.qos)
-        _update(data, "paths", work_root=self.work_root, scratch=self.scratch, pseudos=self.pseudos,
-                node_scratch=self.node_scratch)
+        p = _update(data, "paths", work_root=self.work_root, scratch=self.scratch, pseudos=self.pseudos,
+                    node_scratch=self.node_scratch, node_scratch_nodes=list(self.node_scratch_nodes))
+        if not self.node_scratch_nodes:
+            p.pop("node_scratch_nodes", None)
         _update(data, "modules", use=list(self.module_use))
         data["partitions"] = {
             name: {**_old(self._raw, "partitions", name),

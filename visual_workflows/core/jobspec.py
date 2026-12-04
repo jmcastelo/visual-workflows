@@ -734,10 +734,7 @@ def _node_scratch(spec: JobSpec, profile) -> list[str]:
     if not where or not folders or spec.nodes != 1:
         return []
     names = " ".join(quote(f) for f in folders)
-    return [
-        "# yambo's databases (" + ", ".join(f + "/" for f in folders) + ") on the node's own disk during",
-        "# the run, copied back at its end (cluster profile: node scratch): several MPI",
-        "# tasks writing them on an NFS home wait on locks",
+    body = [
         f'_vwf_node="{_double_quoted(where)}/vwf-${{SLURM_JOB_ID:-$$}}"',
         'mkdir -p "$_vwf_node"',
         f"for _d in {names}; do",
@@ -753,7 +750,18 @@ def _node_scratch(spec: JobSpec, profile) -> list[str]:
         "    # then the job's status, which this trap replaces, with the run's exit code",
         "    if declare -F _vwf_exit >/dev/null; then (exit $rc); _vwf_exit; fi",
         "}",
-        "trap _vwf_back EXIT", ""]
+        "trap _vwf_back EXIT"]
+    head = ["# yambo's databases (" + ", ".join(f + "/" for f in folders) + ") on the node's own disk during",
+            "# the run, copied back at its end (cluster profile: node scratch)"]
+    nodes = [n for n in getattr(profile, "node_scratch_nodes", None) or [] if n.strip()]
+    if not nodes:
+        return head + body + [""]
+    # only some nodes have that disk: on another, the run works in its folder
+    return head[:1] + [f"# the run, copied back at its end (cluster profile: node scratch, on "
+                       f"{', '.join(nodes)} only)",
+                       f'case "${{SLURMD_NODENAME:-$(hostname -s)}}" in',
+                       f"    {'|'.join(quote(n.strip()) for n in nodes)})"] + \
+        ["        " + line if line else line for line in body] + ["        ;;", "esac", ""]
 
 
 def _walltime(run: Run) -> bool:

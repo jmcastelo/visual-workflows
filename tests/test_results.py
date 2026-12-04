@@ -114,7 +114,7 @@ def test_bse_and_absorption(tmp_path):
     b = read_bse(tmp_path / "ndb.BS_diago_Q1")
     assert list(np.round(b.energies, 3)) == [2.9, 3.0, 3.1, 3.9]
     assert b.lowest == pytest.approx(2.9, abs=1e-4) and b.lowest_bright == pytest.approx(3.1, abs=1e-4)
-    assert b.dark == 2 and b.bands == (3, 6)
+    assert sum(not x.bright for x in b.levels) == 2 and b.bands == (3, 6)
     assert [round(p.energy, 1) for p in b.peaks] == [3.1, 3.9]
     w, s = absorption([1.0], [1.0], 0.1, np.linspace(0, 2, 201))
     assert s.max() == pytest.approx(1.0) and w[s.argmax()] == pytest.approx(1.0)
@@ -236,7 +236,8 @@ def test_report_says_what_each_number_is():
                     occupied=4, k_names=["Γ", "X"])
     text = "\n".join(report([r]))
     assert "BSE at Q = 0, bands 3–6, on DFT energies with a scissor (+0.5 eV)" in text
-    assert "8 excitons (one per transition: 2 valence × 2 conduction bands × 2 k-points): 3 bright" in text
+    assert ("8 excitons (one per transition: 2 valence × 2 conduction bands × 2 k-points), at 8 energies "
+            "(degenerate ones together): 3 bright, 5 weak or dark") in text
     assert "Lowest exciton: 1.00 eV, dark; the lowest bright one 1.20 eV, 0.20 eV above it" in text
     assert "Binding energy: 0.25 eV" in text
 
@@ -251,3 +252,18 @@ def test_the_dispersion_names_its_q_points():
     assert lines[1] == "    Q1 (Γ) 3.08, Q2 2.60, Q3 (X) 1.15"
     assert lines[2].startswith("    lowest of all: 1.15 eV at Q3 (X), 1.93 eV below Q = 0's")
     assert dispersion_lines(bses)[1] == "    Q1 3.08, Q2 2.60, Q3 1.15"        # no names: numbers
+
+
+def test_bright_by_degenerate_set():
+    """How a degenerate set's strength is shared among its excitons is
+    arbitrary (SLEPc gave 10, 7 and 8 bright excitons for one spectrum): a
+    set counts once, bright by its sum."""
+    from visual_workflows.core.results import levels
+    e = [3.137690, 3.137694, 3.137697, 3.27999, 3.279992, 3.31068, 3.31071]
+    one = levels(e, [0.0, 0.03, 0.03, 1.0, 0.0, 0.02, 0.0])
+    other = levels(e, [0.06, 0.0, 0.0, 0.5, 0.5, 0.0, 0.02])
+    assert [x.count for x in one] == [3, 2, 1, 1]                 # 0.03 meV apart: two levels
+    assert [x.bright for x in one] == [x.bright for x in other] == [True, True, False, False]
+    assert [round(x.strength, 2) for x in one] == [0.06, 1.0, 0.02, 0.0]
+    assert len(levels(np.arange(100) * 4e-6, np.ones(100))) == 34   # a dense band: not one level
+    assert levels([], []) == []
