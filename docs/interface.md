@@ -67,8 +67,7 @@ in words (free green, partly used amber, full plain, out of service red:
 drained, down, powered off, in maintenance… taking no jobs, their CPUs not
 counted free), free CPUs and CPUs (as Slurm counts them, hardware threads),
 the load (about how many CPUs are busy, anyone's), memory and free memory
-(as the node's system reports it), **Your jobs** running there, and, when the
-profile's node scratch is on some nodes only, **Own disk**. Sorting, Copy and
+(as the node's system reports it), and **Your jobs** running there. Sorting, Copy and
 Save CSV… as in the results' tables; the sorting stays through refreshes.
 
 ## Files tab

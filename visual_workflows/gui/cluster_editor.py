@@ -129,16 +129,14 @@ class ClusterEditor(QWidget):
                                                  "(for the Files tab)")
         self.pseudos = QLineEdit(placeholderText="a folder of pseudopotentials on the cluster "
                                                  "(for projects without their own)")
-        self.node_scratch = QLineEdit(placeholderText="e.g. $TMPDIR or /tmp: yambo's databases on the "
-                                                      "node's own disk during a run (one node)")
-        self.node_scratch.setToolTip("Written there during a one-node yambo run and copied back into the "
-                                     "step at its end: no NFS locks with several MPI tasks. Empty: in "
-                                     "the step's folder")
-        self.node_scratch_nodes = QLineEdit(placeholderText="every node (empty), or only some: "
-                                                            "novas03 compute07")
-        self.node_scratch_nodes.setToolTip("The nodes whose disk Node scratch is on, when only some "
-                                           "have a disk of their own: a job on another node works "
-                                           "in the step's folder. Empty: every node")
+        self.node_scratch = QLineEdit(placeholderText="e.g. $TMPDIR, /tmp or /scratch/$USER: a folder on "
+                                                      "the disk of the node a job runs on")
+        self.node_scratch.setToolTip(
+            "A folder on the compute node's own disk, at that path on the node the job runs on (one-node "
+            "jobs only: a job on several nodes works in the step's folder). A yambo run writes its "
+            "databases there and they are copied back into the step at its end: no NFS locks with several "
+            "MPI tasks. On a node where the folder cannot be made, the run works in the step's folder and "
+            "says so in its output. Empty: always in the step's folder")
         self.python = QLineEdit()
         self.account = QLineEdit(placeholderText="only if the cluster needs one")
         self.qos = QLineEdit()
@@ -146,7 +144,7 @@ class ClusterEditor(QWidget):
                                                          "(e.g. Spack's)")
         self.module_use.setMaximumHeight(70)
         for label, w in (("Projects folder", self.work_root), ("Scratch", self.scratch),
-                         ("Node scratch", self.node_scratch), ("Its nodes", self.node_scratch_nodes),
+                         ("Node scratch", self.node_scratch),
                          ("Pseudopotentials", self.pseudos),
                          ("Python", self.python), ("Account", self.account), ("QOS", self.qos),
                          ("Module folders", self.module_use)):
@@ -225,7 +223,6 @@ class ClusterEditor(QWidget):
         self.work_root.setText(profile.work_root)
         self.scratch.setText(profile.scratch)
         self.node_scratch.setText(profile.node_scratch)
-        self.node_scratch_nodes.setText(" ".join(profile.node_scratch_nodes))
         self.pseudos.setText(profile.pseudos)
         self.python.setText(profile.python)
         self.account.setText(profile.account)
@@ -288,7 +285,6 @@ class ClusterEditor(QWidget):
         p.work_root = self.work_root.text().strip()
         p.scratch = self.scratch.text().strip()
         p.node_scratch = self.node_scratch.text().strip()
-        p.node_scratch_nodes = self.node_scratch_nodes.text().replace(",", " ").split()
         p.pseudos = self.pseudos.text().strip()
         p.python = self.python.text().strip() or "python3"
         p.account = self.account.text().strip()

@@ -474,8 +474,8 @@ def test_yambo_databases_on_the_node_scratch(tmp_path, code):
     spec = JobSpec(partition="cpu", nodes=1, tasks_per_node=1, cpus_per_task=1, memory="1G", time="",
                    runs=[Run("yambo", "yambo", "gw.in", jobs=["gw", "../k6-03-p2y/x"], mpi=False)])
     script = render(spec, profile, "k6-04-gw")
-    assert "on the node's own disk" in script and "for _d in gw;" in script     # not the other step's
-    assert "node's own disk" not in render(JobSpec(**{**spec.__dict__, "nodes": 2}), profile, "x")
+    assert "on the disk of the node the" in script and "for _d in gw;" in script     # not the other step's
+    assert "disk of the node" not in render(JobSpec(**{**spec.__dict__, "nodes": 2}), profile, "x")
     work = tmp_path / "step"
     (work / "gw").mkdir(parents=True)
     (work / "gw" / "ndb.pp").write_text("an earlier run's")
@@ -492,42 +492,38 @@ def test_yambo_databases_on_the_node_scratch(tmp_path, code):
     assert f"ended " in status and status.strip().endswith(f" {code}")
 
 
-def test_node_scratch_on_some_nodes_only(tmp_path):
-    """A cluster where only some nodes have a disk of their own (Lynx's
-    novas03): node scratch there, elsewhere the run works in its folder."""
+def test_node_scratch_that_cannot_be_made(tmp_path):
+    """A node where the node scratch folder cannot be made (no such disk on
+    it): the run works in the step's folder, and says so."""
     fake = tmp_path / "fake-yambo"
     fake.write_text("#!/bin/bash\nmkdir -p gw\necho db > gw/ndb.QP\n"
                     "if [ -L gw ]; then readlink gw; else echo here; fi > where.txt\necho ok > r-gw_ppa\n")
     fake.chmod(0o755)
-    node = tmp_path / "node"
-    node.mkdir()
+    (tmp_path / "a-file").write_text("not a folder")
     profile = ClusterProfile(name="Local", connection=ConnectionSettings(host="localhost"),
                              partitions={"cpu": Partition("", cores_per_node=4)},
                              programs={"yambo": Program([], executables={"yambo": str(fake)})},
-                             node_scratch=str(node), node_scratch_nodes=["novas03", "big-1"])
+                             node_scratch=str(tmp_path / "a-file" / "scratch"))
     spec = JobSpec(partition="cpu", nodes=1, tasks_per_node=1, cpus_per_task=1, memory="1G", time="",
                    runs=[Run("yambo", "yambo", "gw.in", jobs=["gw"], mpi=False)])
-    script = render(spec, profile, "k6-04-gw")
-    assert "on novas03, big-1 only" in script and "    novas03|big-1)" in script
-    for name, where in (("novas03", f"{node}/vwf-5/gw"), ("compute05", "here")):
-        work = tmp_path / name
-        (work / "gw").mkdir(parents=True)
-        (work / "job.sh").write_text(jobstatus.add_status_lines(script))
-        r = subprocess.run(["bash", "job.sh"], cwd=work, capture_output=True, text=True,
-                           env={**os.environ, "SLURM_JOB_ID": "5", "SLURM_SUBMIT_DIR": str(work),
-                                "SLURMD_NODENAME": name})
-        assert r.returncode == 0, r.stderr
-        assert (work / "where.txt").read_text().strip() == where
-        assert (work / "gw" / "ndb.QP").read_text() == "db\n" and not (work / "gw").is_symlink()
-        assert (work / ".vwf" / "job-5.status").read_text().strip().endswith(" 0")
+    work = tmp_path / "step"
+    (work / "gw").mkdir(parents=True)
+    (work / "job.sh").write_text(jobstatus.add_status_lines(render(spec, profile, "k6-04-gw")))
+    r = subprocess.run(["bash", "job.sh"], cwd=work, capture_output=True, text=True,
+                       env={**os.environ, "SLURM_JOB_ID": "5", "SLURM_SUBMIT_DIR": str(work)})
+    assert r.returncode == 0, r.stderr
+    assert "Node scratch: cannot make" in r.stderr and "stay in the step's folder" in r.stderr
+    assert (work / "where.txt").read_text().strip() == "here"
+    assert (work / "gw" / "ndb.QP").read_text() == "db\n" and not (work / "gw").is_symlink()
+    assert (work / ".vwf" / "job-5.status").read_text().strip().endswith(" 0")
 
 
-def test_node_scratch_nodes_in_the_profile(tmp_path):
+def test_an_older_profiles_node_list_dropped():
+    """An older version kept the nodes node scratch was on: read without it,
+    and gone once saved."""
     from visual_workflows.core.profile import ClusterProfile as P
-    p = P(name="Lynx", connection=ConnectionSettings(host="lynx"), node_scratch="/scratch/x",
-          node_scratch_nodes=["novas03"])
-    data = p.to_dict()
-    assert data["paths"]["node_scratch_nodes"] == ["novas03"]
-    assert P.from_dict(data).node_scratch_nodes == ["novas03"]                  # read back
-    p.node_scratch_nodes = []
+    data = P(name="Lynx", connection=ConnectionSettings(host="lynx"), node_scratch="/scratch/x").to_dict()
+    data["paths"]["node_scratch_nodes"] = ["novas03"]
+    p = P.from_dict(data)
+    assert p.node_scratch == "/scratch/x" and not p.warnings
     assert "node_scratch_nodes" not in p.to_dict()["paths"]

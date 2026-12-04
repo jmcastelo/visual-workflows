@@ -41,13 +41,12 @@ def test_table_with_the_users_jobs():
             Job("2002", state=JobState.RUNNING, nodes="novas04"),
             Job("2003", state=JobState.PENDING, nodes="novas02")]               # not there yet
     assert jobs_on(jobs) == {"novas03": ["2001"], "novas04": ["2001", "2002"]}
-    t = nodes_table(lynx, jobs, "novas", own_disk=["novas03"])
+    t = nodes_table(lynx, jobs, "novas")
     titles = [c.title for c in t.columns]
-    assert titles[-2:] == ["Your jobs", "Own disk"] and "GPUs" not in titles
+    assert titles[-1] == "Your jobs" and "GPUs" not in titles
     rows = {row[0]: dict(zip(titles, row)) for row in t.rows}
     assert list(rows) == ["novas01", "novas02", "novas03", "novas04"]
     assert rows["novas04"]["Your jobs"] == "2001, 2002" and rows["novas04"]["Partitions"] == "arqus, novas"
-    assert rows["novas03"]["Own disk"] == "yes" and rows["novas02"]["Own disk"] is None
     assert rows["novas01"]["Free CPUs"] == 48 and t.text(0, titles.index("Memory (GB)")) == "119"
     assert t.tones == ["waiting", "completed", "completed", "waiting"] and t.columns[2].toned
-    assert len(nodes_table(lynx).rows) == 10 and "Own disk" not in [c.name for c in nodes_table(lynx).columns]
+    assert len(nodes_table(lynx).rows) == 10

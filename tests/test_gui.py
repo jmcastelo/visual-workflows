@@ -2009,16 +2009,13 @@ def test_a_refresh_updates_the_tree_in_place(window, tmp_path):
     assert pv._items[copy.id].isSelected() and pv._items[f"study:{study}"].isExpanded()
 
 
-def test_node_scratch_on_some_nodes_in_the_cluster_window(window):
+def test_node_scratch_in_the_cluster_window(window):
     profile = add_lynx(window)
     e = window.editor
-    e.node_scratch.setText("/scratch/magma/alice")
-    e.node_scratch_nodes.setText("novas03, compute07")
+    e.node_scratch.setText("/scratch/magma/$USER")
     assert e.save()
-    profile = window.current_profile()
-    assert profile.node_scratch_nodes == ["novas03", "compute07"]
-    e.set_profile(profile)
-    assert e.node_scratch_nodes.text() == "novas03 compute07"
+    assert window.current_profile().node_scratch == "/scratch/magma/$USER"
+    assert "node a job runs on" in e.node_scratch.placeholderText() and "one-node" in e.node_scratch.toolTip()
 
 
 def test_resources_of_several_steps(window, loop, tmp_path, monkeypatch):

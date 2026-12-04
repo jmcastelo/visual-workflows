@@ -726,8 +726,10 @@ def own_job_folders(run) -> list[str]:
 
 
 def _node_scratch(spec: JobSpec, profile) -> list[str]:
-    """Lines moving the yambo runs' own databases folders to the node's disk
-    for the run, and back at its end (the profile's node_scratch; one node)."""
+    """Lines moving the yambo runs' own databases folders to a folder on the
+    disk of the node the job runs on (the profile's node_scratch; one-node
+    jobs only), and back at its end. Where the folder cannot be made on that
+    node, the run works in the step's folder, and says so."""
     where = getattr(profile, "node_scratch", "") or ""
     folders = list(dict.fromkeys(f for run in spec.runs if run.yambo_style and run.executable == "yambo"
                                  for f in own_job_folders(run)))
@@ -735,8 +737,6 @@ def _node_scratch(spec: JobSpec, profile) -> list[str]:
         return []
     names = " ".join(quote(f) for f in folders)
     body = [
-        f'_vwf_node="{_double_quoted(where)}/vwf-${{SLURM_JOB_ID:-$$}}"',
-        'mkdir -p "$_vwf_node"',
         f"for _d in {names}; do",
         '    if [ -d "$_d" ] && [ ! -L "$_d" ]; then cp -a "$_d" "$_vwf_node/" && rm -rf "$_d"; fi',
         '    mkdir -p "$_vwf_node/$_d" && ln -sfn "$_vwf_node/$_d" "$_d"',
@@ -751,17 +751,16 @@ def _node_scratch(spec: JobSpec, profile) -> list[str]:
         "    if declare -F _vwf_exit >/dev/null; then (exit $rc); _vwf_exit; fi",
         "}",
         "trap _vwf_back EXIT"]
-    head = ["# yambo's databases (" + ", ".join(f + "/" for f in folders) + ") on the node's own disk during",
-            "# the run, copied back at its end (cluster profile: node scratch)"]
-    nodes = [n for n in getattr(profile, "node_scratch_nodes", None) or [] if n.strip()]
-    if not nodes:
-        return head + body + [""]
-    # only some nodes have that disk: on another, the run works in its folder
-    return head[:1] + [f"# the run, copied back at its end (cluster profile: node scratch, on "
-                       f"{', '.join(nodes)} only)",
-                       f'case "${{SLURMD_NODENAME:-$(hostname -s)}}" in',
-                       f"    {'|'.join(quote(n.strip()) for n in nodes)})"] + \
-        ["        " + line if line else line for line in body] + ["        ;;", "esac", ""]
+    return (["# yambo's databases (" + ", ".join(f + "/" for f in folders) + ") on the disk of the node the",
+             "# job runs on, copied back at its end (cluster profile: node scratch); where that",
+             "# folder cannot be made on this node, in the step's folder",
+             f'_vwf_node="{_double_quoted(where)}/vwf-${{SLURM_JOB_ID:-$$}}"',
+             'if mkdir -p "$_vwf_node" 2>/dev/null; then']
+            + ["    " + line for line in body]
+            + ["else",
+               '    echo "Node scratch: cannot make $_vwf_node on $(hostname -s); '
+               "yambo's databases stay in the step's folder\" >&2",
+               "fi", ""])
 
 
 def _walltime(run: Run) -> bool:

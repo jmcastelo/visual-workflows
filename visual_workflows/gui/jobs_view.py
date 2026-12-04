@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHBoxLay
                                QLabel, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
-from ..core.jobspec import node_names
 from ..core.monitor import DEFAULT_INTERVAL
 from ..core.nodes import nodes_table, partitions, summary
 from .asyncqt import confirm, launch, ongoing
@@ -157,10 +156,7 @@ class JobsView(QWidget):
             self.partition.setCurrentText(chosen if chosen in names else ALL)
             self.partition.blockSignals(False)
         chosen = None if self.partition.currentText() == ALL else self.partition.currentText()
-        profile = self.session.profile if self.session is not None else None
-        own = (node_names(profile.node_scratch_nodes) if profile is not None and profile.node_scratch
-               and profile.node_scratch_nodes else [])
-        self.nodes_page.set_table(nodes_table(self.nodes, self.jobs, chosen, own))
+        self.nodes_page.set_table(nodes_table(self.nodes, self.jobs, chosen))
         if message or not self.nodes:
             self.nodes_label.setText(message or ("Refresh lists them" if self.session is not None else ""))
             return

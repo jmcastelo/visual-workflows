@@ -80,10 +80,9 @@ def jobs_on(jobs) -> dict[str, list[str]]:
     return on
 
 
-def nodes_table(nodes, jobs=(), partition: str | None = None, own_disk=()) -> Table:
+def nodes_table(nodes, jobs=(), partition: str | None = None) -> Table:
     """The nodes (of `partition`, else all) as a table; `jobs`: the user's,
-    named on the nodes they run on; `own_disk`: the nodes with a disk of
-    their own for yambo's databases (the profile's node scratch)."""
+    named on the nodes they run on."""
     on = jobs_on(jobs)
     hyper = any(n.threads_per_core > 1 for n in nodes)
     gpus = any(n.gres for n in nodes)
@@ -97,9 +96,6 @@ def nodes_table(nodes, jobs=(), partition: str | None = None, own_disk=()) -> Ta
                Column("Memory", "GB", 0),
                Column("Free memory", "GB", 0, "As the node's system reports it, whatever jobs hold"),
                Column("Your jobs", tip="Your jobs running on it")]
-    if own_disk:
-        columns.append(Column("Own disk", tip="Has a disk of its own for yambo's databases "
-                                              "(the profile's node scratch)"))
     if gpus:
         columns.append(Column("GPUs", tip="Slurm's generic resources (GRES)"))
     columns[2].toned = True
@@ -110,8 +106,6 @@ def nodes_table(nodes, jobs=(), partition: str | None = None, own_disk=()) -> Ta
                n.cpu_load, n.memory_mb / 1024 if n.memory_mb else None,
                n.free_memory_mb / 1024 if n.free_memory_mb is not None else None,
                ", ".join(on.get(n.name, [])) or None]
-        if own_disk:
-            row.append("yes" if n.name in own_disk else None)
         if gpus:
             row.append(n.gres or None)
         table.rows.append(row)

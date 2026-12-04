@@ -411,7 +411,6 @@ async def cmd_jobs(args):
 async def cmd_nodes(args):
     """The cluster's nodes as they are now, a partition's or all, with your
     running jobs on them."""
-    from .core.jobspec import node_names
     from .core.nodes import nodes_table, partitions, summary
     profile = find_profile(args)
     transport, slurm = await _connected(profile)
@@ -423,8 +422,7 @@ async def cmd_nodes(args):
     known = partitions(nodes)
     if args.partition and args.partition not in known:
         raise UserError(f"No partition {args.partition!r} on {profile.name}: {', '.join(known)}")
-    own = node_names(profile.node_scratch_nodes) if profile.node_scratch and profile.node_scratch_nodes else []
-    t = nodes_table(nodes, jobs, args.partition, own)
+    t = nodes_table(nodes, jobs, args.partition)
     for p in [args.partition] if args.partition else known:
         print(summary(nodes, p))
     print()
