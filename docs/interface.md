@@ -107,8 +107,10 @@ A project shows as three parts:
   described below), **Check all**, **Submit all** (every step that has not
   completed and is not running, in order, each waiting for the steps it
   needs), **Diagnose all** (every step whose latest job ended badly, as
-  `vwf project diagnose`; shown only when one did), **Refresh** and **every 60 s** (each step's state; watching stops
-  by itself when every step has ended), then **Get results** (every step's;
+  `vwf project diagnose`; shown only when one did), **Refresh** and **every 60 s** (each step's state; watching starts
+  with **Submit** and stops by itself when every step has ended), **When
+  jobs end** (a desktop notification; the completed ones' results got
+  without asking, if chosen: [Projects](projects.md#following)), then **Get results** (every step's;
   the arrow chooses which files), **Results**, **Studies**, **Spectra** and
   **Visual Excitons** for the whole project.
 - **On the left, the steps:** state (coloured: completed, failed, running,

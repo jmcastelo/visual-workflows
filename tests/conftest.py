@@ -44,3 +44,18 @@ def isolated(request, tmp_path_factory, monkeypatch):
     monkeypatch.delenv("SSH_AUTH_SOCK", raising=False)
     yield
     keyring.set_keyring(previous)
+
+
+@pytest.fixture(autouse=True)
+def no_desktop_notifications(monkeypatch):
+    """A job seen ending in a test notifies nobody's desktop: the
+    notifications are recorded in notify.sent instead."""
+    try:
+        from visual_workflows.gui import notify
+    except ImportError:                       # no Qt: nothing to stop
+        yield []
+        return
+    sent = []
+    monkeypatch.setattr(notify, "notify", lambda window, title, text: sent.append((title, text)) or "test")
+    notify.sent = sent
+    yield sent

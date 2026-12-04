@@ -295,9 +295,19 @@ them pending with the reason `DependencyNeverSatisfied`; cancel them too.
 ## Following
 
 **Refresh** (`vwf project status`) updates every step whose job has not ended;
-**Every 60 s** (`vwf project watch`) repeats it until every step has ended.
-The program never asks Slurm more often than every 30 seconds: cluster
-administrators notice programs that do.
+**Every 60 s** (`vwf project watch`) repeats it until every step has ended;
+in the window it starts by itself with **Submit**. The program never asks
+Slurm more often than every 30 seconds: cluster administrators notice
+programs that do.
+
+**When jobs end** (its menu beside **every 60 s**; kept for the next time):
+a refresh that sees jobs end shows a desktop notification (on by default),
+the step, how it ended and how long it ran; on Linux through
+`notify-send`, the desktop's own notifications, elsewhere as a message
+from the tray, and the taskbar's entry asks for attention. **Get the
+results of completed ones** (off by default) downloads them as **Get
+results** would (what its arrow chose), without asking: the excitons of a
+large BSE read in part, as in its default mode.
 
 ### States
 

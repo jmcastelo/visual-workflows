@@ -1432,6 +1432,8 @@ def test_submitting_a_yambo_step_again_asks_whether_afresh(window, loop, tmp_pat
         else:
             assert asked[-1] == expected
     assert "Started afresh" not in pv.status.text()          # the last (kept) submission's
+    assert pv.watch.isChecked()                              # Submit starts the 60 s refresh
+    pv.watch.setChecked(False)
     # completed with the same input: asked too, yambo would read its results
     # (a timing rerun of 28 s instead of 4 min)
     gw.jobs[-1].state = JobState.COMPLETED
@@ -2037,3 +2039,50 @@ def test_resources_of_several_steps(window, loop, tmp_path, monkeypatch):
     d2.fields["memory"].setText("lots")
     d2._accept()
     assert "size Slurm reads" in d2.message.text() and d2.result() != QDialog.Accepted
+
+
+def test_when_jobs_end(window, loop, tmp_path, monkeypatch, no_desktop_notifications):
+    """A refresh that sees jobs end: a notification, and the completed ones'
+    results got without asking, as chosen; Submit starts the 60 s refresh."""
+    from datetime import datetime, timedelta, timezone
+
+    from test_results import chain
+    from visual_workflows.core.project import JobRecord
+    from visual_workflows.core.scheduler import JobState
+    pv = window.project
+    p = chain(tmp_path, gw=True, bse="gw")
+    start = datetime(2026, 12, 4, 10, tzinfo=timezone.utc)
+    for sid, job in (("k6-04-gw", "74"), ("k6-05-bse", "75")):
+        s = p.step(sid)
+        s.jobs.append(JobRecord(job, start, JobState.RUNNING, started=start))
+        s.save()
+    pv.open_project(p.path)
+    got = []
+
+    class Runner:
+        async def refresh(self):
+            for sid, state in (("k6-04-gw", JobState.COMPLETED), ("k6-05-bse", JobState.FAILED)):
+                j = pv.project.step(sid).latest
+                j.state, j.final, j.ended = state, True, start + timedelta(minutes=4, seconds=11)
+            return [pv.project.step("k6-04-gw"), pv.project.step("k6-05-bse")]
+
+    async def runner():
+        return Runner()
+
+    async def get_results(ask_first=True, everything=False, steps=None, mode=None):
+        got.append(([s.id for s in steps], ask_first))
+    monkeypatch.setattr(pv, "runner", runner)
+    monkeypatch.setattr(pv, "get_results", get_results)
+    pv.notify_action.setChecked(True)
+    pv.auto_get_action.setChecked(True)
+    run(loop, pv.refresh())
+    [(title, text)] = no_desktop_notifications
+    assert title == "2 jobs ended"
+    assert "k6-04-gw: completed (job 74), ran 4 min 11 s" in text and "k6-05-bse: failed" in text
+    assert got == [(["k6-04-gw"], False)]                       # the completed one, without asking
+    run(loop, pv.refresh())                                     # already seen: nothing again
+    assert len(no_desktop_notifications) == 1 and len(got) == 1
+    # the choices kept for the next time
+    pv.auto_get_action.setChecked(False)
+    from visual_workflows.gui.asyncqt import settings
+    assert settings().value("jobs/get_results", type=bool) is False

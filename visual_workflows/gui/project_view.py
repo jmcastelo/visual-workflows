@@ -359,6 +359,21 @@ class ProjectView(QWidget):
         self.watch = QCheckBox(f"every {DEFAULT_INTERVAL:.0f} s")
         self.watch.setToolTip("Refresh on its own while steps run")
         self.watch.toggled.connect(self._watch)
+        self.on_end_button = QToolButton(text="When jobs end", popupMode=QToolButton.InstantPopup)
+        self.on_end_button.setToolTip("What to do when a job ends (seen by a refresh: the 60 s "
+                                      "one starts with Submit)")
+        on_end = QMenu(self.on_end_button)
+        self.notify_action = on_end.addAction("Notify on the desktop")
+        self.notify_action.setCheckable(True)
+        self.notify_action.setChecked(settings().value("jobs/notify", True, type=bool))
+        self.notify_action.toggled.connect(lambda on: settings().setValue("jobs/notify", on))
+        self.auto_get_action = on_end.addAction("Get the results of completed ones")
+        self.auto_get_action.setCheckable(True)
+        self.auto_get_action.setToolTip("As Get results does (what its arrow chose), without asking")
+        self.auto_get_action.setChecked(settings().value("jobs/get_results", False, type=bool))
+        self.auto_get_action.toggled.connect(lambda on: settings().setValue("jobs/get_results", on))
+        on_end.setToolTipsVisible(True)
+        self.on_end_button.setMenu(on_end)
         self.get_all_button = self._get_button("Get results", everything=True)
         self.results_button = QPushButton("Results")
         self.results_button.setToolTip("Every step's downloaded results, read and checked")
@@ -378,7 +393,7 @@ class ProjectView(QWidget):
         self.excitons_button.clicked.connect(
             lambda: launch(self, self.open_in_excitons(everything=True), "Open in Visual Excitons"))
         for w in (self.add_menu_button, self.check_button, self.submit_all_button,
-                  self.diagnose_all_button, self.refresh_button, self.watch):
+                  self.diagnose_all_button, self.refresh_button, self.watch, self.on_end_button):
             bar.addWidget(w)
         bar.addStretch(1)
         for w in (self.get_all_button, self.results_button, self.studies_button, self.spectra_button,
@@ -1380,6 +1395,8 @@ class ProjectView(QWidget):
                      "settings): " + ", ".join(f"{sid} ({', '.join(f + '/' for f in fs)})"
                                               for sid, fs in runner.cleared.items()))
         self.status.setText(text + (f" ({len(warnings)} warnings)" if warnings else ""))
+        if submitted:
+            self.watch.setChecked(True)          # to see them end (When jobs end)
         self.status.setToolTip("\n".join(warnings))
 
     async def _rerun_unchanged(self, runner, step) -> bool:
@@ -1461,12 +1478,34 @@ class ProjectView(QWidget):
 
     async def refresh(self):
         self.reload_if_stale()
+        running = {s.id: s.latest.id for s in self.project.steps if s.active}
         changed = await (await self.runner()).refresh()
         self._update()
         if not any(s.active for s in self.project.steps):
             self.watch.setChecked(False)
         if changed:
             self.status.setText("Updated " + ", ".join(s.id for s in changed))
+        # the jobs that ended since the last look
+        ended = [s for s in self.project.steps if s.id in running and s.latest is not None
+                 and s.latest.id == running[s.id] and s.latest.final]
+        if ended:
+            await self._jobs_ended(ended)
+
+    async def _jobs_ended(self, steps):
+        """A notification, and the completed ones' results got, as chosen
+        (When jobs end)."""
+        from ..core.timing import duration
+        from .notify import notify
+        if self.notify_action.isChecked():
+            title = (f"{steps[0].id}: {steps[0].latest.state.value}" if len(steps) == 1 else
+                     f"{len(steps)} jobs ended")
+            lines = [f"{s.id}: {s.latest.state.value} (job {s.latest.id})"
+                     + (f", ran {duration((s.latest.ended - s.latest.started).total_seconds())}"
+                        if s.latest.started and s.latest.ended else "") for s in steps]
+            notify(self.window(), title, "\n".join(lines) + f"\n{self.project.name}")
+        done = [s for s in steps if s.latest.state is JobState.COMPLETED]
+        if done and self.auto_get_action.isChecked():
+            await self.get_results(ask_first=False, steps=done)
 
     def _watch(self, on: bool):
         if on:
