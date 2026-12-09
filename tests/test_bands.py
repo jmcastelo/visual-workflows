@@ -74,7 +74,7 @@ def test_equal_weights_when_yambopy_cannot(tmp_path):
 def test_project(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(bands_module, "_weights", lambda path, nk: (np.array([0.25, 0.75]), 4, []))
     p = chain(tmp_path, gw=True, bse="gw")
-    with pytest.raises(ResultsError, match="No step has a downloaded SAVE"):
+    with pytest.raises(ResultsError, match="No step has a SAVE downloaded"):
         find_save(p)
     write(outputs(p, "k6-03-p2y") / "SAVE" / "ns.db1")
     assert find_save(p, p.step("k6-05-bse"))[0].id == "k6-05-bse"            # through its SAVE link

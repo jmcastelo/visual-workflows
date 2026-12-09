@@ -81,6 +81,25 @@ near q = 0, which RIM-W averages, and made RIM-W the BSE's default too
 (decision 6); a k-grid study (15, 21, 27) with and without it would say
 which converges faster.
 
+The tutorial's run (2026-12-09), the same structure and grid with the
+chain's defaults: 200 bands in the nscf, the GW's screening and its
+self-energy (`BndsRnXp`, `GbndRnge`), screening 3.7 Ry, RIM-W in the GW
+and the BSE.
+
+| Quantity | First test (24 bands) | Tutorial (200 bands) |
+| --- | --- | --- |
+| DFT gap | 4.70 eV, K → Γ; at K 4.71 eV | 4.70 eV at K; Γ's vacuum state 15 meV above |
+| GW direct gap at K | 7.46 eV | 7.19 eV |
+| GW gap, K → Γ | 6.00 eV | 6.31 eV |
+| Lowest exciton (RIM-W) | 5.55 eV | 5.29 eV, a bright pair 0.11 meV apart |
+| Its binding | 1.91 eV | 1.91 eV |
+| Next bright pair | | 6.17 eV, a third as strong |
+
+The direct gap and the exciton both moved down by 0.27 eV, the binding not
+at all; more bands is the main difference between the runs we know of.
+The GW correction to the bottom conduction band is +1.48 eV at K but only
++0.58 eV at Γ's vacuum state, which ends up 0.88 eV below K's.
+
 ## Decisions
 
 | # | Decision | Reason |
@@ -190,6 +209,13 @@ which converges faster.
     node's disk. Is a kernel slower on more tasks expected (the `BS_CPU`
     roles yambo chose: `2.2` and `4.6` over `eh.k`), or would other roles
     help? And is 4 tasks × 6 threads a sound default for a BSE?
+- [ ] hBN's nearly free electron state at Γ (the tutorial's run, above):
+  its GW correction is +0.58 eV against +1.48 eV for the conduction band
+  at K, making the GW gap K → Γ 6.31 eV against 7.19 eV direct at K. Is a
+  much smaller correction expected for a state spread into the vacuum, or
+  a sign that the vacuum or the GW's bands are not converged for it? And
+  is the 6.17 eV bright pair the next exciton of the same series
+  (2s-like)?
 - [ ] RIM for a bulk crystal's GW. Tested on silicon (2026-12-03, the
   converged GW): the GW correction to the gap +0.55 eV on 6×6×6 and on
   8×8×8 without RIM, +0.57 and +0.56 eV with it (`rim_cut`, `RandQpts =

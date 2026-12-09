@@ -382,8 +382,8 @@ def find_save(project, step=None):
         found = _save_of(project, s)
         if found is not None:
             return s, found
-    raise ResultsError((f"{step.id} has" if step is not None else "No step has")
-                       + " a downloaded SAVE: vwf project get --for-excitons brings it back.")
+    who = f"{step.id} has no SAVE downloaded" if step is not None else "No step has a SAVE downloaded"
+    raise ResultsError(who + " (nor links one): vwf project get --for-excitons brings it back.")
 
 
 # -- names of the SAVE's k-points, and the results that go with a SAVE -------------------

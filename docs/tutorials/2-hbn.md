@@ -31,7 +31,7 @@ only recalled here. It dwells on what a layer changes:
 | [1. The question](#1-the-question) | What is measured on a monolayer, and what to compute | reading |
 | [2. The structure](#2-the-structure) | A layer with vacuum, the scf input | minutes |
 | [3. The chain](#3-the-chain) | The steps, with the cutoff and RIM-W | minutes |
-| [4. The band window, then the rest](#4-the-band-window-then-the-rest) | Submit the SAVE first, fit the window, then the GW and BSE | <!-- TO FILL --> |
+| [4. The band window, then the rest](#4-the-band-window-then-the-rest) | Submit the SAVE first, fit the window, then the GW and BSE | about 45 minutes of computing, plus the queue |
 | [5. The results](#5-the-results) | Bands, the vacuum state, the GW gap, the bright exciton | minutes |
 | [6. Convergence](#6-convergence) | The vacuum, the GW, the k-grid, the BSE | <!-- TO FILL --> |
 | [7. Against experiment](#7-against-experiment) | The numbers against measurements and other calculations | reading |
@@ -236,7 +236,12 @@ not done yet, so the GW, the BSE and the band structure, and not the
 three that have run. (Selecting the chain's group and **Submit** would
 submit all six again: chosen steps are submitted whatever they did
 before.)
-<!-- TO FILL: how long each took. -->
+
+In our run, on one node, the first three steps took about a minute
+(scf 6 s, nscf 51 s, p2y 9 s). Then the GW took 44 minutes, 90 % of it
+the self-energy summed over 200 bands; the BSE 2 minutes after it; and
+the band structure 21 s, alongside the GW. The GW and the BSE ran on 24
+CPUs.
 
 ## 5. The results
 
@@ -244,44 +249,88 @@ before.)
 
 **Bands** on `k15x15x1-06-bands`, **Band structure** tab:
 
-<!-- TO FILL: the band structure plot, Γ M K Γ. -->
+![hBN's DFT band structure along Γ M K Γ, with the density of states](images/hbn-bands.png)
 
-<!-- TO FILL: the numbers. The first test: DFT gap 4.70 eV, from K to Γ;
-direct at K 4.71 eV. -->
+*The **Band structure** tab of **Bands** for `k15x15x1-06-bands`: valence
+bands blue, conduction bands red, the gap shaded, its edges joined (4.70
+eV, at K).*
 
-The top of the valence bands is at K, as expected. But the lowest
-conduction state may come out at Γ, not at K, giving an "indirect" gap
-from K to Γ. That state is not hBN's: it is a **nearly free electron
-state**, spread into the vacuum between the layers, whose energy depends
-on how much vacuum there is (part 6). The gap that matters for the
-absorption is the direct one at K.
+In our run, the DFT gap is **4.70 eV**, direct, at K, on the grid and
+along the path alike. PBE's gap is too small, as for silicon; GW corrects
+it below.
+
+Look at Γ, at both ends of the path. The lowest conduction band there,
+at 4.71 eV, is only 15 meV above the one at K. That state is not hBN's
+own: it is a **nearly free electron state**, spread into the vacuum
+between the layers. Its energy depends on how much vacuum there is (part
+6), so with another height it can come out below K's, and the DFT gap
+becomes "indirect", from K to Γ. The gap that matters for the absorption
+is the direct one at K: light makes an electron and a hole at the same
+k-point.
 
 ### GW
 
 **Results** on `k15x15x1-04-gw`:
 
-<!-- TO FILL: the GW block. The first test: direct gap at K 4.71 → 7.46 eV. -->
+```text
+GW (plasmon pole, Newton solver): bands 3–6 at 27 k-points
+  The correction E_QP − E_KS of each band: its mean over the k-points (from the lowest to the highest)
+    band 3, valence:    -1.51 eV (-1.93 to -1.12)
+    band 4, valence:    -1.31 eV (-1.67 to -1.02)
+    band 5, conduction: +1.26 eV (+0.58 to +1.89)
+    band 6, conduction: +0.92 eV (+0.33 to +1.74)
+  Quasiparticle weight Z: 0.79–0.95 (1: a particle that keeps its whole weight; 0.7–0.8 is usual)
+  Gap on the grid: 4.70 eV (DFT) → 6.31 eV (GW), K → Γ
+  Lowest direct transition: 4.70 → 7.19 eV, at K
+```
 
-GW opens the gap at K by nearly 3 eV, against silicon's 0.5 eV: a layer
-screens weakly, so the correction is large.
+GW opens the direct gap at K by **2.5 eV**, from 4.70 to **7.19 eV**,
+against silicon's 0.5 eV: a single layer screens weakly, so the
+correction is large.
+
+The gap on the grid, though, is now **6.31 eV, from K to Γ**. The
+corrections differ from one k-point to another, and most of all for the
+vacuum state: the bottom conduction band moves up by 1.48 eV at K but by
+only 0.58 eV at Γ (the lowest of band 5's range above). So in GW the
+vacuum state at Γ ends up 0.88 eV below K's conduction band. It does not
+change the absorption, which starts at K, but it is a warning: this
+state's energy depends on the vacuum and on the GW's settings, and part 6
+follows it.
+<!-- TO CHECK with the experts: is a much smaller GW correction for the
+nearly free electron state at Γ expected, or a sign that the vacuum or the
+GW's bands (200 here) are not converged for it? Published monolayer hBN
+G₀W₀ gaps, direct at K and K → Γ, to compare. -->
 
 ### The bright exciton
 
 **Results** on `k15x15x1-05-bse`:
 
-<!-- TO FILL: the BSE block. The first test (without RIM-W in the BSE):
-lowest exciton 5.25 eV, bright, a degenerate pair, 2.21 eV below the GW's
-direct gap; with RIM-W, 5.55 eV, bound by 1.91 eV. -->
+```text
+BSE at Q = 0, bands 3–6, on the GW's energies
+  900 excitons (one per transition: 2 valence × 2 conduction bands × 225 k-points), at 587 energies (degenerate ones together, within 0.2 meV): 4 bright, 583 weak or dark (under 5% of the strongest)
+  Lowest exciton: 5.29 eV, bright
+  Binding energy: 1.91 eV, the lowest exciton below the lowest direct transition (7.19 eV)
+  Absorption peaks, with their heights relative to the highest (the spectrum rebuilt from the excitons, 0.1 eV broadening):
+    5.29 eV (1.00), 6.17 eV (0.33), 6.57 eV (0.11), 13.82 eV (0.05), 14.61 eV (0.05), 15.35 eV (0.09)
+```
 
 How to read it:
 
 - **The lowest exciton is bright, and comes as a pair** with the same
-  energy: the two valleys, K and K', give two equivalent excitons.
-- **Its binding energy** is about 2 eV: the electron and the hole stay a
-  few ångströms apart, held by an attraction the single layer barely
-  screens. Silicon's lowest exciton was bound by a few meV.
-- **The spectrum** has one dominant peak, this exciton; the continuum
-  of free electron–hole pairs starts only near the GW gap, 2 eV higher.
+  energy: the two valleys, K and K', give two equivalent excitons. The
+  Results window's **Excitons** tab shows the pair as one energy, 5.29
+  eV, with 2 excitons: in our run they are 0.11 meV apart, within the 0.2
+  meV the window counts as one energy.
+- **Its binding energy** is **1.91 eV**: 5.29 eV against the GW's direct
+  gap of 7.19 eV. The electron and the hole stay a few ångströms apart,
+  held by an attraction the single layer barely screens. Silicon's lowest
+  exciton was bound by a few meV.
+- **The spectrum** has one dominant peak, this exciton. The next bright
+  pair, at 6.17 eV, absorbs a third as much; the continuum of free
+  electron–hole pairs starts only near the GW gap, 1.9 eV above the first
+  peak.
+<!-- TO CHECK with the experts: is the 6.17 eV pair the next exciton of
+the same series (2s-like), as in published hBN work? -->
 
 **Spectra** draws it; **Visual Excitons** (after **Get results ▾ › For
 Visual Excitons**) shows the exciton in the Brillouin zone: concentrated
