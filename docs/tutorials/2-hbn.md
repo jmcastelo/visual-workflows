@@ -333,8 +333,10 @@ How to read it:
 the same series (2s-like), as in published hBN work? -->
 
 **Spectra** draws it; **Visual Excitons** (after **Get results ▾ › For
-Visual Excitons**) shows the exciton in the Brillouin zone: concentrated
-around K and K'.
+Visual Excitons**) shows the exciton in the Brillouin zone. It opens on
+the layer's path, Γ M K Γ, in the plane of the layer. The lowest exciton's
+weight is largest at K and K′: the electron and the hole come from the
+bands' edges there, where the gap is smallest.
 
 ## 6. Convergence
 
