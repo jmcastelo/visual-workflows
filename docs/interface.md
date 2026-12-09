@@ -228,7 +228,19 @@ The windows the actions open:
   whose first lines say where it came from and what to cite, then imported
   (the editor names its source). Written with the lattice's own `ibrav` and `celldm` (QE builds the exact
   cell), or with `ibrav = 0`; **Primitive cell**, and **Turn for pw.x** when
-  the cell's orientation hides symmetry from pw.x. **Settings**: the main
+  the cell's orientation hides symmetry from pw.x. The cell can be changed
+  there too: **Lengths** a, b, c, with the angles below them. Vectors as long
+  as the one changed change with it (a hexagonal cell's a and b, a cubic
+  one's three), so the lattice keeps its symmetry, and the atoms keep their
+  crystal coordinates: the lattice constant. For a layer, the vector along
+  the vacuum is the cell's height: changing it changes the vacuum alone,
+  the layer kept as it is (its atoms' distances, its middle where it was),
+  with at least 7 Å of vacuum left; the layer's thickness and its vacuum
+  are shown. The **Atoms** table is editable (double-click: a species or a
+  crystal coordinate), with **Add atom** and **Remove atom**; atoms closer
+  than 0.5 Å are refused. A change is written as an import would be (with
+  the lattice's `ibrav` when the input had one), the notes saying what
+  changed or why it was refused. **Settings**: the main
   variables (calculation, prefix, outdir, cutoffs, nbnd, occupations, spin,
   `force_symmorphic`, `conv_thr`); the others stay as they are.
   **k-points**: a grid from a spacing or n₁ × n₂ × n₃ (one point across a

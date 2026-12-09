@@ -247,6 +247,10 @@ CPUs.
 
 ### The DFT bands, and a state in the vacuum
 
+<!-- TO CHECK: the numbers of this part are from a run on MC2D's layer (a =
+2.509 Å), while part 2 says the tutorial keeps the measured 2.504 Å: run
+again on 2.504 Å, or make MC2D's layer the tutorial's. -->
+
 **Bands** on `k15x15x1-06-bands`, **Band structure** tab:
 
 ![hBN's DFT band structure along Γ M K Γ, with the density of states](images/hbn-bands.png)
@@ -349,10 +353,19 @@ the k-grid matter more.
 ### The vacuum: new chains, one per height
 
 The cell's height changes the structure, so each height is a chain of its
-own, made from its own structure file: `hBN.vasp` with the 20 on the
-third vector's line changed to 15, 25 or 30 (the atoms stay at the
-middle, `0.5`). Tags `v15`, `v25`, `v30`; the rest as the first chain,
-but without the band structure, and on the band window part 4 found.
+own, from the scf up. For each height, 15, 25 and 30 Å:
+
+1. **Add ▾ › QE chain to excitons…**; in **1. scf**, **From a step…** and
+   `k15x15x1-01-scf`, then **Edit the scf input…**.
+2. In the pw.x editor's **Structure** tab, **Lengths**: set **c** to the
+   height, and press Enter. For a layer, c is the cell's height: only the
+   vacuum changes, the layer stays where it was, in the middle, and the
+   line below says how much vacuum there is now. **OK**.
+3. **Tag** `v15` (`v25`, `v30`); the rest as the first chain, but untick
+   **3. Band structure**. The band window, 3–6, is the one part 4 kept.
+
+On the command line, the same structure written to a file of its own:
+`vwf structure ../hBN.vasp --c 15 -o ../hBN-15.vasp` (see part 8).
 
 <!-- TO FILL: the four heights' numbers. -->
 
@@ -450,6 +463,14 @@ vwf project submit
 vwf project watch
 vwf project get
 vwf project results
+
+# Part 6, the vacuum: a chain per height
+for h in 15 25 30; do
+    vwf structure ../hBN.vasp --c $h --input --prefix hbn > scf-v$h.in
+    vwf project add-qe-chain scf-v$h.in --tag v$h --nscf-grid 15 15 1 --nscf-nbnd 200 --no-bands \
+        --gw --bse gw --partition magma --tasks-per-node 8 --mem 16G --time 1:00:00 \
+        --yambo-tasks-per-node 1 --yambo-cpus-per-task 24
+done
 ```
 
 Next: [the MoS₂ monolayer](README.md), spin–orbit coupling and its A and B

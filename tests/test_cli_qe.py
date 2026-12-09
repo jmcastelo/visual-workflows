@@ -73,6 +73,21 @@ def test_structure(vwf, tmp_path):
     assert code == 1 and "not this lattice's" in err
 
 
+def test_structure_changed(vwf, tmp_path):
+    """--c on a layer: its height, the layer kept; --a: a and b together; -o writes it."""
+    from visual_workflows.core.structure import Structure
+    ase.io.write(tmp_path / "MoS2.cif", mx2("MoS2", "2H", a=3.18, vacuum=10))
+    thickness = Structure.read(tmp_path / "MoS2.cif").layer_thickness(2)
+    code, out, _ = vwf("structure", "MoS2.cif", "--c", "30", "--a", "3.2", "-o", "MoS2-30.vasp")
+    assert code == 0 and "c set to 30 Å: the cell's height, the layer kept as it was" in out
+    assert "Written to MoS2-30.vasp." in out and "Space group P-6m2 (187)" in out
+    s = Structure.read(tmp_path / "MoS2-30.vasp")
+    assert s.lengths == pytest.approx([3.2, 3.2, 30.0], abs=1e-6)
+    assert s.layer_thickness(2) == pytest.approx(thickness)
+    code, _, err = vwf("structure", "MoS2.cif", "--c", "8")
+    assert code == 1 and "under 7 Å the cell is no longer taken for a layer" in err
+
+
 def test_structure_input_ready(vwf, tmp_path, monkeypatch):
     """--input with the project's pseudopotentials: their files, the cutoffs
     their hints suggest, and a prefix from the file's name."""

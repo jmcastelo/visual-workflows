@@ -1133,6 +1133,23 @@ def cmd_structure(args):
         s = s.primitive()
     if args.turn:
         s = s.oriented_for_pw()
+    for i, name in enumerate("abc"):
+        length = getattr(args, name)
+        if length is None:
+            continue
+        try:
+            layer = i == s.layer_axis()
+            s = s.with_length(i, length)
+        except StructureError as e:
+            raise UserError(str(e)) from None
+        say(f"{name} set to {length:g} Å: " + ("the cell's height, the layer kept as it was" if layer else
+                                               "vectors as long as it with it, the atoms' crystal coordinates kept"))
+    if args.output:
+        try:
+            s.write(args.output)
+        except StructureError as e:
+            raise UserError(str(e)) from None
+        say(f"Written to {args.output}.")
     sym = s.symmetry()
     ops = s.pw_operations()
     fractional = sum(1 for _, t in ops if any(abs(x) > 1e-6 for x in t))
@@ -2026,6 +2043,14 @@ def parser() -> argparse.ArgumentParser:
     st.add_argument("--primitive", action="store_true", help="spglib's primitive cell first")
     st.add_argument("--turn", action="store_true",
                     help="turn the cell to QE's axes first (pw.x then finds every operation)")
+    for name in "abc":
+        st.add_argument(f"--{name}", type=float, metavar="Å",
+                        help=f"the length of the cell's vector {name}: vectors as long as it change with it, "
+                             "the atoms keeping their crystal coordinates; for a layer, the vector along "
+                             "the vacuum is its height, the layer kept as it is" if name == "c" else
+                             f"the length of the cell's vector {name} (see --c)")
+    st.add_argument("-o", "--output", type=Path, metavar="FILE",
+                    help="write the structure, changed, to FILE (.vasp, .cif, .xyz...)")
     st.add_argument("--path", nargs="?", const="", metavar="PATH",
                     help="a band path: the lattice's, or PATH (e.g. GMKG)")
     st.add_argument("--density", type=float, default=20.0, help="band path k-points per Å⁻¹")

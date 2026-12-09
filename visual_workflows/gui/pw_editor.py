@@ -129,16 +129,40 @@ class PwEditor(QDialog):
         self.ibrav.currentIndexChanged.connect(self._ibrav_changed)
         self.structure_info = QLabel(wordWrap=True)
         self.structure_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lengths = QHBoxLayout()
+        self.lengths = []
+        for i, name in enumerate("abc"):
+            box = QDoubleSpinBox(decimals=6, minimum=0.1, maximum=1000.0, suffix=" Å", keyboardTracking=False)
+            box.editingFinished.connect(lambda i=i: self._length_edited(i))
+            lengths.addWidget(QLabel(name))
+            lengths.addWidget(box, 1)
+            self.lengths.append(box)
+        self.cell_info = QLabel(wordWrap=True)
         self.atoms = QTableWidget(0, 4)
         self.atoms.setHorizontalHeaderLabels(["Species", "x", "y", "z"])
-        self.atoms.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.atoms.setToolTip("Double-click a cell to change it: the species (B, N, or a label such as "
+                              "Fe1) or a crystal coordinate (a fraction of a, b, c)")
         self.atoms.horizontalHeader().setStretchLastSection(True)
         self.atoms.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.atoms.itemChanged.connect(self._atoms_edited)
+        atom_buttons = QHBoxLayout()
+        add = QPushButton("Add atom")
+        add.setToolTip("A new row: fill in its species and crystal coordinates")
+        add.clicked.connect(self._add_atom)
+        self.remove_atoms = QPushButton("Remove atom")
+        self.remove_atoms.setToolTip("Remove the selected atoms")
+        self.remove_atoms.clicked.connect(self._remove_atoms)
+        atom_buttons.addWidget(add)
+        atom_buttons.addWidget(self.remove_atoms)
+        atom_buttons.addStretch()
         self.structure_notes = QLabel(wordWrap=True)
         f.addRow(row)
         f.addRow("Cell", self.ibrav)
         f.addRow(self.structure_info)
+        f.addRow("Lengths", lengths)
+        f.addRow(self.cell_info)
         f.addRow("Atoms (crystal)", self.atoms)
+        f.addRow(atom_buttons)
         f.addRow(self.structure_notes)
         return w
 
@@ -361,6 +385,98 @@ class PwEditor(QDialog):
         self.imported = s
         self._apply_structure()
 
+    # -- the structure changed by hand --------------------------------------------------
+
+    def _edit(self, change, note: str):
+        """The input's structure changed by `change` (Structure -> Structure);
+        an error shown instead in the notes."""
+        try:
+            new = change(Structure.from_pw(self.pw))
+        except StructureError as e:
+            self.structure_notes.setText(f"Not changed: {e}.")
+            self._show_structure(keep_notes=True)
+            return False
+        if self.ibrav.currentData() == "keep" and self.pw.get("system", "ibrav", 0) != 0:
+            self._loading, was = True, self._loading
+            self.ibrav.setCurrentIndex(2)            # it was given by an ibrav: written with it again
+            self._loading = was
+        self.imported = new
+        self._apply_structure()
+        self.notes.insert(0, note)
+        self.refresh()
+        return True
+
+    def _length_edited(self, i: int):
+        if self._loading:
+            return
+        value = self.lengths[i].value()
+        try:
+            s = Structure.from_pw(self.pw)
+        except StructureError:
+            return
+        old = float(s.lengths[i])
+        if abs(value - old) < 5e-7:
+            return
+        name = "abc"[i]
+        if i == s.layer_axis():
+            note = f"{name} set to {value:g} Å: the cell's height, the layer kept as it was"
+        else:
+            same = [n for j, n in enumerate("abc") if j != s.layer_axis() and abs(s.lengths[j] - old) <= 1e-6 * old]
+            note = (f"{' = '.join(same)} set to {value:g} Å" if len(same) > 1 else f"{name} set to {value:g} Å") \
+                + ", the atoms' crystal coordinates kept"
+        self._edit(lambda s: s.with_length(i, value), note)
+
+    def _table_atoms(self):
+        """The atoms as the table has them: (kinds, positions), or None when a
+        row is not filled in yet; StructureError for a coordinate that is not
+        a number."""
+        kinds, positions = [], []
+        for r in range(self.atoms.rowCount()):
+            cells = [self.atoms.item(r, c).text().strip() if self.atoms.item(r, c) else "" for c in range(4)]
+            if not all(cells):
+                return None
+            try:
+                positions.append([float(x) for x in cells[1:]])
+            except ValueError:
+                raise StructureError(f"atom {r + 1}: a coordinate is not a number") from None
+            kinds.append(cells[0])
+        return kinds, positions
+
+    def _atoms_edited(self, *_):
+        if self._loading:
+            return
+        try:
+            atoms = self._table_atoms()
+        except StructureError as e:
+            self.structure_notes.setText(f"Not changed: {e}.")
+            return
+        if atoms is None:
+            self.structure_notes.setText("Fill in the new atom's species and crystal coordinates.")
+            return
+        self._edit(lambda s: s.with_atoms(*atoms), "the atoms changed by hand")
+
+    def _add_atom(self):
+        self._loading, was = True, self._loading
+        r = self.atoms.rowCount()
+        self.atoms.insertRow(r)
+        for c in range(4):
+            self.atoms.setItem(r, c, QTableWidgetItem(""))
+        self._loading = was
+        self.atoms.setCurrentCell(r, 0)
+        self.atoms.editItem(self.atoms.item(r, 0))
+        self.structure_notes.setText("Fill in the new atom's species and crystal coordinates.")
+
+    def _remove_atoms(self):
+        rows = sorted({i.row() for i in self.atoms.selectedIndexes()}, reverse=True)
+        if not rows:
+            self.structure_notes.setText("Select the atoms to remove first.")
+            return
+        self._loading, was = True, self._loading
+        for r in rows:
+            self.atoms.removeRow(r)
+        self._loading = was
+        self._atoms_edited()
+
     def _ibrav_changed(self):
         if self._loading:
             return
@@ -503,14 +619,19 @@ class PwEditor(QDialog):
                             f"pw.x will compute {count} k-point{'s' if count != 1 else ''}"
                             + (" (× 2 spins)" if nspin == 2 else "") + ".")
 
-    def _show_structure(self):
+    def _show_structure(self, keep_notes: bool = False):
         try:
             s = Structure.from_pw(self.pw)
         except StructureError as e:
             self.structure_info.setText(f"No structure yet ({e}).")
             self.primitive.setEnabled(False)
             self.turn.setEnabled(False)
+            self._loading, was = True, self._loading
             self.atoms.setRowCount(0)
+            self._loading = was
+            for box in self.lengths:
+                box.setEnabled(False)
+            self.cell_info.setText("")
             return
         sym = s.symmetry()
         found = len(s.pw_operations())
@@ -523,10 +644,30 @@ class PwEditor(QDialog):
                "fractional translations" if not sym.symmorphic else "") + ".")
         self.primitive.setEnabled(True)
         self.turn.setEnabled(found < sym.operations and self.pw.get("system", "ibrav") == 0)
+        self._loading, was = True, self._loading
         self.atoms.setRowCount(len(s.symbols))
         for r, (kind, p) in enumerate(zip(s.kinds, s.positions)):
             for c, text in enumerate([kind] + [f"{x:.6f}" for x in p]):
                 self.atoms.setItem(r, c, QTableWidgetItem(text))
+        layer = s.layer_axis()
+        for i, box in enumerate(self.lengths):
+            box.setEnabled(True)
+            box.setValue(float(s.lengths[i]))
+            box.setToolTip(
+                "The cell's height, along the vacuum: the layer stays as it is (its atoms' distances kept, "
+                "its middle where it was), only the vacuum changes; at least 7 Å of vacuum" if i == layer else
+                f"The length of the cell's vector {'abc'[i]}. Vectors as long as it change with it (a "
+                "hexagonal cell's a and b, a cubic one's three), so the lattice keeps its symmetry; the atoms "
+                "keep their crystal coordinates: the lattice constant")
+        self._loading = was
+        alpha, beta, gamma = s.angles
+        info = f"α = {alpha:.2f}°, β = {beta:.2f}°, γ = {gamma:.2f}°"
+        if layer is not None:
+            info += (f". A layer {s.layer_thickness(layer):.2f} Å thick, with {s.vacuum_gap(layer):.2f} Å of "
+                     f"vacuum along {'abc'[layer]}: its length is the height, changing the vacuum alone")
+        self.cell_info.setText(info + ".")
+        if keep_notes:
+            return
         notes = [line for line in self.source if not line.startswith("http")][:1] \
             + [line.removeprefix("cite: ").join(("Cite ", ".")) for line in self.source
                if line.startswith("cite: ")] + list(self.notes)

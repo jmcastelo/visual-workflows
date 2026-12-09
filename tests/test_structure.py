@@ -134,3 +134,56 @@ def test_vacuum_axes():
     hbn = graphene("BN", a=2.504, vacuum=4)                                           # 8 Å of vacuum
     assert Structure.from_atoms(hbn).vacuum_axes() == (False, False, True)
     assert Structure.from_atoms(hbn).vacuum_axes(min_gap=10) == (False, False, False)
+
+
+def hbn(c=20.0, z=0.5):
+    a = 2.504
+    return Structure(np.array([[a, 0, 0], [-a / 2, a * np.sqrt(3) / 2, 0], [0, 0, c]]), ["B", "N"],
+                     np.array([[0, 0, z], [1 / 3, 2 / 3, z]]))
+
+
+def test_a_layers_height_changes_the_vacuum_alone():
+    s = hbn()
+    assert s.layer_axis() == 2 and s.vacuum_gap(2) == pytest.approx(20.0)
+    t = s.with_height(15.0)
+    assert t.lengths == pytest.approx([2.504, 2.504, 15.0], abs=1e-6)
+    assert t.positions[:, 2] == pytest.approx([0.5, 0.5])           # the layer in the middle still
+    # MoS2: 3.13 Å thick, across the cell's edge; its thickness kept, not stretched
+    m = Structure.from_atoms(mx2("MoS2", "2H", a=3.18, vacuum=10))
+    m = m.with_atoms(m.kinds, (m.positions - [0, 0, m.positions[0, 2]]) % 1.0)   # Mo at c = 0
+    for height in (30.0, 18.0):
+        n = m.with_height(height)
+        assert n.layer_thickness(2) == pytest.approx(m.layer_thickness(2))
+        assert n.vacuum_gap(2) == pytest.approx(height - m.layer_thickness(2))
+        assert n.symmetry().number == m.symmetry().number
+    assert m.with_atoms(m.kinds, m.positions).closest_pair()[2] == pytest.approx(
+        m.with_height(30.0).closest_pair()[2])
+    with pytest.raises(StructureError, match="leaves 5.00 Å of vacuum"):
+        s.with_height(5.0)
+    with pytest.raises(StructureError, match="not a layer"):
+        Structure.from_atoms(bulk("Si")).with_height(10.0)
+
+
+def test_lengths_keep_the_lattice():
+    s = hbn().with_length(0, 2.509)                  # a and b together; c, the vacuum, not
+    assert s.lengths == pytest.approx([2.509, 2.509, 20.0]) and s.symmetry().number == 187
+    assert hbn().with_length(2, 15.0).positions[:, 2] == pytest.approx([0.5, 0.5])   # the height
+    si = Structure.from_atoms(bulk("Si", a=5.43))
+    big = si.with_length(1, 5.5 / np.sqrt(2))       # the three FCC vectors, the crystal kept
+    assert big.lengths == pytest.approx([5.5 / np.sqrt(2)] * 3) and big.symmetry().number == 227
+    assert big.positions == pytest.approx(si.positions)
+    w = Structure.from_atoms(wse2_bulk())
+    assert w.with_length(2, 13.5).lengths == pytest.approx([3.28, 3.28, 13.5])   # bulk c alone
+    assert s.angles == pytest.approx((90.0, 90.0, 120.0))
+
+
+def test_atoms_set_by_hand(tmp_path):
+    s = hbn().with_atoms(["B", "N1"], [[0, 0, 0.5], [1 / 3, 2 / 3, 0.5]])
+    assert s.symbols == ["B", "N"] and s.kinds == ["B", "N1"]
+    with pytest.raises(StructureError, match="'Q': no element"):
+        hbn().with_atoms(["B", "Q"], [[0, 0, 0.5], [1 / 3, 2 / 3, 0.5]])
+    with pytest.raises(StructureError, match="atoms 1 \\(B\\) and 2 \\(N\\) are 0.03 Å apart"):
+        hbn().with_atoms(["B", "N"], [[0, 0, 0.5], [0.01, 0, 0.5]])
+    hbn().with_height(15.0).write(tmp_path / "hBN-15.vasp")
+    back = Structure.read(tmp_path / "hBN-15.vasp")
+    assert back.lengths == pytest.approx([2.504, 2.504, 15.0], abs=1e-6) and back.symbols == ["B", "N"]

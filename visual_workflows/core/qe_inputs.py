@@ -44,7 +44,7 @@ def set_structure(pw: PwInput, structure: Structure, *, ibrav: int | str = 0,
     removed = [k for k in system if re.sub(r"\(.*", "", k) in CELL_VARIABLES]
     for key in removed:
         pw.unset("system", key)
-    if removed:
+    if removed and lattice is None:
         notes.append(f"the cell is now given in CELL_PARAMETERS (ibrav = 0): removed {', '.join(removed)}")
 
     old = _species(pw)

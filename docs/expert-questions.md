@@ -81,8 +81,9 @@ near q = 0, which RIM-W averages, and made RIM-W the BSE's default too
 (decision 6); a k-grid study (15, 21, 27) with and without it would say
 which converges faster.
 
-The tutorial's run (2026-12-09), the same structure and grid with the
-chain's defaults: 200 bands in the nscf, the GW's screening and its
+The tutorial's run (2026-12-09), the same grid and 20 Å of cell, but
+MC2D's relaxed layer (a = 2.509 Å, against the measured 2.504 Å of the
+first test), with the chain's defaults: 200 bands in the nscf, the GW's screening and its
 self-energy (`BndsRnXp`, `GbndRnge`), screening 3.7 Ry, RIM-W in the GW
 and the BSE.
 
@@ -96,7 +97,8 @@ and the BSE.
 | Next bright pair | | 6.17 eV, a third as strong |
 
 The direct gap and the exciton both moved down by 0.27 eV, the binding not
-at all; more bands is the main difference between the runs we know of.
+at all; more bands is the main difference between the runs we know of (a 0.2 %
+larger lattice constant is the other).
 The GW correction to the bottom conduction band is +1.48 eV at K but only
 +0.58 eV at Γ's vacuum state, which ends up 0.88 eV below K's.
 

@@ -208,6 +208,129 @@ class Structure:
                           "a layer to QE's standard orientation, its c along z); no cutoff set")
         return "xyz"[d], f"a layer, vacuum along {'abc'[i]} ({'xyz'[d]})"
 
+    # -- changing it ---------------------------------------------------------------------
+
+    @property
+    def lengths(self) -> np.ndarray:
+        """The cell vectors' lengths, Å."""
+        return np.linalg.norm(self.cell, axis=1)
+
+    @property
+    def angles(self) -> tuple:
+        """α (b, c), β (a, c), γ (a, b), degrees."""
+        a = self.cell / self.lengths[:, None]
+        return tuple(float(np.degrees(np.arccos(np.clip(a[j] @ a[k], -1, 1)))) for j, k in ((1, 2), (0, 2), (0, 1)))
+
+    def layer_axis(self) -> int | None:
+        """The cell vector along the vacuum of a layer (one such vector), else None."""
+        vacuum = [i for i, v in enumerate(self.vacuum_axes()) if v]
+        return vacuum[0] if len(vacuum) == 1 else None
+
+    def _layer(self, axis: int) -> tuple[float, np.ndarray]:
+        """The layer along `axis`: where it starts (a fraction of the vector,
+        after the widest gap) and each atom's place in it from there."""
+        x = np.sort(self.positions[:, axis] % 1.0)
+        gaps = np.diff(np.concatenate([x, [x[0] + 1.0]]))
+        start = x[(int(np.argmax(gaps)) + 1) % len(x)]
+        return float(start), (self.positions[:, axis] - start) % 1.0
+
+    def layer_thickness(self, axis: int) -> float:
+        """From the layer's lowest atom to its highest, across the layer, Å."""
+        spacing = 1.0 / np.linalg.norm(np.linalg.inv(self.cell).T[axis])
+        return float(self._layer(axis)[1].max() * spacing)
+
+    def vacuum_gap(self, axis: int) -> float:
+        """The empty space between a layer and its copy along `axis`, across the layer, Å."""
+        spacing = 1.0 / np.linalg.norm(np.linalg.inv(self.cell).T[axis])
+        return spacing - self.layer_thickness(axis)
+
+    def with_length(self, axis: int, length: float) -> "Structure":
+        """Cell vector `axis` `length` Å long. Vectors as long as it change
+        with it (a hexagonal layer's a and b, a cubic crystal's three), so
+        the lattice keeps its symmetry, and the atoms keep their crystal
+        coordinates: the lattice constant. A layer's vacuum vector is not
+        among them (its own length is the height: with_height)."""
+        if length <= 0:
+            raise StructureError("a cell vector's length must be positive")
+        layer = self.layer_axis()
+        if axis == layer:
+            return self.with_height(length)
+        old = self.lengths
+        together = [i for i in range(3) if i != layer and abs(old[i] - old[axis]) <= 1e-6 * old[axis]]
+        cell = self.cell.copy()
+        for i in together:
+            cell[i] *= length / old[i]
+        return Structure(cell, list(self.symbols), self.positions.copy(), self.name, self.periodic,
+                         list(self.labels))
+
+    def with_height(self, height: float, min_vacuum: float = 7.0) -> "Structure":
+        """A layer's vacuum vector `height` Å long, the layer as it was: the
+        atoms' distances to each other kept, the layer's middle where it was
+        in the cell. StructureError if not a layer, or if less than
+        `min_vacuum` Å would be left between the layer and its copy (the
+        cell would no longer be taken for a layer)."""
+        axis = self.layer_axis()
+        if axis is None:
+            raise StructureError("not a layer: no vacuum along a single cell vector")
+        old = float(self.lengths[axis])
+        start, inside = self._layer(axis)
+        thickness = float(inside.max())
+        middle = start + thickness / 2
+        cell = self.cell.copy()
+        cell[axis] *= height / old
+        positions = self.positions.copy()
+        positions[:, axis] = (middle + (inside - thickness / 2) * old / height) % 1.0
+        new = Structure(cell, list(self.symbols), positions, self.name, self.periodic, list(self.labels))
+        gap = new.vacuum_gap(axis)
+        if gap < min_vacuum:
+            raise StructureError(f"a height of {height:g} Å leaves {gap:.2f} Å of vacuum: under "
+                                 f"{min_vacuum:g} Å the cell is no longer taken for a layer")
+        return new
+
+    def with_atoms(self, kinds: list[str], positions) -> "Structure":
+        """The same cell with these atoms: kinds (B, N, or labels such as Fe1)
+        and crystal coordinates. StructureError for an unknown element or
+        atoms closer than 0.5 Å."""
+        if not kinds:
+            raise StructureError("no atoms")
+        symbols = []
+        for kind in kinds:
+            try:
+                symbols.append(element(kind))
+            except StructureError:
+                raise StructureError(f"{kind!r}: no element in its name (a species is named after its "
+                                     "element: B, N, Fe1)") from None
+        new = Structure(self.cell.copy(), symbols, np.asarray(positions, dtype=float) % 1.0, self.name,
+                        self.periodic, list(kinds) if list(kinds) != symbols else [])
+        close = new.closest_pair()
+        if close is not None and close[2] < 0.5:
+            i, j, d = close
+            raise StructureError(f"atoms {i + 1} ({kinds[i]}) and {j + 1} ({kinds[j]}) are {d:.2f} Å apart")
+        return new
+
+    def closest_pair(self) -> tuple[int, int, float] | None:
+        """The two closest atoms (from 0) and their distance, Å, through the
+        cell's periodicity; None for a single atom."""
+        if len(self.symbols) < 2:
+            return None
+        d = self.to_atoms().get_all_distances(mic=True)
+        d[np.diag_indices_from(d)] = np.inf
+        i, j = np.unravel_index(int(np.argmin(d)), d.shape)
+        return int(min(i, j)), int(max(i, j)), float(d[i, j])
+
+    def write(self, path, format: str | None = None):
+        """Saved through ASE (the format from the file's extension: .vasp,
+        .cif, .xyz...; POSCAR and CONTCAR by name)."""
+        import ase.io
+        path = Path(path)
+        if format is None and (path.suffix == ".vasp" or path.name.upper() in ("POSCAR", "CONTCAR")):
+            format = "vasp"
+        try:
+            ase.io.write(path, self.to_atoms(), format=format,
+                         **({"direct": True} if format == "vasp" else {}))
+        except Exception as e:
+            raise StructureError(f"{path.name}: cannot be written ({e})") from None
+
     def g_shell_energies(self, count: int) -> np.ndarray:
         """|G|² (Ry, bohr⁻²) of the reciprocal lattice's vectors sorted, at
         least the first `count` and every vector of their last shell."""

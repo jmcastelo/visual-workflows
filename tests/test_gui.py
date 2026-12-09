@@ -658,6 +658,91 @@ def test_pw_editor_existing_input(qtbot, tmp_path):
     assert read_pw_input(e.text()).get("system", "ecutwfc") is None
 
 
+HBN_SCF = """&control
+    calculation = 'scf'
+    prefix      = 'hbn'
+/
+&system
+    ibrav     = 4
+    celldm(1) = 4.731874216
+    celldm(3) = 7.987220447
+    nat       = 2
+    ntyp      = 2
+    ecutwfc   = 84.0
+/
+&electrons
+/
+ATOMIC_SPECIES
+  B 10.8100 B.upf
+  N 14.0070 N.upf
+ATOMIC_POSITIONS crystal
+  B     0.3333333333    0.6666666667    0.5000000000
+  N     0.6666666667    0.3333333333    0.5000000000
+K_POINTS automatic
+  15 15 1 0 0 0
+"""
+
+
+def test_pw_editor_changes_the_cell_and_atoms(qtbot, tmp_path):
+    """hBN given by ibrav 4: its height (the vacuum alone), its lattice constant
+    (a and b together) and its atoms changed in the form, written with ibrav 4
+    again; what cannot be done said in the notes, the input left as it was."""
+    from visual_workflows.core.structure import Structure
+    from visual_workflows.gui.pw_editor import PwEditor
+    from visual_workflows.yambopy_ext.qepy.pw_input import read_pw_input
+    e = PwEditor(None, HBN_SCF, tmp_path / "proj" / "v15-01-scf")
+    qtbot.addWidget(e)
+    a, b, c = e.lengths
+    assert (a.value(), b.value(), c.value()) == pytest.approx((2.504, 2.504, 20.0), abs=1e-6)
+    assert "A layer 0.00 Å thick, with 20.00 Å of vacuum along c" in e.cell_info.text()
+    assert "γ = 120.00°" in e.cell_info.text() and "height" in c.toolTip()
+
+    def structure():
+        return Structure.from_pw_input(e.text())
+
+    c.setValue(15.0)
+    c.editingFinished.emit()
+    pw = read_pw_input(e.text())
+    assert pw.get("system", "ibrav") == 4 and "CELL_PARAMETERS" not in pw.cards
+    assert structure().lengths == pytest.approx([2.504, 2.504, 15.0], abs=1e-6)
+    assert structure().positions[:, 2] == pytest.approx([0.5, 0.5])
+    assert e.structure_notes.text().startswith("c set to 15 Å: the cell's height, the layer kept")
+    assert "CELL_PARAMETERS" not in e.structure_notes.text()          # written with ibrav 4 again
+    assert "15.00 Å of vacuum" in e.cell_info.text()
+    assert tuple(pw.k_points().grid) == (15, 15, 1)
+
+    a.setValue(2.509)
+    a.editingFinished.emit()
+    assert structure().lengths == pytest.approx([2.509, 2.509, 15.0], abs=1e-6)
+    assert b.value() == pytest.approx(2.509)
+    assert e.structure_notes.text().startswith("a = b set to 2.509 Å, the atoms' crystal coordinates kept")
+    assert "P-6m2 (187)" in e.structure_info.text()
+
+    c.setValue(5.0)                                       # too little vacuum: refused, said
+    c.editingFinished.emit()
+    assert "Not changed: a height of 5 Å leaves 5.00 Å of vacuum" in e.structure_notes.text()
+    assert c.value() == pytest.approx(15.0) and structure().lengths[2] == pytest.approx(15.0)
+
+    e.atoms.item(1, 0).setText("C")                       # an atom changed: BC, its own symmetry
+    pw = read_pw_input(e.text())
+    assert [line.split()[0] for line in pw.cards["ATOMIC_SPECIES"].lines] == ["B", "C"]
+    assert "C: no pseudopotential chosen yet" in e.structure_notes.text()
+    e.atoms.item(1, 0).setText("N")
+    e._add_atom()                                         # a row to fill in: nothing changes until then
+    assert e.atoms.rowCount() == 3 and "Fill in the new atom" in e.structure_notes.text()
+    for col, text in enumerate(["N", "0.3333", "0.6667", "0.5"]):   # on top of B: refused
+        e.atoms.item(2, col).setText(text)
+    assert "Not changed: atoms 1 (B) and 3 (N) are 0.00 Å apart" in e.structure_notes.text()
+    assert e.atoms.rowCount() == 2 and read_pw_input(e.text()).get("system", "nat") == 2   # as it was
+    e._add_atom()
+    for col, text in enumerate(["N", "0.0", "0.0", "0.7"]):
+        e.atoms.item(2, col).setText(text)
+    assert read_pw_input(e.text()).get("system", "nat") == 3
+    e.atoms.selectRow(2)
+    e._remove_atoms()
+    assert read_pw_input(e.text()).get("system", "nat") == 2 and e.atoms.rowCount() == 2
+
+
 def test_step_editor_edits_a_pw_input(loop, qtbot, tmp_path):
     """Edit pw.x input…: the text is kept aside and copied into the step on save."""
     from fakes import pw_input
