@@ -265,7 +265,10 @@ def test_project_view(window, loop, local_cluster, tmp_path):
         pv.select_steps(["scf"])
         await pv._open_log("scf")
         pv.get_mode = "default"                   # default: no wave functions
+        assert pv.bands_button.isHidden() and pv.step_results_button.isHidden()
         await pv.get_results(ask_first=False)
+        # what it offers now shows at once, the step still selected (a SAVE: Bands)
+        assert not pv.bands_button.isHidden() and not pv.step_results_button.isHidden()
         # A second time: nothing new, and it says so without asking
         await pv.get_results(ask_first=True)
         assert pv.status.text().startswith("Nothing new to get: 3 files already in")

@@ -1088,7 +1088,7 @@ class ProjectView(QWidget):
 
         def fit():
             from ..core.bands import fit_report, fit_windows
-            return fit_report(fit_windows(self.project, sb))
+            return fit_report(fit_windows(self.project, sb), sb)
         extra += problems
         self.bands_dialog = BandsDialog(f"Bands · {self.project.name}", sb, extra, self, fit,
                                         names=k_point_names(path), gws=gws, structures=structures,
@@ -1682,8 +1682,12 @@ class ProjectView(QWidget):
                                            + f"\n\nDownload {count} files ({human(total)}) into "
                                              f"each step's {OUTPUTS_DIR}/ folder?"):
             return
-        with ongoing("download", f"Getting results ({human(total)})"):
-            await self._fetch_all(runner, plans, total)
+        try:
+            with ongoing("download", f"Getting results ({human(total)})"):
+                await self._fetch_all(runner, plans, total)
+        finally:
+            # what the selected step offers now (Bands, Results, Visual Excitons…)
+            self._show_panel()
 
     async def _fetch_all(self, runner, plans, total):
         done = 0

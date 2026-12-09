@@ -202,7 +202,7 @@ class BandsDialog(QDialog):
         dl = QVBoxLayout(page)
         self.text = QPlainTextEdit(readOnly=True)
         self.text.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
-        self.text.setPlainText("\n".join(report(sb) + extra))
+        self.text.setPlainText("\n".join(report(sb, names=self.names) + extra))
         dl.addWidget(self.text)
         self.tabs.addTab(page, "Details")
 

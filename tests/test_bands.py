@@ -123,7 +123,8 @@ def test_fit_the_projects_windows(tmp_path, monkeypatch, capsys):
     assert (p.step("k6-05-bse").folder / "bse.in").read_text().count("\n") == bse_text.count("\n")
     assert "cuts the degenerate" not in " ".join(str(x) for v in check_chain(p).values() for x in v)
     assert cli.main(["project", "bands", "--fit", "-C", str(p.path)]) == 0
-    assert "No window to fit" in capsys.readouterr().out
+    out = capsys.readouterr().out                    # only the study's window misses them: kept
+    assert "Nothing fitted: the windows above miss bands 2–6 (the degenerate sets" in out
 
 
 def test_a_step_that_ran_keeps_its_window(sb, tmp_path):
@@ -138,3 +139,10 @@ def test_a_step_that_ran_keeps_its_window(sb, tmp_path):
     step.save()
     fits = {f.step: f for f in fit_windows(p, sb)}
     assert fits["k6-05-bse"].skipped == "k6-05-bse has run with 3–6" and not fits["k6-04-gw"].skipped
+
+
+def test_nothing_to_fit_says_why(sb):
+    from visual_workflows.core.bands import fit_report
+    assert fit_report([], sb) == ["Nothing to fit: every yambo window already holds bands 2–6 "
+                                  "(the degenerate sets at the gap's edges)."]
+    assert fit_report([]) == ["Nothing to fit: every yambo window already holds the gap's degenerate sets."]

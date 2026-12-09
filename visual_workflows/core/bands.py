@@ -195,8 +195,13 @@ def default_windows(sb: SaveBands) -> list[float]:
     return [round(base + extra, 1) for extra in (1.0, 2.0, 4.0)]
 
 
-def report(sb: SaveBands, windows=None, around: int = 6) -> list[str]:
+def report(sb: SaveBands, windows=None, around: int = 6, names: list[str] | None = None) -> list[str]:
+    """`names`: the k-points' (k_point_names), else k<n>."""
     s = sb.save
+
+    def k(i: int) -> str:
+        name = names[i - 1] if names and 0 < i <= len(names) else f"k{i}"
+        return name if name.startswith("k") else f"{name} (k{i})"
     lines = [f"{s.electrons:g} electrons, {s.nbnd} bands"
              + (f" ({s.occupied} occupied)" if s.occupied else "")
              + f", {s.nk_ibz} k-points" + (f" ({sb.nk_bz} in the whole zone)" if sb.nk_bz else "")]
@@ -214,9 +219,9 @@ def report(sb: SaveBands, windows=None, around: int = 6) -> list[str]:
         lines.append(f"  … {len(bands) - shown[-1].index} bands above (up to {bands[-1].high:.2f} eV)")
     if s.indirect and not s.metal:
         lines.append(f"  Gap {s.indirect.value:.2f} eV ("
-                     + (f"direct, at k{s.indirect.k_valence}" if s.indirect.direct else
-                        f"indirect, k{s.indirect.k_valence} → k{s.indirect.k_conduction}")
-                     + f"); lowest direct transition {s.direct.value:.2f} eV at k{s.direct.k_valence}")
+                     + (f"direct, at {k(s.indirect.k_valence)}" if s.indirect.direct else
+                        f"indirect, {k(s.indirect.k_valence)} → {k(s.indirect.k_conduction)}")
+                     + f"); lowest direct transition {s.direct.value:.2f} eV at {k(s.direct.k_valence)}")
     for energy in (windows if windows is not None else default_windows(sb)):
         w = sb.window(energy)
         if w is None:
@@ -324,13 +329,26 @@ def fit_windows(project, sb: SaveBands, write: bool = True, ran_too: bool = Fals
     return out
 
 
-def fit_report(fits: list[Fit]) -> list[str]:
+def fit_report(fits: list[Fit], sb: SaveBands | None = None) -> list[str]:
+    """What fitting did; `sb`, the SAVE fitted to, names the bands the
+    gap's edges need."""
     lines = [f"  {f.step} {f.name} {f.old[0]}–{f.old[1]} → {f.new[0]}–{f.new[1]}"
              + (f": not changed ({f.skipped})" if f.skipped else f" ({f.input})") for f in fits]
     done = sum(1 for f in fits if not f.skipped)
-    return lines + [f"Fitted {done} window{'s' if done != 1 else ''}." if done else
-                    "No window to fit: every one holds the gap's degenerate sets whole "
-                    "(or its step has run, or a study set it)."]
+    if done:
+        return lines + [f"Fitted {done} window{'s' if done != 1 else ''}."]
+    edges = sb.edge_sets() if sb is not None else None
+    if edges is None:
+        need = "the gap's degenerate sets"
+    elif edges[1] - edges[0] == 1:
+        need = (f"bands {edges[0]}–{edges[1]} (the top valence and bottom conduction bands are each "
+                "alone at the gap's edges: no degenerate set to keep whole)")
+    else:
+        need = f"bands {edges[0]}–{edges[1]} (the degenerate sets at the gap's edges)"
+    if fits:
+        return lines + [f"Nothing fitted: the windows above miss {need}, but are left as they are "
+                        "(the reason beside each)."]
+    return [f"Nothing to fit: every yambo window already holds {need}."]
 
 
 def window_problems(project, steps=None) -> dict:

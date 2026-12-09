@@ -1369,7 +1369,7 @@ def cmd_project_bands(args):
     """A downloaded SAVE's bands: energy ranges, gaps, the bands of the
     transitions up to some energies, the BSE's size, and the windows the
     project's yambo inputs use checked for split degeneracies."""
-    from .core.bands import find_save, report, save_bands, used_windows
+    from .core.bands import find_save, k_point_names, report, save_bands, used_windows
     from .core.results import ResultsError
     project = Project.load(args.project)
     try:
@@ -1378,7 +1378,7 @@ def cmd_project_bands(args):
     except ResultsError as e:
         raise UserError(str(e)) from None
     print(f"{step.id}: {path.relative_to(project.path) if path.is_relative_to(project.path) else path}")
-    print("\n".join(report(sb, args.window, args.around)))
+    print("\n".join(report(sb, args.window, args.around, k_point_names(path))))
     if sb.save.occupied:
         edges = sb.edge_sets()
         if edges:
@@ -1389,7 +1389,7 @@ def cmd_project_bands(args):
                   + ("no degenerate states split" if not splits else "; ".join(splits)))
     if args.fit:
         from .core.bands import fit_report, fit_windows
-        print("\n".join(fit_report(fit_windows(project, sb))))
+        print("\n".join(fit_report(fit_windows(project, sb), sb)))
     if args.dos:
         w, d = sb.dos(args.broadening)
         zero = "zero at the valence top" if sb.save.occupied else "absolute"

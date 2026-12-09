@@ -212,12 +212,22 @@ we knew of its degeneracies. Here we let the bands say it.
 **Get results**, and **Bands**.
 
 **Fit the window.** In the Bands window, **Details**, then **Fit the
-project's windows**. It looks for the smallest window around the gap
-that keeps every degenerate set whole, at every k-point, and sets it in
-the GW's `QPkrange` and the BSE's `BSEBands`:
+project's windows**. At the k-points of the valence top, the conduction
+bottom and the lowest direct transition, it finds the bands that share
+the top valence band's energy and the bottom conduction band's (a
+degenerate set), and grows the GW's `QPkrange` and the BSE's `BSEBands`
+to hold them whole, never shrinking them. For hBN:
 
-<!-- TO FILL: the window it chose and why (which bands are degenerate where);
-the first test used 3–6. -->
+```text
+Nothing to fit: every yambo window already holds bands 4–5 (the top valence and bottom conduction bands are each alone at the gap's edges: no degenerate set to keep whole).
+```
+
+The gap is direct, 4.70 eV at K (the corner of the hexagonal zone: k27
+of the 27 irreducible k-points), and there band 4, the top valence band,
+and band 5, the bottom conduction band, stand alone: nothing shares their
+energies. So the window the chain made, bands 3–6 (two valence, two
+conduction), already holds them, and stays. Silicon was different: three
+valence bands meet at its top at Γ, so its window had to start at band 2.
 
 On the command line: `vwf project bands --fit`.
 
